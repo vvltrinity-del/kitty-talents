@@ -123,32 +123,34 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
     }
 
     private ResourceLocation getFelineArmorLocation(TalentedCat cat, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
-        if (stack.getItem() instanceof ArmorItem armorItem) {
-            String material = armorItem.getMaterial().getName().toLowerCase(Locale.ROOT);
-            if (material.contains(":")) {
-                material = material.substring(material.indexOf(':') + 1);
-            }
-            if ("overlay".equals(type) && material.contains("leather")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_leather_overlay.png");
-            }
-            if (material.contains("netherite")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_netherite.png");
-            } else if (material.contains("diamond")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_diamond.png");
-            } else if (material.contains("gold")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_golden.png");
-            } else if (material.contains("iron")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_iron.png");
-            } else if (material.contains("chainmail")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_chainmail.png");
-            } else if (material.contains("turtle")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_turtle.png");
-            } else if (material.contains("leather")) {
-                return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_leather.png");
-            }
-            return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_iron.png");
+        String material = stack.getItem() instanceof ArmorItem armorItem ? armorItem.getMaterial().getName() : "";
+        return new ResourceLocation("kittytalents", "textures/models/armor/" + textureName(material, "overlay".equals(type)) + ".png");
+    }
+
+    /**
+     * The cat armor texture (file name without ".png") for an armor material name, with or without its namespace.
+     * Advanced Netherite's materials (netherite_iron, _gold, _emerald, _diamond) get their own textures (5.2);
+     * before, every material containing "netherite" looked like plain netherite.
+     */
+    public static String textureName(String materialName, boolean overlay) {
+        String material = materialName.toLowerCase(Locale.ROOT);
+        if (material.contains(":")) {
+            material = material.substring(material.indexOf(':') + 1);
         }
-        return new ResourceLocation("kittytalents", "textures/models/armor/cat_armor_iron.png");
+        if (overlay && material.contains("leather")) return "cat_armor_leather_overlay";
+        if (material.contains("netherite")) {
+            for (String gem : new String[]{"diamond", "emerald", "gold", "iron"}) {
+                if (material.contains(gem)) return "cat_armor_netherite_" + gem;
+            }
+            return "cat_armor_netherite";
+        }
+        if (material.contains("diamond")) return "cat_armor_diamond";
+        if (material.contains("gold")) return "cat_armor_golden";
+        if (material.contains("iron")) return "cat_armor_iron";
+        if (material.contains("chainmail")) return "cat_armor_chainmail";
+        if (material.contains("turtle")) return "cat_armor_turtle";
+        if (material.contains("leather")) return "cat_armor_leather";
+        return "cat_armor_iron";
     }
 
     private boolean isLeatherArmor(ItemStack stack) {

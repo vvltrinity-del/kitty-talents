@@ -463,7 +463,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 <p>Bond grows from <b>time spent near you</b>, <b>petting</b>, <b>feeding</b>, <b>playing</b> and <b>kills made while you're close</b>. It has 10 levels, shown as the bar on the Home tab. Perks unlock along the way:</p>
 {simple_rows(bond_rows, ["Level", "Perk", "Effect"])}
 <h3>Captain</h3>
-<p>At bond level 10 a cat can become your <b>Captain</b> (the ★ on its Home tab; one per owner, and it wears a crown). In Guard or Wander mode it makes monsters within 32 blocks glow. Perched on a Cat Tree, or leading a patrol, it <b>rallies</b>: your cats within 16 blocks deal +10% damage and working Habitats there run 5% faster.</p>
+<p>At bond level 10 a cat can become your <b>Captain</b> (the ★ on its Home tab; one per owner, and it glows in its production tier's colour; Captains of other owners who trust you don't count toward your one). In Guard or Wander mode it makes monsters within 32 blocks glow. Perched on a Cat Tree, or leading a patrol, it <b>rallies</b>: your cats within 16 blocks deal +10% damage and working Habitats there run 5% faster.</p>
 </section>
 
 <section id="progress"><h2>Levels and talents</h2>

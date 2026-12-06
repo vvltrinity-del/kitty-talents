@@ -78,6 +78,11 @@ public class HabitatProductionRecipe implements Recipe<Container> {
     }
 
     @Override
+    public boolean isSpecial() {
+        return true;
+    }
+
+    @Override
     public ItemStack getResultItem(RegistryAccess registryAccess) {
         return outputs.isEmpty() ? ItemStack.EMPTY : outputs.get(0).stack();
     }

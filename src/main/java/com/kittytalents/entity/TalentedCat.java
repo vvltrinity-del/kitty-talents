@@ -556,6 +556,23 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     public boolean isCaptain() { return this.entityData.get(DATA_CAPTAIN); }
 
+    /**
+     * 5.2: a Captain glows (the vanilla glowing outline) in its production tier's colour; it used to wear a crown.
+     * Client side only, so the server's glowing state (the Glowing effect) is untouched; never while invisible.
+     */
+    @Override
+    public boolean isCurrentlyGlowing() {
+        if (this.level().isClientSide && isCaptain() && !isInvisible()) return true;
+        return super.isCurrentlyGlowing();
+    }
+
+    /** The outline colour: a Captain's tier colour, otherwise the vanilla team colour (white without a team). */
+    @Override
+    public int getTeamColor() {
+        if (isCaptain()) return getProductionTier().getColorValue();
+        return super.getTeamColor();
+    }
+
     public int getWisps() { return this.entityData.get(DATA_WISPS); }
 
     /** True if this cat was promoted in the role it has now (RolePromotions). */
@@ -703,6 +720,16 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_GROWTH.equals(key)) this.refreshDimensions();
+        // The synced shot tick is the server's tick count, which differs from this client's; note when it changed.
+        // (tickCount 0 is the spawn packet's initial data, not a shot.)
+        if (DATA_LAST_SHOT_TICK.equals(key) && this.level().isClientSide && this.tickCount > 0) clientShotTick = this.tickCount;
+    }
+
+    private int clientShotTick = -100;
+
+    /** Ticks since this cat last fired a gun, on either side (the gun's recoil kick uses it). */
+    public int ticksSinceShot() {
+        return this.level().isClientSide ? this.tickCount - clientShotTick : this.tickCount - getLastShotTick();
     }
 
     /** Damage multiplier from bond: Soulmates near the owner. */

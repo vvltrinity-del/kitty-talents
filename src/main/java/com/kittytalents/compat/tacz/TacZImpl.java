@@ -30,6 +30,10 @@ public class TacZImpl {
         return !stack.isEmpty() && IGun.getIGunOrNull(stack) != null;
     }
 
+    public static ItemStack makeGun(net.minecraft.resources.ResourceLocation gunId) {
+        return com.tacz.guns.api.item.builder.GunItemBuilder.create().setId(gunId).setAmmoCount(30).build();
+    }
+
     public static boolean isAmmo(ItemStack stack) {
         if (stack.isEmpty()) return false;
         return IAmmo.getIAmmoOrNull(stack) != null || stack.getItem() instanceof IAmmoBox;

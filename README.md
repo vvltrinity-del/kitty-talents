@@ -1,4 +1,4 @@
-# Kitty Talents 4.0 (Minecraft 1.20.1, Forge 47)
+# Kitty Talents 5.2 (Minecraft 1.20.1, Forge 47)
 
 Kitty Talents turns cats into trainable companions. They level up, learn talents, wear gear, fight with their own
 moves, work jobs, breed into stronger production tiers, and you can take direct control of one with **Twine**.
@@ -38,7 +38,7 @@ Co-owners see the same screen without the owner-only controls (training, respec,
 - **Dire talents** (Sky Feline flight, Mole Cat mining, Frenzy Focus, Alchemy Kitty, Catnip Catastrophe) need one
   **Dire Treat** (Master Catnip Treat + Ghast Tear + Diamond) at the required level.
 - **Respec** with a Catnip Respec Elixir refunds every paid rank.
-- **22 abilities** for the Twine slots and AI cats, including ice, poison and arcane ones added in 4.0.
+- **12 combat roles**, **9 elements**, **22 abilities** (including 8 ultimates), and **role promotions** at max level for a signature perk.
 
 ## Behaviour modes
 
@@ -46,7 +46,8 @@ Docile, Stay, Follow, Wander, Guard, Hunting, Aggressive, Tactical, Support, Fet
 Each mode decides whether the cat follows you, holds a spot, and what it is allowed to attack. Every cat **stalks and
 pounces** as its opening move, dodges arrows and creeper blasts, and retreats when badly hurt (except in Aggressive).
 The **Kitty Whistle** commands all your cats nearby at once. Switch it between "mine only" and "mine + co-owned",
-and right-click a command to pin it to the favourites row.
+and right-click a command to pin it to the favourites row. The **Base Pin** marks base areas, assigns guard posts,
+and lets Guard cats patrol in teams.
 
 ## Jobs and production
 
@@ -54,10 +55,12 @@ and right-click a command to pin it to the favourites row.
   A job only runs while the cat is clocked in.
 - **Production tiers:** Standard, Coal, Copper, Iron, Gold, Lapis, Redstone, Emerald, Diamond and Netherite. Breeding two
   cats of the same tier gives the next tier. Higher tiers are tougher and hit harder.
-- **Kitty Habitat:** house a cat and it produces its tier's resource over time.
-- **Nekomata:** feed Spirit Catnip to a parent before breeding for a guaranteed two-tailed Nekomata kitten.
+- **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
+  or the **Smelter Upgrade** (auto-smelts raw ores into ingots), and supply 40 FE/t (shown on the Habitat energy bar)
+  for double speed. Personality and bond affect output.
+- **Nekomata:** feed Spirit Catnip to a parent before breeding for a guaranteed two-tailed Nekomata kitten with circling spirit fire.
 
-## Living cats (4.0)
+## Living cats
 
 - **Growing up:** kittens go through Newborn, Kitten and Junior before they are adults. Young cats are smaller and
   can't be ridden yet. Feeding speeds growth up.
@@ -66,6 +69,8 @@ and right-click a command to pin it to the favourites row.
 - **Bond:** time together, petting, feeding, play and fighting side by side raise the bond (levels 1 to 10).
   Perks unlock at levels 2, 3, 5, 7 and 10, from Regeneration when you pet the cat to bonus damage near you.
 - **Cat Tree:** a two-block perch. Guard and Wander cats rest on it and mark nearby monsters with Glowing.
+- **Captain:** at bond level 10, promote one cat to Captain (★ on its Home tab; glows in its tier's colour). In Guard or
+  Wander it makes monsters glow, and from a Cat Tree or patrol it rallies nearby cats (+10% damage) and Habitats (+5% speed).
 
 ## Care
 
@@ -105,11 +110,13 @@ yours show their owner's name on the HUD, and other players see a label over a T
 
 ## Mod compatibility
 
-Built-in: **TaCZ** (cats use guns, ammo pouch, Gunsmith job), **Apotheosis**, **Curios**, **Jade** and **JEI**. The separate
-**KittyTalentsCompat** addon adds Lootr, PlayerRevive and Sophisticated Backpacks support.
+Built-in: **TaCZ** (cats carry guns in their mouths, ammo pouch, Gunsmith job), **Apotheosis**, **Curios**, **Jade**,
+**Farmer's Delight** foods, and **JEI** (Habitat outputs and breeding outcomes). Advanced Netherite cat armor also has its
+own gem-trimmed textures. The separate **KittyTalentsCompat** addon adds FTB Teams, FTB Quests, Create, Gateways, Lootr,
+PlayerRevive, Sophisticated Backpacks and Corpse support.
 
 ## Installing
 
-Build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-5.0.2.jar` in your `mods` folder with
-Forge 1.20.1 (47.x). Server and clients must run the same build. Worlds from 1.0, 2.0 and 3.0 load as they are.
-"# kitty-talents" 
+Build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-5.2.0.jar` in your `mods` folder with
+Forge 1.20.1 (47.x). Server and clients must run the same build. Worlds from earlier versions load as they are.
+To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

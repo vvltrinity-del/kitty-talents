@@ -92,6 +92,55 @@ public class KittyPassFourGameTests {
         }
     }
 
+    /**
+     * 5.2 (user rule): one Captain of your own at a time, but Captains you are only trusted on don't count, however
+     * many owners trust you. Promoting your next cat replaces only your own Captain, and you can't promote someone
+     * else's cat (Captain stays owner-only).
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTrustedCaptainsDontCountTowardYourOwn(GameTestHelper h) {
+        var you = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        var friend = joinFakeOwner(h, new BlockPos(4, 2, 3));
+        var third = joinFakeOwner(h, new BlockPos(3, 2, 4));
+        try {
+            TalentedCat yours = captainReady(h, you, new BlockPos(1, 2, 1));
+            TalentedCat friends = captainReady(h, friend, new BlockPos(2, 2, 1));
+            TalentedCat thirds = captainReady(h, third, new BlockPos(1, 2, 2));
+            friends.setTrustRole(you.getUUID(), com.kittytalents.core.perm.TrustRole.FULL);
+            thirds.setTrustRole(you.getUUID(), com.kittytalents.core.perm.TrustRole.FULL);
+            h.assertTrue(yours.promoteToCaptain() && friends.promoteToCaptain() && thirds.promoteToCaptain(), "all three promoted");
+            h.assertTrue(yours.isCaptain() && friends.isCaptain() && thirds.isCaptain(),
+                    "your Captain plus the two you are trusted on");
+
+            TalentedCat yoursNext = captainReady(h, you, new BlockPos(2, 2, 2));
+            h.assertTrue(yoursNext.promoteToCaptain(), "your next cat promoted");
+            h.assertFalse(yours.isCaptain(), "your old Captain steps down");
+            h.assertTrue(friends.isCaptain() && thirds.isCaptain(), "the trusted Captains stay Captains");
+
+            TalentedCat friendsOther = captainReady(h, friend, new BlockPos(3, 2, 1));
+            friendsOther.setTrustRole(you.getUUID(), com.kittytalents.core.perm.TrustRole.FULL);
+            h.assertFalse(com.kittytalents.network.PacketCaptain.apply(you, friendsOther.getId(), true),
+                    "a trusted player can't promote the owner's cat");
+            h.assertTrue(friends.isCaptain() && !friendsOther.isCaptain(), "the friend's Captain is unchanged");
+
+            yoursNext.demoteCaptain();
+            friends.demoteCaptain();
+            thirds.demoteCaptain();
+            h.succeed();
+        } finally {
+            leave(h, you);
+            leave(h, friend);
+            leave(h, third);
+        }
+    }
+
+    private static TalentedCat captainReady(GameTestHelper h, net.minecraft.world.entity.player.Player owner, BlockPos at) {
+        TalentedCat cat = h.spawn(ModEntities.TALENTED_CAT.get(), at);
+        cat.tame(owner);
+        cat.setBondPoints(CatBond.pointsFor(TalentedCat.CAPTAIN_BOND));
+        return cat;
+    }
+
     /** Base areas: add two touching areas and merge them; a guard post puts the cat in Guard mode anchored there. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testBaseAreasAndGuardPost(GameTestHelper h) {

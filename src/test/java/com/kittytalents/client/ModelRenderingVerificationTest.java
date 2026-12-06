@@ -46,7 +46,11 @@ public class ModelRenderingVerificationTest {
                 "cat_armor_chainmail.png",
                 "cat_armor_turtle.png",
                 "cat_armor_leather.png",
-                "cat_armor_leather_overlay.png"
+                "cat_armor_leather_overlay.png",
+                "cat_armor_netherite_iron.png",
+                "cat_armor_netherite_gold.png",
+                "cat_armor_netherite_emerald.png",
+                "cat_armor_netherite_diamond.png"
         };
         File armorDir = new File("src/main/resources/assets/kittytalents/textures/models/armor");
         for (String name : armors) {
@@ -56,8 +60,33 @@ public class ModelRenderingVerificationTest {
             assertNotNull(img, "Cannot read armor texture: " + name);
             assertEqual(64, img.getWidth());
             assertEqual(32, img.getHeight());
+            // 5.2: the helmet's chin strap (underside u10..14, v4) reaches up both sides (front column, bottom row),
+            // so it joins the side plates instead of floating under the chin.
+            if ((img.getRGB(10, 4) >>> 24) != 0) {
+                assertTrue((img.getRGB(4, 8) >>> 24) != 0 && (img.getRGB(10, 8) >>> 24) != 0,
+                        name + ": chin strap does not reach the helmet's sides");
+            }
         }
-        System.out.println("✓ All 8 armor texture files verified (64x32 dimensions).");
+        System.out.println("✓ All " + armors.length + " armor texture files verified (64x32, chin straps joined).");
+    }
+
+    @org.junit.jupiter.api.Test
+    public void testArmorTextureForEachMaterial() {
+        String[][] cases = {
+                {"leather", "cat_armor_leather"}, {"minecraft:chainmail", "cat_armor_chainmail"},
+                {"iron", "cat_armor_iron"}, {"gold", "cat_armor_golden"}, {"diamond", "cat_armor_diamond"},
+                {"turtle", "cat_armor_turtle"}, {"netherite", "cat_armor_netherite"},
+                // Advanced Netherite (5.2), with or without the namespace
+                {"advancednetherite:netherite_iron", "cat_armor_netherite_iron"},
+                {"netherite_gold", "cat_armor_netherite_gold"},
+                {"advancednetherite:netherite_emerald", "cat_armor_netherite_emerald"},
+                {"NETHERITE_DIAMOND", "cat_armor_netherite_diamond"},
+                {"somemod:mystery", "cat_armor_iron"}
+        };
+        for (String[] c : cases) {
+            assertEqual(c[1], com.kittytalents.client.renderer.TalentedCatArmorLayer.textureName(c[0], false));
+        }
+        assertEqual("cat_armor_leather_overlay", com.kittytalents.client.renderer.TalentedCatArmorLayer.textureName("leather", true));
     }
 
     @org.junit.jupiter.api.Test

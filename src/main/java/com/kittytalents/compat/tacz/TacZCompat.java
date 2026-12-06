@@ -159,6 +159,16 @@ public class TacZCompat {
         return false;
     }
 
+    /** A loaded gun of this TacZ gun id (dev tools such as the render matrix); empty without TacZ. */
+    public static ItemStack makeGun(ResourceLocation gunId) {
+        if (!isLoaded()) return ItemStack.EMPTY;
+        try {
+            return TacZImpl.makeGun(gunId);
+        } catch (Throwable ignored) {
+            return ItemStack.EMPTY;
+        }
+    }
+
     public static int getAmmoCount(ItemStack gun) {
         if (!isLoaded() || gun.isEmpty()) return 0;
         try {

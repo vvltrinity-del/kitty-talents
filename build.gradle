@@ -74,6 +74,11 @@ minecraft {
             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             property 'forge.logging.console.level', 'debug'
 
+            // Other mods' mixins (TacZ, Curios) name their targets in SRG; remap those refmaps so the mods load in dev
+            // runs (-PrenderMods, -PwithCompat). Recommended by the Forge MDK.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -146,6 +151,10 @@ repositories {
     flatDir {
         dir 'libs'
     }
+    // Dev-only mod jars for render checks (-PrenderMods); run-render is gitignored, so they are never committed.
+    flatDir {
+        dir 'run-render/devmods'
+    }
 }
 
 dependencies {
@@ -165,6 +174,19 @@ dependencies {
         runtimeOnly fg.deobf("blank:jade:1.20.1")
         runtimeOnly fg.deobf("blank:curios:1.20.1")
         runtimeOnly fg.deobf("blank:jei-1.20.1-forge:15.62.0.217")
+    }
+
+    // Render checks (5.2): `gradlew runRenderMatrix -PrenderMods` adds TacZ and every <name>-<version>.jar in
+    // run-render/devmods (for example Advanced Netherite), so the render matrix can show guns and modded armor.
+    if (project.hasProperty('renderMods')) {
+        runtimeOnly fg.deobf("blank:tacz:1.20.1")
+        def devmods = file('run-render/devmods')
+        if (devmods.isDirectory()) {
+            devmods.listFiles().findAll { it.name.endsWith('.jar') }.sort { it.name }.each { File jar ->
+                def m = jar.name =~ /^(.+?)-(\d.*)\.jar$/
+                if (m.matches()) runtimeOnly fg.deobf("blank:${m.group(1)}:${m.group(2)}")
+            }
+        }
     }
 }
 

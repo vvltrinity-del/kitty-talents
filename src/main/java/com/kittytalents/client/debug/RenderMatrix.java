@@ -71,6 +71,35 @@ public final class RenderMatrix {
         list.add(new Combo("17_armor_turtle_helmet", c -> c.setArmorSlotItemClient(1, new ItemStack(Items.TURTLE_HELMET))));
         list.add(new Combo("20_mouth_sword", c -> c.setEquippedWeaponClient(new ItemStack(Items.DIAMOND_SWORD))));
         list.add(new Combo("21_mouth_axe", c -> c.setEquippedToolClient(new ItemStack(Items.IRON_AXE))));
+        // 5.2: the helmet alone (chin strap), Advanced Netherite armor and TacZ guns in the mouth. The last two only
+        // when those mods are on the dev classpath (gradlew runRenderMatrix -PrenderMods, see build.gradle).
+        list.add(new Combo("19_helmet_netherite", c -> c.setArmorSlotItemClient(1, new ItemStack(Items.NETHERITE_HELMET))));
+        list.add(new Combo("19_helmet_iron_sit", c -> {
+            c.setArmorSlotItemClient(1, new ItemStack(Items.IRON_HELMET));
+            c.setInSittingPose(true);
+        }));
+        for (String gem : new String[]{"iron", "gold", "emerald", "diamond"}) {
+            Item[] set = new Item[4];
+            String[] parts = {"helmet", "chestplate", "leggings", "boots"};
+            for (int i = 0; i < 4; i++) set[i] = modItem("advancednetherite", "netherite_" + gem + "_" + parts[i]);
+            if (set[0] == null || set[1] == null || set[2] == null || set[3] == null) continue;
+            list.add(new Combo("18_armor_netherite_" + gem, c -> armor(c, set[0], set[1], set[2], set[3])));
+        }
+        if (com.kittytalents.compat.tacz.TacZCompat.isLoaded()) {
+            String[][] guns = {{"22_mouth_gun_rifle", "ak47"}, {"23_mouth_gun_pistol", "glock_17"},
+                    {"24_mouth_gun_lmg", "m249"}, {"25_mouth_gun_sniper", "ai_awp"}};
+            for (String[] g : guns) {
+                list.add(new Combo(g[0], c -> c.setEquippedWeaponClient(gun(g[1]))));
+            }
+            list.add(new Combo("26_mouth_gun_and_tool", c -> {
+                c.setEquippedWeaponClient(gun("ak47"));
+                c.setEquippedToolClient(new ItemStack(Items.IRON_PICKAXE));
+            }));
+            list.add(new Combo("27_mouth_gun_sit", c -> {
+                c.setEquippedWeaponClient(gun("ak47"));
+                c.setInSittingPose(true);
+            }));
+        }
         list.add(new Combo("30_cape", c -> c.setCosmeticSlotClient(0, new ItemStack(ModItems.HERO_CAPE.get()))));
         list.add(new Combo("31_cape_sit", c -> {
             c.setCosmeticSlotClient(0, new ItemStack(ModItems.HERO_CAPE.get()));
@@ -152,6 +181,16 @@ public final class RenderMatrix {
                 KittyTalents.LOGGER.warn("[RenderMatrix] could not set {}: {}", name, e.toString());
             }
         }
+    }
+
+    /** An item from another mod, or null when that mod isn't loaded. */
+    private static Item modItem(String namespace, String path) {
+        Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(namespace, path));
+        return item == null || item == Items.AIR ? null : item;
+    }
+
+    private static ItemStack gun(String id) {
+        return com.kittytalents.compat.tacz.TacZCompat.makeGun(new net.minecraft.resources.ResourceLocation("tacz", id));
     }
 
     private static void armor(TalentedCat cat, Item head, Item chest, Item legs, Item feet) {

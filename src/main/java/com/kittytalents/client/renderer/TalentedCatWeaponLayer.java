@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Melee weapon (or the tool, when no weapon is equipped) held crosswise in the mouth, grip between the teeth and
  * the blade/head out to the cat's left. When both are equipped the tool rides holstered on the back.
- * TacZ guns are drawn by {@link TalentedCatGunHarnessLayer}.
+ * TacZ guns are drawn by {@link TalentedCatGunLayer}, also in the mouth, so with a gun the tool is holstered too.
  */
 public class TalentedCatWeaponLayer extends RenderLayer<TalentedCat, KTCatModel> {
     /** Blocks along the item axis from the sprite centre to roughly the top of the grip. */
@@ -32,8 +32,9 @@ public class TalentedCatWeaponLayer extends RenderLayer<TalentedCat, KTCatModel>
         if (mc.getCameraEntity() == cat && mc.options.getCameraType().isFirstPerson()) return;
 
         ItemStack weapon = cat.getEquippedWeapon();
-        boolean weaponInMouth = !weapon.isEmpty() && !com.kittytalents.compat.tacz.TacZCompat.isGun(weapon);
-        if (weaponInMouth) renderInMouth(poseStack, buffer, packedLight, cat, weapon);
+        // Any weapon fills the mouth; a gun is drawn there by TalentedCatGunLayer.
+        boolean weaponInMouth = !weapon.isEmpty();
+        if (weaponInMouth && !com.kittytalents.compat.tacz.TacZCompat.isGun(weapon)) renderInMouth(poseStack, buffer, packedLight, cat, weapon);
 
         ItemStack tool = cat.getEquippedTool();
         if (tool.isEmpty()) return;
