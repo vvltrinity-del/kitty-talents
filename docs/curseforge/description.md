@@ -3,6 +3,7 @@
 If you know Doggy Talents: this is the cat version, with combat roles, jobs and automation on top.
 
 ## ✨ New in 5.x
+- **5.3:** **`Guard Base`** whistle command, **Captain priority on Cat Trees**, **patrols of 2** around bases and nearby Cat Trees, approximate in-base enemy awareness, and dry-land targeting that skips out-of-bounds mobs, unfilled holes, and rivers.
 - **5.2:** cats carry **TaCZ guns in their mouths**, **Captains glow** in their tier's colour, **Advanced Netherite** armor gets its own cat textures, and helmet chin straps are fixed.
 - **5.1:** the **Smelter Upgrade** (your Habitat cat's raw ores come out as ingots), a Habitat **energy bar**, co-owner items that follow trust roles, Return Home across dimensions, and Support cats that follow you through portals.
 - **5.0:** **Captain** cats, **role promotions**, **Nekomata spirit fire**, the **Base Pin** with guard posts and patrols, personality bonuses in the Habitat, **JEI** pages, a guided **advancement tab**, new game rules and **safe removal**.
@@ -50,8 +51,8 @@ Press **TWINE** to take direct control of your cat while your body sleeps safely
 - **17 skins** (add more with a datapack and resource pack) and dyeable collars.
 
 ## 🧰 Tools and blocks
-- **Kitty Whistle:** 31 commands for all your nearby cats at once, with a favourites row.
-- **Base Pin:** mark your bases, give cats guard posts, and let Guard cats patrol in teams.
+- **Kitty Whistle:** 32 commands (including **Guard Base**) for all your nearby cats at once, with a favourites row.
+- **Base Pin:** mark your bases, give cats guard posts, and let Guard cats patrol in pairs of 2 around your base and nearby Cat Trees (with Captains taking Cat Tree priority).
 - Also: Cat Laser Pointer, Producer Stick, Kitty Tracker Radar, Locator Orbs, Pet Carrier, Catnip Treat Bag and Kitty Work Clipboard.
 - Blocks: Kitty Habitat, Treat Oven, Cat Rice Mill, Cat Food Bowl, Automated Feeding Station, Comfy Cat Bed, Cat Tree, Cat Scratching Post, Feline Bathtub, Kitten Incubator and Kitty Work Station.
 

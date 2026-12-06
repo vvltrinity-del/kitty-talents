@@ -283,6 +283,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.lookControl = new TalentedCatLookControl(this);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.FENCE, 0.0F);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DOOR_OPEN, 0.0F);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, 16.0F);
         if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) {
             nav.setCanOpenDoors(true);
             nav.setCanPassDoors(true);
@@ -395,12 +396,49 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Nullable private BlockPos modeAnchor = null;
     /** 5.0 Base Pin guard post: a Guard cat holds this spot (a Cat Tree post keeps it perched there). */
     @Nullable private BlockPos guardPost = null;
+    /** 5.2+ Base Pin area id when explicitly commanded to Guard Base (-1 = automatic). */
+    private int guardedBaseId = -1;
     /** True while BasePatrol has this Captain rallying its patrol team. */
     public transient boolean patrolRally;
+    /** Transient: upper block of the Cat Tree claimed for a Captain in Guard Base mode. */
+    @Nullable private transient BlockPos priorityCatTree = null;
+    /** Transient: maintained by CatPerchGoal so other goals know whether this cat is perched or claiming a tree. */
+    public transient boolean perchedOnCatTree;
+    @Nullable public transient BlockPos claimedCatTree;
+    /** Transient: approximate position of an enemy detected inside the guarded base. */
+    @Nullable private transient BlockPos baseInvestigatePos = null;
+    private transient long baseInvestigateUntil = 0L;
+
     @Nullable public BlockPos getGuardPost() { return guardPost; }
     public void setGuardPost(@Nullable BlockPos pos) {
         this.guardPost = pos == null ? null : pos.immutable();
-        if (pos != null) { setCatMode(CatMode.GUARD); setOrderedToSit(false); this.modeAnchor = this.guardPost; }
+        if (pos != null) {
+            this.guardedBaseId = -1;
+            this.priorityCatTree = null;
+            clearBaseInvestigatePos();
+            setCatMode(CatMode.GUARD);
+            setOrderedToSit(false);
+            this.modeAnchor = this.guardPost;
+        }
+    }
+    public int getGuardedBaseId() { return guardedBaseId; }
+    public void setGuardedBaseId(int id) { this.guardedBaseId = id; }
+    @Nullable public BlockPos getPriorityCatTree() { return priorityCatTree; }
+    public void setPriorityCatTree(@Nullable BlockPos pos) { this.priorityCatTree = pos == null ? null : pos.immutable(); }
+    @Nullable public BlockPos getBaseInvestigatePos() {
+        if (baseInvestigatePos != null && this.level().getGameTime() > baseInvestigateUntil) {
+            baseInvestigatePos = null;
+            baseInvestigateUntil = 0L;
+        }
+        return baseInvestigatePos;
+    }
+    public void setBaseInvestigatePos(@Nullable BlockPos pos, long untilTick) {
+        this.baseInvestigatePos = pos == null ? null : pos.immutable();
+        this.baseInvestigateUntil = pos == null ? 0L : untilTick;
+    }
+    public void clearBaseInvestigatePos() {
+        this.baseInvestigatePos = null;
+        this.baseInvestigateUntil = 0L;
     }
     @Nullable public BlockPos getModeAnchor() { return modeAnchor; }
     public void setModeAnchor(@Nullable BlockPos pos) { this.modeAnchor = pos; }
@@ -423,6 +461,11 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             return;
         }
         this.entityData.set(DATA_MODE, mode.ordinal());
+        if (mode != CatMode.GUARD) {
+            this.guardedBaseId = -1;
+            this.priorityCatTree = null;
+            clearBaseInvestigatePos();
+        }
         // Anchored modes hold where they were ordered; re-anchor when switching into one.
         if (mode.usesAnchor() && (previous != mode || modeAnchor == null)) {
             this.modeAnchor = this.blockPosition();
@@ -2271,6 +2314,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         tag.putString(CatSchema.KEY_MODE_NAME, getCatMode().name());
         if (modeAnchor != null) tag.put("ModeAnchor", NbtUtils.writeBlockPos(modeAnchor));
         if (guardPost != null) tag.put("GuardPost", NbtUtils.writeBlockPos(guardPost));
+        if (guardedBaseId >= 0) tag.putInt("GuardedBaseId", guardedBaseId);
         if (spiritCatnipPrimed) tag.putBoolean(CatSchema.KEY_SPIRIT_PRIMED, true);
         tag.putBoolean("Incapacitated", isIncapacitated());
         tag.putInt("DownedTicks", downedTicks);
@@ -2321,6 +2365,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         // Anchor after the mode: setCatMode would otherwise re-anchor to the load position.
         if (tag.contains("ModeAnchor")) this.modeAnchor = NbtUtils.readBlockPos(tag.getCompound("ModeAnchor"));
         this.guardPost = tag.contains("GuardPost") ? NbtUtils.readBlockPos(tag.getCompound("GuardPost")) : null;
+        this.guardedBaseId = tag.contains("GuardedBaseId") ? tag.getInt("GuardedBaseId") : -1;
         this.spiritCatnipPrimed = tag.getBoolean(CatSchema.KEY_SPIRIT_PRIMED);
         if (tag.contains("Incapacitated")) setIncapacitated(tag.getBoolean("Incapacitated"));
         downedTicks = tag.getInt("DownedTicks");

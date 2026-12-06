@@ -694,6 +694,7 @@
   "gui.kittytalents.screen.twine.controls": "Controls",
   "gui.kittytalents.screen.twine.intro": "Control your cat directly. Your body sleeps safely while you're away.",
   "gui.kittytalents.screen.whistle.close": "Close",
+  "gui.kittytalents.screen.whistle.cmd.guard_base": "Guard Base",
   "gui.kittytalents.screen.whistle.none": "No matching commands",
   "gui.kittytalents.screen.whistle.scope.all": "Mine + co-owned",
   "gui.kittytalents.screen.whistle.scope.mine": "Mine only",
@@ -701,5 +702,7 @@
   "gui.kittytalents.screen.whistle.search": "Search",
   "gui.kittytalents.screen.whistle.search.hint": "Search commands...",
   "gui.kittytalents.screen.whistle.subtitle2": "Click to whistle. Right-click a command to pin it.",
-  "gui.kittytalents.screen.whistle.title": "KITTY WHISTLE"
+  "gui.kittytalents.screen.whistle.title": "KITTY WHISTLE",
+  "message.kittytalents.whistle.no_base": "No Base Pin area found nearby. Mark a base with a Base Pin first.",
+  "message.kittytalents.whistle.guard_base": "Guard Base: %s (%s cats responding)"
 }

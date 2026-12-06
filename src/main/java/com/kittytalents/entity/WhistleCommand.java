@@ -5,6 +5,7 @@ public enum WhistleCommand {
     STAY("Stay (Docile)", "Commands cats to sit down and rest."),
     FOLLOW("Follow Me", "Commands cats to follow and assist you."),
     GUARD("Guard Area", "Commands cats to defend a 16-block territory."),
+    GUARD_BASE("Guard Base", "Commands cats to protect your Base Pin area (patrols of 2, Captains take Cat Tree priority)."),
     HUNT("Hunting Mode", "Commands cats to hunt small prey and pests."),
     AGGRESSIVE("Aggressive", "Commands cats to seek and attack hostile mobs."),
     RETURN_HOME("Return Home", "Commands cats with linked beds to return home."),

@@ -1,5 +1,7 @@
 package com.kittytalents.network;
 
+import com.kittytalents.core.base.BaseAreas;
+import com.kittytalents.core.base.BasePatrol;
 import com.kittytalents.core.perm.CatAction;
 import com.kittytalents.core.perm.CatPermissions;
 import com.kittytalents.entity.CatMode;
@@ -74,6 +76,10 @@ public class PacketWhistleCommand extends PacketBase {
         if (cats.isEmpty()) {
             player.sendSystemMessage(Component.literal("No nearby cats heard your whistle.").withStyle(net.minecraft.ChatFormatting.GRAY));
             return 0;
+        }
+
+        if (cmd == WhistleCommand.GUARD_BASE) {
+            return applyGuardBase(player, level, cats);
         }
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -204,5 +210,41 @@ public class PacketWhistleCommand extends PacketBase {
 
         player.displayClientMessage(Component.literal("Whistled command: " + cmd.getDisplayName() + " (" + cats.size() + " cats responded)"), true);
         return cats.size();
+    }
+
+    /** Assigns nearby cats to guard their owner's (or sender's) Base Pin area, Captains first for Cat Tree priority. */
+    private static int applyGuardBase(ServerPlayer player, ServerLevel level, List<TalentedCat> cats) {
+        BaseAreas bases = BaseAreas.get(level.getServer());
+        String dim = level.dimension().location().toString();
+        BlockPos origin = player.blockPosition();
+        List<TalentedCat> assigned = new java.util.ArrayList<>();
+        BaseAreas.Area firstArea = null;
+
+        for (TalentedCat cat : cats) {
+            BaseAreas.Area area = bases.nearestOrContaining(cat.getOwnerUUID(), dim, origin, 128.0D);
+            if (area == null) area = bases.nearestOrContaining(player.getUUID(), dim, origin, 128.0D);
+            if (area == null) continue;
+            BasePatrol.assignGuardBase(level, cat, area);
+            assigned.add(cat);
+            if (firstArea == null) firstArea = area;
+        }
+
+        if (assigned.isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.kittytalents.whistle.no_base")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            return 0;
+        }
+
+        // Run Captains first so they claim Cat Trees before normal cats form pairs of 2.
+        assigned.sort((a, b) -> Boolean.compare(b.isCaptain(), a.isCaptain()));
+        for (TalentedCat cat : assigned) {
+            BasePatrol.tick(cat);
+        }
+
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.NOTE_BLOCK_FLUTE.get(), SoundSource.PLAYERS, 1.2F, 1.8F);
+        player.displayClientMessage(Component.translatable("message.kittytalents.whistle.guard_base",
+                firstArea.name(), assigned.size()).withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        return assigned.size();
     }
 }

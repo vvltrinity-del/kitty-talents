@@ -1,16 +1,23 @@
 package com.kittytalents.test;
 
 import com.kittytalents.KittyTalents;
+import com.kittytalents.ai.CatTargeting;
+import com.kittytalents.ai.goal.CatPerchGoal;
+import com.kittytalents.block.CatTreeBlock;
 import com.kittytalents.block.KittyHabitatBlockEntity;
 import com.kittytalents.combat.CatRole;
 import com.kittytalents.core.base.BaseAreas;
+import com.kittytalents.core.base.BaseDefense;
 import com.kittytalents.core.base.BasePatrol;
+import com.kittytalents.core.base.BaseTerrainSafety;
 import com.kittytalents.core.living.CatBond;
 import com.kittytalents.core.living.CatTrait;
 import com.kittytalents.core.living.HabitatModifiers;
 import com.kittytalents.entity.CatBreedingManager;
 import com.kittytalents.entity.CatMode;
 import com.kittytalents.entity.TalentedCat;
+import com.kittytalents.entity.WhistleCommand;
+import com.kittytalents.network.PacketWhistleCommand;
 import com.kittytalents.registry.ModBlocks;
 import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModItems;
@@ -18,9 +25,16 @@ import com.kittytalents.util.CatFoodHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -216,5 +230,237 @@ public class KittyPassFourGameTests {
             h.assertTrue(neko.getWisps() >= 1, "the Nekomata should have a wisp");
             h.assertTrue(plain.getWisps() == 0, "a plain cat has none");
         });
+    }
+
+    /** Whistle GUARD_BASE requires a Base Pin area, assigns all responding cats to it, and pairs them in teams of 2. */
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void testWhistleGuardBaseAssignsBaseAndPairs(GameTestHelper h) {
+        var fp = joinFakeOwner(h, new BlockPos(16, 2, 16));
+        BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
+        String dim = h.getLevel().dimension().location().toString();
+        BaseAreas.Area area = null;
+        try {
+            TalentedCat c1 = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(8, 2, 8));
+            TalentedCat c2 = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(10, 2, 8));
+            TalentedCat c3 = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(12, 2, 8));
+            TalentedCat c4 = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(26, 2, 26));
+            for (TalentedCat c : List.of(c1, c2, c3, c4)) c.tame(fp);
+            c4.setOrderedToSit(true);
+
+            h.assertTrue(PacketWhistleCommand.apply(fp, WhistleCommand.GUARD_BASE.ordinal()) == 0,
+                    "GUARD_BASE should respond 0 when no base exists");
+
+            area = bases.add(fp.getUUID(), dim, h.absolutePos(new BlockPos(4, 1, 4)), h.absolutePos(new BlockPos(22, 4, 22)));
+            int count = PacketWhistleCommand.apply(fp, WhistleCommand.GUARD_BASE.ordinal());
+            h.assertTrue(count == 4, "GUARD_BASE should assign all 4 cats, got " + count);
+            for (TalentedCat c : List.of(c1, c2, c3, c4)) {
+                h.assertTrue(c.getCatMode() == CatMode.GUARD, "cat should be in GUARD mode");
+                h.assertFalse(c.isOrderedToSit(), "cat should stand up");
+                h.assertTrue(c.getGuardedBaseId() == area.id(), "cat should track guardedBaseId");
+            }
+            h.assertTrue(BasePatrol.TEAM_SIZE == 2, "patrol team size should be 2");
+            h.assertTrue(BasePatrol.patrollers(h.getLevel(), c1, area).size() == 4, "all 4 cats form 2 pairs");
+            h.succeed();
+        } finally {
+            if (area != null) bases.delete(fp.getUUID(), area.id());
+            leave(h, fp);
+        }
+    }
+
+    /** Captains take Cat Tree priority over normal cats protecting a base. */
+    @GameTest(template = "arena", timeoutTicks = 300)
+    public static void testCaptainTakesCatTreePriorityOverNormalCat(GameTestHelper h) {
+        CatPerchGoal.setSearchChanceForTests(1);
+        var fp = joinFakeOwner(h, new BlockPos(16, 2, 16));
+        BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
+        String dim = h.getLevel().dimension().location().toString();
+        BaseAreas.Area area = bases.add(fp.getUUID(), dim,
+                h.absolutePos(new BlockPos(2, 1, 2)), h.absolutePos(new BlockPos(26, 6, 26)));
+        BlockPos lower = new BlockPos(14, 2, 14);
+        var tree = ModBlocks.CAT_TREE.get().defaultBlockState();
+        h.setBlock(lower, tree);
+        h.setBlock(lower.above(), tree.setValue(CatTreeBlock.HALF, DoubleBlockHalf.UPPER));
+        Vec3 perch = CatTreeBlock.perchOf(tree, h.absolutePos(lower));
+
+        TalentedCat normal = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(12, 2, 14));
+        normal.tame(fp);
+        BasePatrol.assignGuardBase(h.getLevel(), normal, area);
+
+        TalentedCat captain = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(18, 2, 14));
+        captain.tame(fp);
+        captain.setBondPoints(CatBond.pointsFor(TalentedCat.CAPTAIN_BOND));
+        captain.promoteToCaptain();
+        BasePatrol.assignGuardBase(h.getLevel(), captain, area);
+        BasePatrol.tick(captain);
+
+        h.succeedWhen(() -> {
+            h.assertTrue(captain.perchedOnCatTree, "Captain should perch on the Cat Tree");
+            h.assertTrue(captain.distanceToSqr(perch) < 0.6D, "Captain should sit on the perch");
+            h.assertFalse(normal.perchedOnCatTree, "Normal cat must yield the Cat Tree to the Captain");
+            CatPerchGoal.setSearchChanceForTests(240);
+            bases.delete(fp.getUUID(), area.id());
+            leave(h, fp);
+        });
+    }
+
+    /** Base patrol waypoints include Cat Trees inside and within extended vision beyond the base border. */
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void testPatrolIncludesNearbyCatTreesInVision(GameTestHelper h) {
+        var fp = joinFakeOwner(h, new BlockPos(16, 2, 16));
+        BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
+        String dim = h.getLevel().dimension().location().toString();
+        BaseAreas.Area area = bases.add(fp.getUUID(), dim,
+                h.absolutePos(new BlockPos(4, 1, 4)), h.absolutePos(new BlockPos(16, 4, 16)));
+        try {
+            BlockPos treeLower = new BlockPos(22, 2, 10); // 6 blocks beyond the east border
+            var tree = ModBlocks.CAT_TREE.get().defaultBlockState();
+            h.setBlock(treeLower, tree);
+            h.setBlock(treeLower.above(), tree.setValue(CatTreeBlock.HALF, DoubleBlockHalf.UPPER));
+
+            TalentedCat cat = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(15, 2, 10));
+            cat.tame(fp);
+            BasePatrol.assignGuardBase(h.getLevel(), cat, area);
+
+            BlockPos absUpper = h.absolutePos(treeLower.above());
+            List<BlockPos> trees = BasePatrol.findNearbyCatTrees(h.getLevel(), area, cat);
+            h.assertTrue(trees.contains(absUpper), "Nearby Cat Tree in extended vision should be discovered");
+
+            List<BlockPos> wps = BasePatrol.patrolWaypoints(h.getLevel(), area, cat);
+            BlockPos absLower = h.absolutePos(treeLower);
+            boolean hasTreeSpot = wps.stream().anyMatch(p -> p.distSqr(absLower) <= 4);
+            h.assertTrue(hasTreeSpot, "Patrol waypoints should include a dry spot beside the nearby Cat Tree");
+            h.succeed();
+        } finally {
+            bases.delete(fp.getUUID(), area.id());
+            leave(h, fp);
+        }
+    }
+
+    /** Base guards receive an approximate dry-land position for valid enemies inside the base. */
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void testBaseDefenseApproximateEnemyPositionInBase(GameTestHelper h) {
+        var fp = joinFakeOwner(h, new BlockPos(6, 2, 6));
+        BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
+        String dim = h.getLevel().dimension().location().toString();
+        BaseAreas.Area area = bases.add(fp.getUUID(), dim,
+                h.absolutePos(new BlockPos(2, 1, 2)), h.absolutePos(new BlockPos(28, 4, 28)));
+        try {
+            TalentedCat cat = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(6, 2, 6));
+            cat.tame(fp);
+            BasePatrol.assignGuardBase(h.getLevel(), cat, area);
+
+            Mob zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(24, 2, 24));
+            zombie.setNoAi(true);
+
+            BasePatrol.tick(cat);
+            BlockPos approx = cat.getBaseInvestigatePos();
+            h.assertTrue(approx != null, "Cat should get approximate intruder position");
+            h.assertTrue(area.containsStrict(dim, approx), "Approximate position must be inside the base");
+            h.assertTrue(BaseTerrainSafety.isDryStandable(h.getLevel(), approx), "Approximate position must be dry standable");
+            h.assertTrue(approx.distSqr(zombie.blockPosition()) <= 25.0D,
+                    "Approximate position should be near the intruder, distSqr=" + approx.distSqr(zombie.blockPosition()));
+            h.succeed();
+        } finally {
+            bases.delete(fp.getUUID(), area.id());
+            leave(h, fp);
+        }
+    }
+
+    /** Base defense ignores out-of-bounds mobs and mobs trapped in unfilled holes/creeper craters. */
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void testBaseDefenseIgnoresOutOfBoundsAndHoleMobs(GameTestHelper h) {
+        var fp = joinFakeOwner(h, new BlockPos(6, 4, 6));
+        BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
+        String dim = h.getLevel().dimension().location().toString();
+        // Raised dry deck y=1..3 (walking surface y=4) so carving a 2-block pit down to y=1 stays above arena void.
+        for (int x = 2; x <= 28; x++) {
+            for (int z = 2; z <= 28; z++) {
+                for (int y = 1; y <= 3; y++) {
+                    h.setBlock(new BlockPos(x, y, z), Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
+        // Carve a 2x2 pit (walls at y=2..3, solid floor at y=1).
+        for (int x = 16; x <= 17; x++) {
+            for (int z = 16; z <= 17; z++) {
+                h.setBlock(new BlockPos(x, 2, z), Blocks.AIR.defaultBlockState());
+                h.setBlock(new BlockPos(x, 3, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        BaseAreas.Area area = bases.add(fp.getUUID(), dim,
+                h.absolutePos(new BlockPos(4, 3, 4)), h.absolutePos(new BlockPos(22, 6, 22)));
+        try {
+            TalentedCat cat = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(8, 4, 8));
+            cat.tame(fp);
+            BasePatrol.assignGuardBase(h.getLevel(), cat, area);
+
+            Mob holeZombie = h.spawn(EntityType.ZOMBIE, new BlockPos(16, 2, 16));
+            holeZombie.setNoAi(true);
+            Mob outZombie = h.spawn(EntityType.ZOMBIE, new BlockPos(26, 4, 26));
+            outZombie.setNoAi(true);
+
+            h.assertFalse(BaseDefense.isValidBaseTarget(cat, area, holeZombie), "Hole-trapped zombie must be rejected");
+            h.assertTrue(CatTargeting.score(cat, holeZombie, List.of()) == 0.0F, "Hole-trapped zombie must score 0");
+            h.assertFalse(BaseDefense.isValidBaseTarget(cat, area, outZombie), "Out-of-bounds zombie must be rejected");
+            h.assertTrue(CatTargeting.score(cat, outZombie, List.of()) == 0.0F, "Out-of-bounds zombie must score 0");
+
+            BasePatrol.tick(cat);
+            h.assertTrue(cat.getBaseInvestigatePos() == null, "Ignored mobs must not trigger baseInvestigatePos");
+            h.succeed();
+        } finally {
+            bases.delete(fp.getUUID(), area.id());
+            leave(h, fp);
+        }
+    }
+
+    /** Base guards do not target enemies or set patrol waypoints across a river, unless a dry bridge connects them. */
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void testBaseDefenseAndPatrolDoNotCrossRiver(GameTestHelper h) {
+        var fp = joinFakeOwner(h, new BlockPos(6, 4, 14));
+        BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
+        String dim = h.getLevel().dimension().location().toString();
+        for (int x = 2; x <= 28; x++) {
+            for (int z = 2; z <= 28; z++) {
+                for (int y = 1; y <= 3; y++) {
+                    h.setBlock(new BlockPos(x, y, z), (x >= 14 && x <= 17 && y >= 2)
+                            ? Blocks.WATER.defaultBlockState() : Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
+        BaseAreas.Area area = bases.add(fp.getUUID(), dim,
+                h.absolutePos(new BlockPos(4, 3, 4)), h.absolutePos(new BlockPos(26, 6, 26)));
+        try {
+            TalentedCat cat = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(8, 4, 14));
+            cat.tame(fp);
+            BasePatrol.assignGuardBase(h.getLevel(), cat, area);
+
+            Mob farZombie = h.spawn(EntityType.ZOMBIE, new BlockPos(22, 4, 14));
+            farZombie.setNoAi(true);
+
+            h.assertFalse(BaseTerrainSafety.isDryReachable(cat, farZombie.blockPosition()),
+                    "Zombie across river must not be dry-reachable");
+            h.assertFalse(BaseDefense.isValidBaseTarget(cat, area, farZombie),
+                    "Zombie across river must not be a valid base target");
+            h.assertTrue(CatTargeting.score(cat, farZombie, List.of()) == 0.0F,
+                    "Zombie across river must score 0");
+
+            BasePatrol.tick(cat);
+            BlockPos anchor = cat.getModeAnchor();
+            int riverWestX = h.absolutePos(new BlockPos(14, 4, 14)).getX();
+            h.assertTrue(anchor != null && anchor.getX() < riverWestX,
+                    "Patrol waypoint must stay on the cat's dry west bank, got " + anchor);
+
+            // Build a 2-wide dry bridge across the river; far bank should now become dry-reachable.
+            for (int x = 14; x <= 17; x++) {
+                h.setBlock(new BlockPos(x, 3, 14), Blocks.OAK_PLANKS.defaultBlockState());
+                h.setBlock(new BlockPos(x, 3, 15), Blocks.OAK_PLANKS.defaultBlockState());
+            }
+            h.assertTrue(BaseTerrainSafety.isDryReachable(cat, farZombie.blockPosition()),
+                    "Dry bridge across river should make far bank dry-reachable");
+            h.succeed();
+        } finally {
+            bases.delete(fp.getUUID(), area.id());
+            leave(h, fp);
+        }
     }
 }

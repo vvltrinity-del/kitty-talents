@@ -573,7 +573,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 
 <section id="together"><h2>Playing together</h2>
 <h3>Bases, guard posts and patrols</h3>
-<p>Craft a <b>Base Pin</b> (red dye over two iron nuggets). Right-click two corners to mark a base; right-click the air to rename, resize, merge or delete your bases. Sneak + right-click a cat, then sneak + right-click a block: that block is its <b>guard post</b> (on a Cat Tree it perches there for good). Guard cats in a base without a post <b>patrol</b> its border in teams of up to 3.</p>
+<p>Craft a <b>Base Pin</b> (red dye over two iron nuggets). Right-click two corners to mark a base; right-click the air to rename, resize, merge or delete your bases. Sneak + right-click a cat, then sneak + right-click a block: that block is its <b>guard post</b> (on a Cat Tree it perches there for good). Use the whistle's <b>Guard Base</b> command (or put Guard cats inside a base without a post) to protect your Base Pin area: <b>Captains take priority on Cat Trees</b> over normal cats, patrols walk in <b>pairs of 2</b> around the base and nearby Cat Trees, and guards track approximate intruder positions inside the base while skipping out-of-bounds mobs, mobs trapped in unfilled holes, and paths across rivers.</p>
 <p>Add another online player as a <b>co-owner</b> from the Home tab, then click their name to set a role.</p>
 {simple_rows([
     ["<b>Rider</b>", "Ride the cat."],

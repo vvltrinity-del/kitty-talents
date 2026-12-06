@@ -8,6 +8,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,6 +34,26 @@ public final class BaseAreas extends SavedData {
         public boolean contains(String dim, BlockPos p) {
             return dimension.equals(dim) && p.getX() >= min.getX() && p.getX() <= max.getX() && p.getZ() >= min.getZ() && p.getZ() <= max.getZ()
                     && p.getY() >= min.getY() - 8 && p.getY() <= max.getY() + 8;
+        }
+        /** Tighter vertical check for base intruders so underground caves/deep holes beneath the base stay out of bounds. */
+        public boolean containsStrict(String dim, BlockPos p) {
+            return dimension.equals(dim) && p.getX() >= min.getX() && p.getX() <= max.getX() && p.getZ() >= min.getZ() && p.getZ() <= max.getZ()
+                    && p.getY() >= min.getY() - 2 && p.getY() <= max.getY() + 6;
+        }
+        public BlockPos center() {
+            return new BlockPos((min.getX() + max.getX()) / 2, min.getY(), (min.getZ() + max.getZ()) / 2);
+        }
+        public AABB toAABB(double inflateXZ, double inflateY) {
+            return new AABB(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1)
+                    .inflate(inflateXZ, inflateY, inflateXZ);
+        }
+        /** Squared distance from {@code p} to the closest point inside this box. */
+        public double distSqrTo(BlockPos p) {
+            double cx = Math.max(min.getX(), Math.min(max.getX(), p.getX()));
+            double cy = Math.max(min.getY(), Math.min(max.getY(), p.getY()));
+            double cz = Math.max(min.getZ(), Math.min(max.getZ(), p.getZ()));
+            double dx = p.getX() - cx, dy = p.getY() - cy, dz = p.getZ() - cz;
+            return dx * dx + dy * dy + dz * dz;
         }
         /** Overlapping or touching (1 block apart) on the ground plan, same dimension. */
         public boolean touches(Area o) {
@@ -106,6 +127,41 @@ public final class BaseAreas extends SavedData {
     public Area at(UUID owner, String dim, BlockPos pos) {
         for (Area a : areas.getOrDefault(owner, List.of())) if (a.contains(dim, pos)) return a;
         return null;
+    }
+
+    /** Looks up any owner's area by its globally unique id, or null. */
+    public Area byId(int id) {
+        for (List<Area> list : areas.values()) {
+            for (Area a : list) if (a.id() == id) return a;
+        }
+        return null;
+    }
+
+    /** Looks up an area by id in {@code dim}, or null if missing or in another dimension. */
+    public Area byId(String dim, int id) {
+        Area a = byId(id);
+        return a != null && a.dimension().equals(dim) ? a : null;
+    }
+
+    /**
+     * The owner's area containing {@code pos}, or if none contains it, the nearest area in {@code dim}
+     * within {@code maxDist} blocks (or any distance when {@code maxDist <= 0}).
+     */
+    public Area nearestOrContaining(UUID owner, String dim, BlockPos pos, double maxDist) {
+        if (owner == null) return null;
+        Area containing = at(owner, dim, pos);
+        if (containing != null) return containing;
+        Area best = null;
+        double bestD2 = maxDist > 0 ? maxDist * maxDist : Double.MAX_VALUE;
+        for (Area a : areas.getOrDefault(owner, List.of())) {
+            if (!a.dimension().equals(dim)) continue;
+            double d2 = a.distSqrTo(pos);
+            if (d2 <= bestD2) {
+                bestD2 = d2;
+                best = a;
+            }
+        }
+        return best;
     }
 
     /** Adds an area from two corners. @return the area, or null if the owner has too many or it is too big. */

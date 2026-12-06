@@ -1,8 +1,8 @@
-# Kitty Talents 5.2: developer guide
+# Kitty Talents 5.3: developer guide
 
 Minecraft 1.20.1, Forge 47, Java 17. Player-facing features are in `README.md`; the history and decisions of the 3.0
 rewrite are in `OVERHAUL_PLAN.md`; the 4.0 plan and its progress log are in `docs/PLAN_4.0.md`; and the 5.x release
-notes are in `docs/CHANGELOG_5.0.md` through `docs/CHANGELOG_5.2.0.md`.
+notes are in `docs/CHANGELOG_5.0.md` through `docs/CHANGELOG_5.3.0.md`.
 
 ## Building and running
 
@@ -19,7 +19,7 @@ export JAVA_HOME="C:/Users/VivianV/.gradle/jdks/eclipse_adoptium-17-amd64-window
 | Check | Command | Passes when |
 |---|---|---|
 | Unit tests | `./gradlew build` | BUILD SUCCESSFUL |
-| GameTests (in-world, 219 tests) | `bash tools/run_gametests.sh` | it prints `All N required tests passed`. Gradle exits 0 even when the server fails, so trust only that line. Each run starts from a fresh world with mob spawning off. |
+| GameTests (in-world, 225 tests) | `bash tools/run_gametests.sh` | it prints `All N required tests passed`. Gradle exits 0 even when the server fails, so trust only that line. Each run starts from a fresh world with mob spawning off. |
 | Dedicated server boots | `python tools/test_server_boot.py` | the `Done (` line appears (it always ends with "did not stop in 45s"; that is expected) |
 | Cat rendering | `bash tools/run_render_matrix.sh` (or `./gradlew runRenderMatrix -PrenderMods` with TacZ / `run-render/devmods`) | 0 texture warnings; PNGs in `run-render/matrix` (contact sheets: `tools/matrix_sheets.py`) |
 | Screen and HUD look | `./gradlew runScreenShots` | PNGs of every tab at GUI scale 2 and 3, plus `hud.png`, in `run-render/screens` |

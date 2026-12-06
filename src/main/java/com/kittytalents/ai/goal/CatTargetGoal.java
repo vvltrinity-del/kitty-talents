@@ -1,6 +1,9 @@
 package com.kittytalents.ai.goal;
 
 import com.kittytalents.ai.CatTargeting;
+import com.kittytalents.core.base.BaseAreas;
+import com.kittytalents.core.base.BaseDefense;
+import com.kittytalents.core.base.BasePatrol;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -58,9 +61,13 @@ public class CatTargetGoal extends Goal {
         return false; // one-shot: canUse() re-evaluates on its own cadence while the target persists on the mob
     }
 
-    /** Drop targets that died, became friendly, or ran far out of range. */
+    /** Drop targets that died, became friendly, ran far out of range, or left a guarded base / entered water/holes. */
     private boolean isStillValid(LivingEntity t) {
         if (!t.isAlive() || CatTargeting.isFriendly(cat, t)) return false;
+        BaseAreas.Area area = BasePatrol.guardedAreaOf(cat);
+        if (area != null && !CatTargeting.isTargeting(t, cat) && !CatTargeting.recentlyHurtBy(cat, t)) {
+            if (!BaseDefense.isValidBaseTarget(cat, area, t)) return false;
+        }
         double r = CatTargeting.scanRadius(cat) + 8.0D;
         return cat.distanceToSqr(t) <= r * r;
     }
