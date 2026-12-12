@@ -4,8 +4,10 @@ import com.kittytalents.KittyTalents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.function.Function;
@@ -16,7 +18,7 @@ import java.util.function.Function;
  */
 public class PacketHandler {
     /** 2: Phase 7 (PacketBase port; PacketTwineAction always sends type + data). */
-    private static final String PROTOCOL_VERSION = "4"; // 3: 4.0 (Producer Stick conduct packets, stats sync); 4: skins by name, PacketSyncSkins, PacketSyncTuning
+    private static final String PROTOCOL_VERSION = "5"; // 3: 4.0; 4: skins/tuning; 5: 6.0 merged cinematics + cat emotes
     public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(KittyTalents.MODID, "main"),
             () -> PROTOCOL_VERSION,
@@ -59,6 +61,8 @@ public class PacketHandler {
         toClient(PacketSyncBaseAreas.class, PacketSyncBaseAreas::new);
         toServer(PacketBaseAreaAction.class, PacketBaseAreaAction::new);
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
+        toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
+        toServer(PacketCatEmote.class, PacketCatEmote::new);
     }
 
     private static <T extends PacketBase> void toServer(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
@@ -83,5 +87,14 @@ public class PacketHandler {
 
     public static <MSG> void sendToPlayer(MSG message, ServerPlayer player) {
         INSTANCE.sendTo(message, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+    }
+
+    public static <MSG> void sendNear(Entity anchor, double radius, MSG message) {
+        if (anchor == null || anchor.level().isClientSide) return;
+        INSTANCE.send(
+                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
+                        anchor.getX(), anchor.getY(), anchor.getZ(), radius, anchor.level().dimension())),
+                message
+        );
     }
 }

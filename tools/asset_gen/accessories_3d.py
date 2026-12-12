@@ -65,6 +65,11 @@ MATERIALS = {
     "wing_shade": ((214, 220, 236), "feather"),
     "sky_blue": ((120, 196, 246), "feather"),
     "sky_white": ((236, 248, 255), "feather"),
+    "visor_frame": ((34, 40, 52), "metal"),
+    "visor_cyan": ((40, 232, 255), "glow"),
+    "visor_laser": ((255, 56, 72), "glow"),
+    "kitsune_crimson": ((214, 38, 48), "satin"),
+    "bandana_crimson": ((188, 28, 40), "cloth"),
 }
 
 # Face regions of a Minecraft box (ModelPart.Cube): visual top/bottom in the first row, then side row.
@@ -279,11 +284,73 @@ def wings(main, shade):
     return {"anchor": "BACK", "parts": [wing("l"), wing("r")]}
 
 
+def tactical_visor():
+    # Sleek wrap-around glowing neon-cyan cyber visor for gun-toting and tactical cats
+    boxes = [
+        B((-2.75, -1.15, -3.75), (5.5, 1.55, 0.55), "visor_cyan"),
+        B((-2.95, -1.4, -3.55), (5.9, 0.38, 0.8), "visor_frame"),
+        B((-2.95, 0.25, -3.55), (5.9, 0.35, 0.75), "visor_frame"),
+        B((-3.05, -1.15, -3.35), (0.45, 1.5, 5.5), "visor_frame"),
+        B((2.6, -1.15, -3.35), (0.45, 1.5, 5.5), "visor_frame"),
+        B((-3.0, -0.95, 1.85), (6.0, 1.1, 0.45), "visor_frame"),
+        B((-3.25, -0.85, -2.5), (0.35, 0.75, 1.4), "visor_frame"),
+        B((-3.3, -0.7, -2.9), (0.3, 0.45, 0.45), "visor_laser"),
+    ]
+    return {"anchor": "HEAD", "emissive": True, "parts": [P("visor", boxes=boxes)]}
+
+
+def kitsune_mask():
+    # Traditional porcelain-white & vermilion shrine fox mask with twin angled fox ears
+    ear_l = P("ear_l", (-1.8, -2.1, -3.25), (0, 0, -16), boxes=[
+        B((-0.75, -2.1, -0.35), (1.5, 2.2, 0.65), "mask_white"),
+        B((-0.45, -1.7, -0.45), (0.9, 1.4, 0.25), "kitsune_crimson"),
+    ])
+    ear_r = P("ear_r", (1.8, -2.1, -3.25), (0, 0, 16), boxes=[
+        B((-0.75, -2.1, -0.35), (1.5, 2.2, 0.65), "mask_white"),
+        B((-0.45, -1.7, -0.45), (0.9, 1.4, 0.25), "kitsune_crimson"),
+    ])
+    mask = P("kitsune", boxes=[
+        B((-2.65, -2.05, -3.55), (5.3, 2.55, 0.65), "mask_white", decal="eye_holes"),
+        B((-1.15, -0.05, -4.15), (2.3, 1.35, 0.75), "mask_white"),
+        B((-0.55, 0.4, -4.45), (1.1, 0.65, 0.4), "kitsune_crimson"),
+        B((-1.3, -2.25, -3.65), (2.6, 0.55, 0.45), "kitsune_crimson"),
+        B((-2.85, -0.75, -3.4), (0.5, 0.55, 0.55), "kitsune_crimson"),
+        B((2.35, -0.75, -3.4), (0.5, 0.55, 0.55), "kitsune_crimson"),
+        B((-2.8, -0.6, -2.9), (0.35, 0.5, 4.9), "kitsune_crimson"),
+        B((2.45, -0.6, -2.9), (0.35, 0.5, 4.9), "kitsune_crimson"),
+    ], children=[ear_l, ear_r])
+    return {"anchor": "HEAD", "parts": [mask]}
+
+
+def combat_bandana():
+    # Crimson tactical combat bandana around neck with gold clasp & flowing cloth tails
+    tail_l = P("sway_bandana_l", (-0.65, 0.4, 2.4), (10, -14, 0), boxes=[
+        B((-0.65, -0.3, 0.0), (1.3, 0.55, 3.6), "bandana_crimson"),
+        B((-0.65, -0.3, 3.3), (1.3, 0.55, 0.55), "ribbon_gold"),
+    ])
+    tail_r = P("sway_bandana_r", (0.65, 0.55, 2.4), (14, 14, 0), boxes=[
+        B((-0.6, -0.3, 0.0), (1.2, 0.55, 2.9), "bandana_crimson"),
+        B((-0.6, -0.3, 2.6), (1.2, 0.55, 0.5), "ribbon_gold"),
+    ])
+    wrap = P("bandana", boxes=[
+        B((-2.55, -0.35, -3.25), (5.1, 1.9, 1.1), "bandana_crimson"),
+        B((-2.55, -0.35, 1.7), (5.1, 1.9, 1.1), "bandana_crimson"),
+        B((-2.7, -0.35, -2.2), (0.95, 1.9, 4.0), "bandana_crimson"),
+        B((1.75, -0.35, -2.2), (0.95, 1.9, 4.0), "bandana_crimson"),
+        B((-1.8, 0.9, -3.55), (3.6, 1.35, 0.7), "bandana_crimson"),
+        B((-1.05, 1.9, -3.55), (2.1, 0.95, 0.65), "bandana_crimson"),
+        B((-0.45, 2.6, -3.55), (0.9, 0.55, 0.6), "ribbon_gold"),
+        B((-0.95, -0.3, 2.35), (1.9, 1.3, 0.95), "bandana_crimson"),
+    ], children=[tail_l, tail_r])
+    return {"anchor": "NECK", "parts": [wrap]}
+
+
 ACCESSORIES = {
     "top_hat": top_hat, "witch_hat": witch_hat, "crown": crown, "halo": halo, "feline_goggles": feline_goggles,
     "phantom_mask": phantom_mask, "bowtie": bowtie, "cat_scarf": cat_scarf, "hero_cape": hero_cape,
     "angel_wings": lambda: wings("wing_white", "wing_shade"),
     "sky_feline_wings": lambda: wings("sky_white", "sky_blue"),
+    "tactical_visor": tactical_visor, "kitsune_mask": kitsune_mask, "combat_bandana": combat_bandana,
 }
 
 

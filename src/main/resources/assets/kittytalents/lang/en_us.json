@@ -704,5 +704,10 @@
   "gui.kittytalents.screen.whistle.subtitle2": "Click to whistle. Right-click a command to pin it.",
   "gui.kittytalents.screen.whistle.title": "KITTY WHISTLE",
   "message.kittytalents.whistle.no_base": "No Base Pin area found nearby. Mark a base with a Base Pin first.",
-  "message.kittytalents.whistle.guard_base": "Guard Base: %s (%s cats responding)"
+  "message.kittytalents.whistle.guard_base": "Guard Base: %s (%s cats responding)",
+  "item.kittytalents.tactical_visor": "Tactical Cyber Visor",
+  "item.kittytalents.kitsune_mask": "Shrine Kitsune Mask",
+  "item.kittytalents.combat_bandana": "Tactical Combat Bandana",
+  "key.kittytalents.emote": "Cat Squad Emotes",
+  "message.kittytalents.emote.none": "No standing owned or trusted cats within 16 blocks to emote!"
 }

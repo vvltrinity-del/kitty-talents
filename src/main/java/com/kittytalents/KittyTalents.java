@@ -48,11 +48,13 @@ public class KittyTalents {
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             PacketHandler.register();
+            com.kittytalents.cinematics.CinematicTriggers.init();
+            com.kittytalents.core.living.CaptainSquadCombos.init();
             com.kittytalents.compat.tacz.TacZCompat.isLoaded();
             com.kittytalents.compat.curios.CuriosCompat.init();
             // GameTest server only: a stand-in addon that adds a mode and a job through the API.
             if (net.minecraftforge.gametest.ForgeGameTestHooks.isGametestServer()) com.kittytalents.test.TestAddon.register();
         });
-        LOGGER.info("Kitty Talents initialized successfully!");
+        LOGGER.info("Kitty Talents 6.0 initialized successfully!");
     }
 }

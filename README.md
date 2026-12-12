@@ -1,4 +1,4 @@
-# Kitty Talents 5.3 (Minecraft 1.20.1, Forge 47)
+# Kitty Talents 6.0 (Minecraft 1.20.1, Forge 47)
 
 Kitty Talents turns cats into trainable companions. They level up, learn talents, wear gear, fight with their own
 moves, work jobs, breed into stronger production tiers, and you can take direct control of one with **Twine**.
@@ -71,6 +71,15 @@ and lets Guard cats patrol in pairs of 2 around your base and nearby Cat Trees (
 - **Cat Tree:** a two-block perch. Guard and Wander cats rest on it and mark nearby monsters with Glowing.
 - **Captain:** at bond level 10, promote one cat to Captain (★ on its Home tab; glows in its tier's colour). In Guard or
   Wander it makes monsters glow, and from a Cat Tree or patrol it rallies nearby cats (+10% damage) and Habitats (+5% speed).
+  When a Captain engages bosses or elites (`40+` max HP), it triggers **Focus-Fire** (marking the target, rallying nearby squad cats within 24 blocks, and granting +20% synchronized combo damage for 10s).
+- **Squad Emotes & 3D Accessories:** Press **H** (or `/ktemote <salute|flip|roll|crouch>`) to command nearby cats to perform synced squad emotes together. Craft and equip 3D cosmetics including the **Tactical Cyber Visor**, **Shrine Kitsune Mask**, and **Tactical Combat Bandana**.
+
+## Cinematics & GeckoLib 4 Animations (Opt-In, Live Toggle)
+
+Built directly into Kitty Talents 6.0 — **all cinematic toggles default to OFF** and switch live in-game with zero restart via **Mods → Kitty Talents → Config** or `/ktcinematics`:
+
+- **GeckoLib 4 Skeletal Animations (Optional):** 13 full keyframed limb animations on a 12-bone rig — 3-phase TaCZ gun reloading with an animated 3D magazine, claw lunges, pounces, gun recoil, petting biscuits, grooming, dodges, ability casting, ascension hover, and all 4 squad emotes (falls back cleanly to bone-only animation if GeckoLib 4 is not installed).
+- **Anime Cutscenes & Impact Frames:** Element-themed Ultimate cutscenes (all 8 Ultimates), Captain Focus-Fire rallies, Dire Awakening, Nine Lives clutch saves, Boss Finishers, and tuned high-contrast Impact Frames with configurable spacing (`26` ticks default).
 
 ## Care
 
@@ -110,13 +119,12 @@ yours show their owner's name on the HUD, and other players see a label over a T
 
 ## Mod compatibility
 
-Built-in: **TaCZ** (cats carry guns in their mouths, ammo pouch, Gunsmith job), **Apotheosis**, **Curios**, **Jade**,
+Built-in: **GeckoLib 4** (optional 13-clip skeletal cat animations + 3D reloading magazine), **TaCZ** (cats carry guns in their mouths, ammo pouch, Gunsmith job), **Apotheosis**, **Curios**, **Jade**,
 **Farmer's Delight** foods, and **JEI** (Habitat outputs and breeding outcomes). Advanced Netherite cat armor also has its
-own gem-trimmed textures. The separate **KittyTalentsCompat** addon adds FTB Teams, FTB Quests, Create, Gateways, Lootr,
-PlayerRevive, Sophisticated Backpacks and Corpse support.
+own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.com/vvltrinity-del/kitty-talents-compat)** addon adds Apothecats + Apothecat Forge Menu, Puffish's Skills, Relics, Applied/Curios Ammo Box, Sophisticated Storage & Backpacks, Iron's Spells, Ars Nouveau, Immersive Aircraft, Create, Champions, Boss Slayer, Kitty Slippers, Target Dummy, Gateways, Lootr, FTB Teams/Chunks/Quests, Teleport Follow, and Corpse Guard.
 
 ## Installing
 
-Build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-5.3.0.jar` in your `mods` folder with
+Build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.0.0.jar` in your `mods` folder with
 Forge 1.20.1 (47.x). Server and clients must run the same build. Worlds from earlier versions load as they are.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

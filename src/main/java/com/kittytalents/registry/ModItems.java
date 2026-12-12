@@ -131,6 +131,16 @@ public class ModItems {
     public static final RegistryObject<Item> PHANTOM_MASK = ITEMS.register("phantom_mask",
             () -> new CatAccessoryItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
 
+    // 6.0 Wearable Accessories
+    public static final RegistryObject<Item> TACTICAL_VISOR = ITEMS.register("tactical_visor",
+            () -> new CatAccessoryItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> KITSUNE_MASK = ITEMS.register("kitsune_mask",
+            () -> new CatAccessoryItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> COMBAT_BANDANA = ITEMS.register("combat_bandana",
+            () -> new CatAccessoryItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), CatAccessoryItem.AccessoryType.BOW));
+
     // Additional Toys & Interactive Items
     public static final RegistryObject<Item> TOY_MOUSE = ITEMS.register("toy_mouse",
             () -> new YarnBallItem(new Item.Properties().stacksTo(16)));

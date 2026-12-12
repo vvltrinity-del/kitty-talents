@@ -48,6 +48,7 @@ public final class TwineInput {
     public static KeyMapping KEY_ABILITY_2;
     public static KeyMapping KEY_ABILITY_3;
     public static KeyMapping KEY_ULTIMATE;
+    public static KeyMapping KEY_EMOTE;
 
     // Client-side repeat guards (the server has its own cooldowns)
     private static int dodgeCooldown = 0;
@@ -71,7 +72,8 @@ public final class TwineInput {
         KEY_ABILITY_2 = key("ability_2", GLFW.GLFW_KEY_G);
         KEY_ABILITY_3 = key("ability_3", GLFW.GLFW_KEY_B);
         KEY_ULTIMATE = key("ultimate", GLFW.GLFW_KEY_R);
-        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
+        KEY_EMOTE = key("emote", GLFW.GLFW_KEY_H);
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE}) {
             event.register(k);
         }
         TwineCamera.registerFirstPersonModelGuard();
@@ -111,6 +113,11 @@ public final class TwineInput {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
+            return;
+        }
+
+        if (mc.screen == null && pressed(KEY_EMOTE)) {
+            mc.setScreen(new com.kittytalents.client.cinematics.CatEmoteScreen(null));
             return;
         }
 

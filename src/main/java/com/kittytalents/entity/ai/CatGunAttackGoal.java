@@ -118,8 +118,28 @@ public class CatGunAttackGoal extends Goal {
 
         double maxDistSq = attackRadiusMax * attackRadiusMax;
         double minDistSq = attackRadiusMin * attackRadiusMin;
+        boolean hasLos = cat.getSensing().hasLineOfSight(target);
 
-        if (distSq > maxDistSq) {
+        if (!hasLos) {
+            // Target is behind a wall/obstacle: try pathing around instead of blindly strafing into the wall,
+            // and disengage cleanly if we still have no line of sight after 3 seconds.
+            noLosTicks++;
+            if (noLosTicks >= 60) {
+                cat.setTarget(null);
+                cat.getNavigation().stop();
+                return;
+            }
+            navCooldown++;
+            if (navCooldown >= 15 || cat.getNavigation().isDone()) {
+                navCooldown = 0;
+                var path = cat.getNavigation().createPath(target, 1);
+                if (path != null && path.canReach()) {
+                    cat.getNavigation().moveTo(path, speedModifier);
+                } else {
+                    cat.getNavigation().stop();
+                }
+            }
+        } else if (distSq > maxDistSq) {
             navCooldown++;
             if (navCooldown >= 15 || cat.getNavigation().isDone()) {
                 navCooldown = 0;
@@ -135,25 +155,25 @@ public class CatGunAttackGoal extends Goal {
                 navCooldown++;
                 if (navCooldown >= 15 || cat.getNavigation().isDone()) {
                     navCooldown = 0;
-                    cat.getNavigation().moveTo(backPos.x, backPos.y, backPos.z, speedModifier * 1.1D);
+                    cat.getNavigation().moveTo(backPos.x, backPos.y, backPos.z, speedModifier);
                 }
             } else {
-                cat.getMoveControl().strafe(0.0F, strafeClockwise ? 0.6F : -0.6F);
+                cat.getMoveControl().strafe(0.0F, strafeClockwise ? 0.38F : -0.38F);
             }
         } else {
             strafeTime++;
-            if (strafeTime > 40) {
+            if (strafeTime > 50) {
                 strafeTime = 0;
                 strafeClockwise = cat.getRandom().nextBoolean();
             }
-            cat.getMoveControl().strafe(0.0F, strafeClockwise ? 0.6F : -0.6F);
+            cat.getMoveControl().strafe(0.0F, strafeClockwise ? 0.38F : -0.38F);
         }
 
         // Firing & line-of-fire safety logic
         if (shootCooldown > 0) {
             shootCooldown--;
         } else {
-            if (cat.getSensing().hasLineOfSight(target)) {
+            if (hasLos) {
                 noLosTicks = 0;
                 if (!isAllyInLineOfFire(target)) {
                     boolean fired = TacZCompat.shootGunAtTarget(cat, target);
@@ -165,17 +185,14 @@ public class CatGunAttackGoal extends Goal {
                 } else {
                     // Reposition laterally when an ally is in the firing line
                     strafeClockwise = !strafeClockwise;
-                    cat.getMoveControl().strafe(0.0F, strafeClockwise ? 0.85F : -0.85F);
+                    cat.getMoveControl().strafe(0.0F, strafeClockwise ? 0.55F : -0.55F);
                     shootCooldown = 6;
                 }
-            } else {
-                noLosTicks++;
-                if (noLosTicks >= 40) {
-                    int current = TacZCompat.getAmmoCount(gun);
-                    int max = TacZCompat.getMaxAmmoCount(gun);
-                    if (current < max / 2 && TacZCompat.hasAmmoInPack(cat, gun)) {
-                        TacZCompat.triggerReload(cat, gun);
-                    }
+            } else if (noLosTicks >= 30) {
+                int current = TacZCompat.getAmmoCount(gun);
+                int max = TacZCompat.getMaxAmmoCount(gun);
+                if (current < max / 2 && TacZCompat.hasAmmoInPack(cat, gun)) {
+                    TacZCompat.triggerReload(cat, gun);
                 }
             }
         }

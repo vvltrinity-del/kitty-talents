@@ -1731,7 +1731,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             t.attackDamage *= Math.max(0.4F, grown);
         }
         setBase(Attributes.MAX_HEALTH, t.maxHealth);
-        setBase(Attributes.MOVEMENT_SPEED, t.movementSpeed);
+        // Cap base AI movement speed so high Feline Agility + Mobility/Assassin role never breaks waypoint pathfinding.
+        setBase(Attributes.MOVEMENT_SPEED, Math.min(0.45D, t.movementSpeed));
         setBase(Attributes.ATTACK_DAMAGE, t.attackDamage);
         setBase(Attributes.ARMOR, t.armor);
         setBase(Attributes.ARMOR_TOUGHNESS, t.armorToughness);
@@ -2003,6 +2004,16 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         long t = System.nanoTime();
         tickCat();
         com.kittytalents.util.TickCost.add(System.nanoTime() - t);
+    }
+
+    @Override
+    public float getSpeed() {
+        float speed = super.getSpeed();
+        // Soft-cap AI navigation speed so stacked gear/potion/role buffs never cause waypoint overshoot or erratic zipping.
+        if (!this.isVehicle() && !this.isTwined() && speed > 0.48F) {
+            return 0.48F;
+        }
+        return speed;
     }
 
     @Override

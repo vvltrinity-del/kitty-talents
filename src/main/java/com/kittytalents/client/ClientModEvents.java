@@ -25,6 +25,18 @@ public class ClientModEvents {
             MenuScreens.register(ModMenus.KITTY_HABITAT_MENU.get(), com.kittytalents.client.gui.KittyHabitatScreen::new);
             MenuScreens.register(ModMenus.KITTY_WORK_STATION_MENU.get(), com.kittytalents.client.gui.KittyWorkStationScreen::new);
             MenuScreens.register(ModMenus.TREAT_OVEN_MENU.get(), com.kittytalents.client.gui.TreatOvenScreen::new);
+
+            // 6.0 Unified Live Settings Screen (Pause -> Mods -> Kitty Talents -> Config) & Cinematics renderers
+            net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
+                    net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
+                    () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
+                            (mc, parent) -> new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(parent))
+            );
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.ImpactFrameRenderer.class);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CutsceneDirector.class);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CatAnimationRenderer.class);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.GeckoLibReloadBridge.class);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CinematicsClientCommands.class);
         });
     }
 

@@ -51,16 +51,18 @@ public class TalentedCatGunLayer extends RenderLayer<TalentedCat, KTCatModel> {
         poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
         poseStack.translate(0.0D, UP, -FORWARD);
 
-        // Recoil: kicks back and the muzzle rises for 5 ticks after a shot.
-        int sinceShot = cat.ticksSinceShot();
-        if (sinceShot >= 0 && sinceShot < 5) {
-            float kick = Math.max(0.0F, Math.min(1.0F, 1.0F - (sinceShot + partialTicks) / 5.0F));
-            poseStack.translate(0.0D, 0.0D, kick * 0.05D);
-            poseStack.mulPose(Axis.XP.rotationDegrees(kick * 10.0F));
-        }
-        // Reloading: rolled onto its side.
-        if (TacZCompat.isReloading(cat)) {
-            poseStack.mulPose(Axis.ZP.rotationDegrees(35.0F));
+        // GeckoLib 4 skeletal gun animations (smooth tactical reload + 3D magazine OR crisp recoil kick)
+        if (com.kittytalents.client.cinematics.GeckoLibReloadBridge.hasActiveGunPose(cat)) {
+            com.kittytalents.client.cinematics.GeckoLibReloadBridge.applyToGunAndRenderMag(
+                    poseStack, buffer, packedLight, cat, partialTicks);
+        } else {
+            // Fallback recoil when Cat Animations are OFF: subtle 5-tick kick after a shot
+            int sinceShot = cat.ticksSinceShot();
+            if (sinceShot >= 0 && sinceShot < 5) {
+                float kick = Math.max(0.0F, Math.min(1.0F, 1.0F - (sinceShot + partialTicks) / 5.0F));
+                poseStack.translate(0.0D, 0.0D, kick * 0.05D);
+                poseStack.mulPose(Axis.XP.rotationDegrees(kick * 10.0F));
+            }
         }
 
         poseStack.scale(SCALE, SCALE, SCALE);

@@ -27,3 +27,7 @@ forge*changelog.txt
 run-gametest
 run-server
 run-render
+
+# python
+__pycache__/
+*.pyc

@@ -139,7 +139,9 @@ public final class CatAnimator {
             m.head.xRot = rotlerp(m.head.xRot, -0.58177644F, f.relaxOne);
         }
 
-        oneShot(m, cat, f, age);
+        if (!com.kittytalents.client.cinematics.GeckoLibReloadBridge.isHandlingOneShot(cat)) {
+            oneShot(m, cat, f, age);
+        }
 
         // Hierarchical tail: the tip's rotation is relative to the base segment.
         boolean twin = cat.getMutation() == CatBreedingManager.MutationType.NEKOMATA;
@@ -156,6 +158,9 @@ public final class CatAnimator {
             m.tailB.x = -TWIN_BASE_OFFSET;
             m.tailB.yRot = -splay;
         }
+
+        // Apply GeckoLib 4 skeletal limb, head, body, and tail animations AFTER tail setup so tail/tailTip animate too!
+        com.kittytalents.client.cinematics.GeckoLibReloadBridge.applyToCatModel(m, cat, age);
     }
 
     /** Duration in ticks of each one-shot animation. */

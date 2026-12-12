@@ -173,18 +173,23 @@ public final class CatTargeting {
         float score = 0.0F;
 
         // --- Direct threats (every policy that fights) ---
-        if (recentlyHurtBy(cat, e) || isTargeting(e, cat)) score += 75.0F;
+        boolean directThreat = false;
+        if (recentlyHurtBy(cat, e) || isTargeting(e, cat)) {
+            score += 75.0F;
+            directThreat = true;
+        }
 
         boolean ownerNear = owner != null && cat.distanceToSqr(owner) < 36.0D;
         if (owner != null && (policy != TargetPolicy.SELF_DEFENSE || ownerNear)) {
-            if (recentlyHurtBy(owner, e)) score += 120.0F;
-            if (recentlyAttacked(owner, e) && policy != TargetPolicy.SELF_DEFENSE) score += 90.0F;
-            if (isTargeting(e, owner)) score += 80.0F;
+            if (recentlyHurtBy(owner, e)) { score += 120.0F; directThreat = true; }
+            if (recentlyAttacked(owner, e) && policy != TargetPolicy.SELF_DEFENSE) { score += 90.0F; directThreat = true; }
+            if (isTargeting(e, owner)) { score += 80.0F; directThreat = true; }
         }
         if (policy != TargetPolicy.SELF_DEFENSE) {
             for (Player t : nearbyTrusted) {
                 if (recentlyHurtBy(t, e) || isTargeting(e, t)) {
                     score += 85.0F;
+                    directThreat = true;
                     break;
                 }
             }
@@ -235,8 +240,17 @@ public final class CatTargeting {
 
         if (score <= 0.0F) return 0.0F;
 
+        // Don't proactively lock onto mobs sealed behind solid walls or unreachable rooms.
+        boolean hasLos = cat.getSensing().hasLineOfSight(e);
+        if (!directThreat && !hasLos && distSq > 16.0D) {
+            var path = cat.getNavigation().createPath(e, 1);
+            if (path == null || !path.canReach()) {
+                return 0.0F;
+            }
+        }
+
         score += (float) Math.max(0.0D, 30.0D - Math.sqrt(distSq));          // closer is better
-        if (cat.getSensing().hasLineOfSight(e)) score += 15.0F;               // visible is better
+        if (hasLos) score += 15.0F;                                           // visible is better
         if (!CatCliffSafetyHelper.isSafeToLeap(cat, e.position())) score -= 25.0F; // don't chase over cliffs
         return Math.max(0.0F, score);
     }
