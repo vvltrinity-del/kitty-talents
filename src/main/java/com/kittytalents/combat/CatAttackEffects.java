@@ -32,7 +32,7 @@ public class CatAttackEffects {
      * Computes role bonuses, tier scaling, applies elemental status debuffs, and emits custom VFX.
      */
     public static void applyAttackEffects(TalentedCat attacker, LivingEntity target, float baseDamage) {
-        if (attacker == null || target == null || attacker.level().isClientSide) return;
+        if (attacker == null || target == null || attacker.level().isClientSide()) return;
         Level level = attacker.level();
         ServerLevel sl = level instanceof ServerLevel serverLevel ? serverLevel : null;
         if (sl == null) return;
@@ -81,12 +81,12 @@ public class CatAttackEffects {
             case TANK, BRUISER -> {
                 // Fortifying shield pulse around cat & nearby owner
                 sl.sendParticles(ParticleTypes.ENCHANTED_HIT, pos.x, pos.y + 0.4, pos.z, 6, 0.3, 0.2, 0.3, 0.05);
-                attacker.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, false, false, false));
+                attacker.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 40, 0, false, false, false));
             }
             case SCOUT, MOBILITY -> {
                 // Evasive dust whirl & agility buff
                 sl.sendParticles(ParticleTypes.CLOUD, pos.x, pos.y + 0.2, pos.z, 5, 0.2, 0.1, 0.2, 0.03);
-                attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 0, false, false, false));
+                attacker.addEffect(new MobEffectInstance(MobEffects.SPEED, 40, 0, false, false, false));
             }
             case HEALER, SUPPORT -> {
                 // Restoration burst healing owner and allied cats within 6m
@@ -106,7 +106,7 @@ public class CatAttackEffects {
             }
             case CONTROLLER, BREAKER -> {
                 // Disruptive shockwave slowing the foe
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1, false, true, true));
+                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1, false, true, true));
                 sl.sendParticles(ParticleTypes.PORTAL, target.getX(), target.getY() + 0.3, target.getZ(), 10, 0.3, 0.2, 0.3, 0.1);
             }
             default -> {}
@@ -167,7 +167,7 @@ public class CatAttackEffects {
         int count = 12 + tier * 3;
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, count, 0.35, 0.35, 0.35, 0.12);
         if (tier >= ProductionTier.IRON.ordinal()) {
-            level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
+            level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, -1), pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 
@@ -175,14 +175,14 @@ public class CatAttackEffects {
         if (level == null || pos == null) return;
         int count = 10 + tier * 2;
         level.sendParticles(ParticleTypes.SNEEZE, pos.x, pos.y, pos.z, count, 0.3, 0.3, 0.3, 0.05);
-        level.sendParticles(ParticleTypes.ENTITY_EFFECT, pos.x, pos.y, pos.z, count / 2 + 1, 0.2, 0.2, 0.2, 0.0);
+        level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, -1), pos.x, pos.y, pos.z, count / 2 + 1, 0.2, 0.2, 0.2, 0.0);
     }
 
     public static void spawnBleedParticles(ServerLevel level, Vec3 pos, int tier) {
         if (level == null || pos == null) return;
         int count = 6 + tier * 2;
         // Deep red blood droplet dust (RGB: 0.85, 0.05, 0.05)
-        DustParticleOptions bloodDust = new DustParticleOptions(new Vector3f(0.85F, 0.05F, 0.05F), 1.2F);
+        DustParticleOptions bloodDust = new DustParticleOptions(net.minecraft.util.ARGB.colorFromFloat(1.0F, 0.85F, 0.05F, 0.05F), 1.2F);
         level.sendParticles(bloodDust, pos.x, pos.y, pos.z, count * 2, 0.25, 0.25, 0.25, 0.05);
         level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, pos.x, pos.y, pos.z, 2 + tier / 3, 0.2, 0.2, 0.2, 0.05);
     }
@@ -205,7 +205,7 @@ public class CatAttackEffects {
         if (level == null || pos == null) return;
         if (perfect) {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y + 0.3, pos.z, 14, 0.3, 0.3, 0.3, 0.12);
-            level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 0.3, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
+            level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, -1), pos.x, pos.y + 0.3, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
         } else {
             level.sendParticles(ParticleTypes.CLOUD, pos.x, pos.y + 0.15, pos.z, 6, 0.2, 0.1, 0.2, 0.05);
             level.sendParticles(ParticleTypes.POOF, pos.x, pos.y + 0.2, pos.z, 3, 0.15, 0.1, 0.15, 0.02);

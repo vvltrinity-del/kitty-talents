@@ -4,7 +4,6 @@ import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -78,6 +77,6 @@ public class PacketSyncConductList extends PacketBase {
 
     @Override
     protected void handleClient() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPacketHandlers.handleOpenProducerStickScreen(cats, defaultToBed));
+        com.kittytalents.util.Sided.client(() -> ClientPacketHandlers.handleOpenProducerStickScreen(cats, defaultToBed));
     }
 }

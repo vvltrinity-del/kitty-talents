@@ -46,7 +46,7 @@ public class CatComfortGoal extends Goal {
             }
         }
         if (purrTimer % 80 == 0) {
-            cat.playSound(SoundEvents.CAT_PURREOW, 0.5F, 1.0F);
+            cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.5F, 1.0F);
         }
     }
 }

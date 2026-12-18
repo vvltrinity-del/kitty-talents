@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kittytalents:salmon_sushi",
+    "kittytalents:tuna_bowl",
+    "minecraft:golden_apple"
+  ],
+  "result": {
+    "id": "kittytalents:premium_feast"
+  }
+}

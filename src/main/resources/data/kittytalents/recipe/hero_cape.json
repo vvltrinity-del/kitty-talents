@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "RRR",
+    "RRR"
+  ],
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "R": "minecraft:red_wool"
+  },
+  "result": {
+    "id": "kittytalents:hero_cape"
+  }
+}

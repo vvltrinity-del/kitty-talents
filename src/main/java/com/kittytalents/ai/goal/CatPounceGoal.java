@@ -90,7 +90,7 @@ public class CatPounceGoal extends Goal {
         launched = false;
         cat.getNavigation().stop();
         cat.setPose(Pose.CROUCHING);
-        cat.playSound(SoundEvents.CAT_HISS, 0.5F, 1.5F);
+        cat.playSound(com.kittytalents.util.CatSounds.hiss(), 0.5F, 1.5F);
     }
 
     @Override

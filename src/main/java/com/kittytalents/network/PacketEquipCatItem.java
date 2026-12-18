@@ -51,7 +51,7 @@ public class PacketEquipCatItem extends PacketBase {
         if (cat == null) return false;
         if (slotId == TOGGLE_COSMETICS) {
             cat.setCosmeticsVisible(!cat.isCosmeticsVisible());
-            sender.playSound(SoundEvents.UI_BUTTON_CLICK.get(), 0.6F, 1.2F);
+            sender.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F, 1.2F);
             cat.syncEquipment();
             return true;
         }
@@ -70,7 +70,7 @@ public class PacketEquipCatItem extends PacketBase {
             if (!currentEquipped.isEmpty()) {
                 setSlotItem(cat, slotId, ItemStack.EMPTY);
                 if (!sender.getInventory().add(currentEquipped)) {
-                    sender.drop(currentEquipped, false);
+                    sender.drop(currentEquipped, false, net.minecraft.util.Prediction.SERVER_ONLY);
                 }
                 sender.playSound(SoundEvents.ITEM_PICKUP, 0.7F, 1.2F);
             }
@@ -86,17 +86,17 @@ public class PacketEquipCatItem extends PacketBase {
                         sender.containerMenu.setCarried(currentEquipped);
                     } else {
                         if (!sender.getInventory().add(currentEquipped)) {
-                            sender.drop(currentEquipped, false);
+                            sender.drop(currentEquipped, false, net.minecraft.util.Prediction.SERVER_ONLY);
                         }
                     }
                 }
-                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
             } else if (carried.isEmpty() && !currentEquipped.isEmpty()) {
                 // Unequip straight into the player's inventory. (The cat screen has no inventory slots, so an item
                 // put on the cursor could not be placed anywhere until the menu closed.)
                 setSlotItem(cat, slotId, ItemStack.EMPTY);
                 if (!sender.getInventory().add(currentEquipped)) {
-                    sender.drop(currentEquipped, false);
+                    sender.drop(currentEquipped, false, net.minecraft.util.Prediction.SERVER_ONLY);
                 }
                 sender.playSound(SoundEvents.ITEM_PICKUP, 0.7F, 1.2F);
             } else if (carried.isEmpty() && currentEquipped.isEmpty()) {
@@ -114,14 +114,14 @@ public class PacketEquipCatItem extends PacketBase {
     private static void equipFromInventory(ServerPlayer sender, TalentedCat cat, int slotId) {
         net.minecraft.world.entity.player.Inventory inv = sender.getInventory();
         ItemStack rankBlocked = ItemStack.EMPTY;
-        int size = inv.items.size() + inv.offhand.size();
+        int size = inv.getNonEquipmentItems().size() + 1;
         for (int i = 0; i < size; i++) {
-            ItemStack stack = i < inv.items.size() ? inv.items.get(i) : inv.offhand.get(i - inv.items.size());
+            ItemStack stack = i < inv.getNonEquipmentItems().size() ? inv.getNonEquipmentItems().get(i) : inv.getItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND);
             if (stack.isEmpty() || !fitsSlotType(slotId, stack)) continue;
             if (isValidItemForSlot(cat, slotId, stack, null)) {
                 setSlotItem(cat, slotId, stack.split(1));
                 inv.setChanged();
-                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                 return;
             }
             if (rankBlocked.isEmpty()) rankBlocked = stack;

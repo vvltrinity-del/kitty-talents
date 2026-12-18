@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PCP",
+    "BHB",
+    "PPP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "C": "minecraft:crafting_table",
+    "B": "minecraft:barrel",
+    "H": "minecraft:hopper"
+  },
+  "result": {
+    "id": "kittytalents:kitty_work_station"
+  }
+}

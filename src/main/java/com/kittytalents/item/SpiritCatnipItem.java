@@ -33,37 +33,39 @@ public class SpiritCatnipItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof TalentedCat cat && cat.isOwnedBy(player)) {
             if (!cat.isInLove() && cat.getAge() == 0) {
-                if (!player.level().isClientSide) {
+                if (!player.level().isClientSide()) {
                     cat.setInLove(player);
                     cat.setSpiritCatnipPrimed(true);
                     if (!player.getAbilities().instabuild) stack.shrink(1);
                     cat.playSound(SoundEvents.TOTEM_USE, 0.7F, 1.6F);
-                    cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.2F);
+                    cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.2F);
 
                     if (cat.level() instanceof ServerLevel serverLevel) {
                         for (int i = 0; i < 15; i++) {
                             serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                                    cat.getX() + (serverLevel.random.nextDouble() - 0.5D),
-                                    cat.getY() + 0.5D + (serverLevel.random.nextDouble() - 0.5D),
-                                    cat.getZ() + (serverLevel.random.nextDouble() - 0.5D),
+                                    cat.getX() + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                    cat.getY() + 0.5D + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                    cat.getZ() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                     1, 0, 0.05D, 0, 0.02D);
                             serverLevel.sendParticles(ParticleTypes.HEART,
-                                    cat.getX() + (serverLevel.random.nextDouble() - 0.5D),
-                                    cat.getY() + 0.6D + (serverLevel.random.nextDouble() - 0.5D),
-                                    cat.getZ() + (serverLevel.random.nextDouble() - 0.5D),
+                                    cat.getX() + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                    cat.getY() + 0.6D + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                    cat.getZ() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                     1, 0, 0, 0, 0);
                         }
                     }
-                    player.displayClientMessage(Component.literal("✦ " + cat.getName().getString() + " is imbued with spiritual essence! Guaranteed Nekomata offspring! ✦").withStyle(ChatFormatting.AQUA), true);
+                    player.sendOverlayMessage(Component.literal("✦ " + cat.getName().getString() + " is imbued with spiritual essence! Guaranteed Nekomata offspring! ✦").withStyle(ChatFormatting.AQUA));
                 }
-                return InteractionResult.sidedSuccess(player.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Mystical spiritual catnip infused with ethereal soul essence.").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("Breeding Catalyst: Guarantees 100% Nekomata twin-tailed mutation on offspring.").withStyle(ChatFormatting.LIGHT_PURPLE));
     }

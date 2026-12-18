@@ -13,7 +13,7 @@ import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketRenameCat;
 import com.kittytalents.registry.ModItems;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -86,14 +86,13 @@ public class StyleTab implements CatTab {
             for (int c = 0; c < colors.length; c++) {
                 DyeColor dye = colors[c];
                 int sx = px + (c % 8) * cell, sy = py + (c / 8) * cell;
-                float[] rgb = dye.getTextureDiffuseColors();
-                int color = 0xFF000000 | ((int) (rgb[0] * 255) << 16) | ((int) (rgb[1] * 255) << 8) | (int) (rgb[2] * 255);
+                int color = 0xFF000000 | dye.getTextureDiffuseColor();
                 s.add(new KTWidget(sx, sy, cell - 4, cell - 4, Component.literal(dye.getName()), (g, wx, wy, ww, wh, hover) -> {
                     boolean current = cat.getCollarColor() == dye;
-                    g.fill(wx - 1, wy - 1, wx + ww + 1, wy + wh + 1, current ? KTTheme.GOLD_EDGE : KTTheme.OUTLINE);
-                    g.fill(wx, wy, wx + ww, wy + wh, color);
-                    g.fill(wx, wy, wx + ww, wy + 1, 0x55FFFFFF);
-                    g.fill(wx, wy + wh - 1, wx + ww, wy + wh, 0x55000000);
+                    g.fill(wx - 1, wy - 1, wx + ww + 1, wy + wh + 1, com.kittytalents.client.gui.theme.KTColor.argb(current ? KTTheme.GOLD_EDGE : KTTheme.OUTLINE));
+                    g.fill(wx, wy, wx + ww, wy + wh, com.kittytalents.client.gui.theme.KTColor.argb(color));
+                    g.fill(wx, wy, wx + ww, wy + 1, com.kittytalents.client.gui.theme.KTColor.argb(0x55FFFFFF));
+                    g.fill(wx, wy + wh - 1, wx + ww, wy + wh, com.kittytalents.client.gui.theme.KTColor.argb(0x55000000));
                     if (hover) KTTheme.outline(g, wx - 1, wy - 1, ww + 2, wh + 2, 0xFFFFFFFF);
                 }, () -> PacketHandler.sendToServer(new PacketChangeCollarColor(cat.getId(), dye.getId()))).hoverTip(() -> List.<FormattedCharSequence>of(Component.translatable("color.minecraft." + dye.getName()).getVisualOrderText())));
             }
@@ -119,7 +118,7 @@ public class StyleTab implements CatTab {
                 int by = pageY(s) + pageH(s) - 20;
                 String label = (skinPage + 1) + " / " + pages;
                 s.add(new KTWidget(px + 24, by, pw - 48, 16, Component.literal(label), (g, wx, wy, ww, wh, hover) ->
-                        g.drawCenteredString(s.font(), label, wx + ww / 2, wy + 4, KTTheme.TEXT), () -> { }));
+                        g.centeredText(s.font(), label, wx + ww / 2, wy + 4, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT)), () -> { }));
                 s.add(new KTButton(px, by, 20, 16, Component.literal("<"), b -> { skinPage--; s.rebuild(); })
                         .style(KTButton.Style.CHIP).enabled(skinPage > 0));
                 s.add(new KTButton(px + pw - 20, by, 20, 16, Component.literal(">"), b -> { skinPage++; s.rebuild(); })
@@ -127,13 +126,13 @@ public class StyleTab implements CatTab {
             }
         } else {
             s.add(new KTButton(px, pageY(s) + pageH(s) - 28, pw, 20, KTText.t("style.codex", "Open Breeding Codex"),
-                    b -> s.mc().setScreen(new VariantChartScreen()))
+                    b -> s.mc().gui.setScreen(new VariantChartScreen()))
                     .style(KTButton.Style.GOLD).icon(new ItemStack(Items.WRITABLE_BOOK)));
         }
     }
 
     @Override
-    public void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         TalentedCat cat = s.cat();
         Font font = s.font();
         KTTheme.inset(g, s.cx(), s.cy(), LEFT_W, s.ch());
@@ -144,12 +143,12 @@ public class StyleTab implements CatTab {
         int r = 32, ccx = rx + 8 + r + 3, ccy = y + TOP_H / 2;
         KTTheme.roundFrame(g, ccx, ccy, r);
         g.enableScissor(ccx - r + 4, ccy - r + 4, ccx + r - 4, ccy + r - 2);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, ccx, ccy + r - 12, 48, (float) ccx - mouseX, (float) (ccy - 10) - mouseY, cat);
+        com.kittytalents.client.gui.theme.KTTheme.entityPreview(g, ccx, ccy + r - 12, 48, mouseX, mouseY, cat);
         g.disableScissor();
 
         int ix = ccx + r + 12, iy = y + 9, maxW = rx + rw - 8 - ix;
         int tierColor = cat.getProductionTier().getColorValue() | 0xFF000000;
-        g.drawString(font, font.plainSubstrByWidth(cat.getName().getString(), maxW), ix, iy, tierColor, true);
+        g.text(font, font.plainSubstrByWidth(cat.getName().getString(), maxW), ix, iy, com.kittytalents.client.gui.theme.KTColor.argb(tierColor), true);
         line(g, font, ix, iy + 13, KTText.s("style.breed", "Breed"), cat.getCatVariant().getDisplayName(),
                 cat.getCatVariant().getRarity().getColor() | 0xFF000000, maxW);
         line(g, font, ix, iy + 24, KTText.s("style.tier", "Tier"), cat.getProductionTier().getDisplayName(), tierColor, maxW);
@@ -158,8 +157,7 @@ public class StyleTab implements CatTab {
                 KTTheme.TEXT, maxW);
         line(g, font, ix, iy + 46, KTText.s("style.gender", "Gender"), cat.isFemale() ? "♀ Female" : "♂ Male",
                 cat.isFemale() ? 0xFFF472B6 : 0xFF60A5FA, maxW);
-        g.drawString(font, font.plainSubstrByWidth(KTText.s("style.gender_hint", "(change with a Gender Ribbon)"), maxW),
-                ix, iy + 57, 0xFF8B8580, false);
+        g.text(font, font.plainSubstrByWidth(KTText.s("style.gender_hint", "(change with a Gender Ribbon)"), maxW), ix, iy + 57, com.kittytalents.client.gui.theme.KTColor.argb(0xFF8B8580), false);
 
         // Page card
         int py = pageY(s), ph = pageH(s);
@@ -168,20 +166,19 @@ public class StyleTab implements CatTab {
             KTTheme.header(g, font, rx + 6, py + 6, rw - 12, KTText.t("style.collar", "Collar Colour"));
             int cell = Math.min(22, (rw - 12) / 8);
             int hy = py + 18 + 2 * cell + 4;
-            g.drawString(font, font.plainSubstrByWidth(KTText.s("style.collar_hint", "Cosmetic items go in the Gear tab's cosmetic slots."), rw - 14),
-                    rx + 7, hy, KTTheme.TEXT_DIM, false);
+            g.text(font, font.plainSubstrByWidth(KTText.s("style.collar_hint", "Cosmetic items go in the Gear tab's cosmetic slots."), rw - 14), rx + 7, hy, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         } else if (sub == 2) {
             KTTheme.header(g, font, rx + 6, py + 6, rw - 12, KTText.t("style.variant", "Variant"));
-            g.drawString(font, cat.getCatVariant().getDisplayName(), rx + 8, py + 20, cat.getCatVariant().getRarity().getColor() | 0xFF000000, true);
+            g.text(font, cat.getCatVariant().getDisplayName(), rx + 8, py + 20, com.kittytalents.client.gui.theme.KTColor.argb(cat.getCatVariant().getRarity().getColor() | 0xFF000000), true);
             List<FormattedCharSequence> lines = font.split(KTText.t("style.variant_hint",
                     "The codex lists every breed and its rarity, plus the tier evolution and breeding paths."), rw - 16);
-            for (int i = 0; i < Math.min(4, lines.size()); i++) g.drawString(font, lines.get(i), rx + 8, py + 34 + i * 10, KTTheme.TEXT_DIM, false);
+            for (int i = 0; i < Math.min(4, lines.size()); i++) g.text(font, lines.get(i), rx + 8, py + 34 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         }
     }
 
-    private static void line(GuiGraphics g, Font font, int x, int y, String label, String value, int color, int maxW) {
+    private static void line(GuiGraphicsExtractor g, Font font, int x, int y, String label, String value, int color, int maxW) {
         String l = label + ": ";
-        g.drawString(font, l, x, y, KTTheme.TEXT_DIM, false);
-        g.drawString(font, font.plainSubstrByWidth(value, Math.max(10, maxW - font.width(l))), x + font.width(l), y, color, false);
+        g.text(font, l, x, y, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
+        g.text(font, font.plainSubstrByWidth(value, Math.max(10, maxW - font.width(l))), x + font.width(l), y, com.kittytalents.client.gui.theme.KTColor.argb(color), false);
     }
 }

@@ -1,7 +1,7 @@
 package com.kittytalents.entity;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.kittytalents.registry.ModItems;
@@ -109,9 +109,9 @@ public enum CatVariant {
         return TABBY;
     }
 
-    public static CatVariant fromVanillaCatVariant(net.minecraft.world.entity.animal.CatVariant vanilla) {
+    public static CatVariant fromVanillaCatVariant(net.minecraft.core.Holder<net.minecraft.world.entity.animal.feline.CatVariant> vanilla) {
         if (vanilla == null) return TABBY;
-        net.minecraft.resources.ResourceLocation key = net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getKey(vanilla);
+        net.minecraft.resources.Identifier key = vanilla.unwrapKey().map(net.minecraft.resources.ResourceKey::identifier).orElse(null);
         if (key != null) {
             String path = key.getPath();
             if (path.contains("all_black") || path.equals("black")) return ALL_BLACK;

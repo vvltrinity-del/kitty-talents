@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import com.kittytalents.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class CatBathBlock extends BaseEntityBlock {
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{2, 0, 2, 14, 8, 14}));
 
     public CatBathBlock(Properties properties) {
@@ -84,23 +84,23 @@ public class CatBathBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatBathBlockEntity bath) {
             if (held.is(Items.WATER_BUCKET)) {
                 if (bath.getWaterLevel() < 3) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         bath.setWaterLevel(3);
                         if (!player.getAbilities().instabuild) {
                             player.setItemInHand(hand, new ItemStack(Items.BUCKET));
                         }
                         level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             } else if (held.is(Items.BUCKET)) {
                 if (bath.getWaterLevel() >= 3) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         bath.setWaterLevel(0);
                         if (!player.getAbilities().instabuild) {
                             held.shrink(1);
@@ -108,7 +108,7 @@ public class CatBathBlock extends BaseEntityBlock {
                         }
                         level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             } else if (bath.getWaterLevel() > 0) {
                 // Wash nearby cats within 5 blocks on any terrain
@@ -118,18 +118,18 @@ public class CatBathBlock extends BaseEntityBlock {
                         c -> !c.isIncapacitated() && (c.isOwnedBy(player) || c.isTrusted(player) || !c.isTame())
                 );
                 if (!cats.isEmpty()) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         for (com.kittytalents.entity.TalentedCat cat : cats) {
                             cat.removeEffect(net.minecraft.world.effect.MobEffects.POISON);
-                            cat.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+                            cat.removeEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
                             cat.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
                             cat.removeEffect(net.minecraft.world.effect.MobEffects.WITHER);
 
-                            cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 2400, 1, false, false, true));
+                            cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 2400, 1, false, false, true));
                             cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200, 1, false, false, true));
 
                             cat.playSound(SoundEvents.GENERIC_SWIM, 0.7F, 1.2F);
-                            cat.playSound(SoundEvents.CAT_PURREOW, 0.8F, 1.3F);
+                            cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.8F, 1.3F);
 
                             if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                                 serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH,
@@ -139,10 +139,10 @@ public class CatBathBlock extends BaseEntityBlock {
                                         cat.getX(), cat.getY() + 0.6D, cat.getZ(),
                                         3, 0.2D, 0.2D, 0.2D, 0.02D);
                             }
-                            player.displayClientMessage(net.minecraft.network.chat.Component.literal(cat.getName().getString() + " has been washed and groomed!").withStyle(net.minecraft.ChatFormatting.AQUA), true);
+                            player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(cat.getName().getString() + " has been washed and groomed!").withStyle(net.minecraft.ChatFormatting.AQUA));
                         }
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
         }

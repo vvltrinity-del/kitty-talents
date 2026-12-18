@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "SWS",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "kittytalents:yarn_ball",
+    "count": 2
+  }
+}

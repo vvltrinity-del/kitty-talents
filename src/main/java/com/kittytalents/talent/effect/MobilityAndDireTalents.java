@@ -43,10 +43,10 @@ final class MobilityAndDireTalents {
         }
         @Override public float modifyIncomingDamage(TalentContext ctx, DamageSource src, float amt) {
             // 5.0: projectiles only (melee parries are Feline Reflexes). Mastery "Ghost Step": Speed II after a dodge.
-            float chance = src.isIndirect() ? ctx.rank * DODGE.f() : 0.0F;
+            float chance = src.isDirect() == false ? ctx.rank * DODGE.f() : 0.0F;
             if (chance > 0 && ctx.cat.getRandom().nextFloat() < chance) {
-                ctx.cat.playSound(SoundEvents.CAT_PURREOW, 0.7F, 1.5F);
-                if (ctx.mastered()) ctx.cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, BURST.i(), 1));
+                ctx.cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.7F, 1.5F);
+                if (ctx.mastered()) ctx.cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SPEED, BURST.i(), 1));
                 return 0.0F;
             }
             return amt;
@@ -58,7 +58,7 @@ final class MobilityAndDireTalents {
         @Override public int tickInterval() { return 20; }
         @Override public void onTick(TalentContext ctx) {
             if (ctx.mastered() && ctx.cat.getControllingPassenger() instanceof Player rider) {
-                TalentHelpers.aura(rider, MobEffects.DAMAGE_RESISTANCE, 60, 0);
+                TalentHelpers.aura(rider, MobEffects.RESISTANCE, 60, 0);
             }
         }
     }
@@ -84,7 +84,7 @@ final class MobilityAndDireTalents {
     static final class CushionPaws implements TalentEffect {
         @Override public int tickInterval() { return 10; }
         @Override public void onTick(TalentContext ctx) {
-            if (ctx.cat.isCrouching()) TalentHelpers.aura(ctx.cat, MobEffects.MOVEMENT_SPEED, 20, 1);
+            if (ctx.cat.isCrouching()) TalentHelpers.aura(ctx.cat, MobEffects.SPEED, 20, 1);
         }
         @Override public float onOwnerFall(TalentContext ctx, Player owner, float distance) {
             return ctx.mastered() ? 0.0F : 1.0F;
@@ -99,7 +99,7 @@ final class MobilityAndDireTalents {
             if (!ctx.mastered()) return;
             Player o = ctx.ownerWithin(16.0D);
             if (o != null && o.getY() < o.level().getHeight(Heightmap.Types.WORLD_SURFACE, o.getBlockX(), o.getBlockZ()) - 8) {
-                TalentHelpers.aura(o, MobEffects.DIG_SPEED, 200, 1);
+                TalentHelpers.aura(o, MobEffects.HASTE, 200, 1);
             }
         }
     }
@@ -117,7 +117,7 @@ final class MobilityAndDireTalents {
         @Override public int tickInterval() { return 40; }
         @Override public void onTick(TalentContext ctx) {
             if (ctx.cat.getHealth() <= ctx.cat.getMaxHealth() * HP.f() && ctx.cat.getTarget() != null) {
-                ctx.cat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 50, 1, false, false, true));
+                ctx.cat.addEffect(new MobEffectInstance(MobEffects.SPEED, 50, 1, false, false, true));
                 FelineStatusEffects.applyStatus(ctx.cat, FelineStatusType.HASTE, 1, 50);
                 FelineEnergyEngine.restoreEnergy(ctx.cat, EN.i() + ctx.rank * EN_PER.i());
             }
@@ -146,8 +146,8 @@ final class MobilityAndDireTalents {
             Player o = ctx.ownerWithin(8.0D);
             if (o == null) return;
             MobEffectInstance[] options = {
-                    new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 400, 1), new MobEffectInstance(MobEffects.NIGHT_VISION, 600, 0),
-                    new MobEffectInstance(MobEffects.DAMAGE_BOOST, 300, 0), new MobEffectInstance(MobEffects.DIG_SPEED, 400, 1)};
+                    new MobEffectInstance(MobEffects.SPEED, 400, 1), new MobEffectInstance(MobEffects.NIGHT_VISION, 600, 0),
+                    new MobEffectInstance(MobEffects.STRENGTH, 300, 0), new MobEffectInstance(MobEffects.HASTE, 400, 1)};
             o.addEffect(options[ctx.cat.getRandom().nextInt(options.length)]);
             ctx.cat.playSound(SoundEvents.BREWING_STAND_BREW, 0.8F, 1.2F);
         }
@@ -167,7 +167,7 @@ final class MobilityAndDireTalents {
             Player o = ctx.ownerWithin(16.0D);
             if (o == null || !victim.isAlive()) return;
             var harmful = o.getActiveEffects().stream()
-                    .filter(e -> e.getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL)
+                    .filter(e -> e.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL)
                     .map(MobEffectInstance::new).toList();
             if (harmful.isEmpty()) return;
             for (MobEffectInstance e : harmful) {
@@ -184,7 +184,7 @@ final class MobilityAndDireTalents {
         private static void afflict(LivingEntity e, int roll) {
             switch (roll) {
                 case 0 -> { e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1)); FelineStatusEffects.applyStatus(e, FelineStatusType.WEAKNESS, 2, 120); }
-                case 1 -> { e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2)); FelineStatusEffects.applyStatus(e, FelineStatusType.FREEZE, 2, 80); }
+                case 1 -> { e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 2)); FelineStatusEffects.applyStatus(e, FelineStatusType.FREEZE, 2, 80); }
                 default -> { e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1)); FelineStatusEffects.applyStatus(e, FelineStatusType.POISON, 2, 100); }
             }
         }
@@ -218,7 +218,7 @@ final class MobilityAndDireTalents {
         @Override public void onTick(TalentContext ctx) {
             if (ctx.cat.getHealth() >= ctx.cat.getMaxHealth() * HP.f() || !ctx.ready("shockwave")) return;
             ctx.cooldown("shockwave", CD.i());
-            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE, 1.0F, 1.5F);
+            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 1.5F);
             for (LivingEntity m : TalentHelpers.foesAround(ctx.cat, ctx.cat, R.get())) {
                 Vec3 diff = m.position().subtract(ctx.cat.position());
                 Vec3 blast = diff.lengthSqr() > 1.0E-4D ? diff.normalize().scale(1.8D) : new Vec3(0, 0.5D, 0);
@@ -235,10 +235,10 @@ final class MobilityAndDireTalents {
             float aoe = BDMG.f() + ctx.rank * BDMG_PER.f();
             for (LivingEntity m : TalentHelpers.foesAround(ctx.cat, victim, 3.5D + ctx.rank * 0.5D)) {
                 m.hurt(ctx.cat.damageSources().magic(), aoe); // not credited as a cat melee hit: cannot re-trigger itself
-                m.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 1));
-                m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                m.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 100, 1));
+                m.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1));
             }
-            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE, 0.6F, 1.8F);
+            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 1.8F);
             if (ctx.cat.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, ctx.cat.getX(), ctx.cat.getY() + 0.3, ctx.cat.getZ(), 2, 0.2, 0.1, 0.2, 0.0);
             }

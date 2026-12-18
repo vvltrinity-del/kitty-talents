@@ -8,10 +8,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.network.CustomPayloadEvent;
 
 import javax.annotation.Nullable;
-import java.util.function.Supplier;
 
 /**
  * Base for every Kitty Talents packet: decode (constructor) → validate → authorize ({@link CatPermissions}) → apply → sync.
@@ -28,16 +29,54 @@ public abstract class PacketBase {
 
     /** Server side, main thread. {@code sender} is never null. */
     protected void handleServer(ServerPlayer sender) {
-        KittyTalents.LOGGER.debug("[KT net] {} is client-bound; dropped a copy sent by {}", getClass().getSimpleName(), sender.getGameProfile().getName());
+        KittyTalents.LOGGER.debug("[KT net] {} is client-bound; dropped a copy sent by {}", getClass().getSimpleName(), sender.getGameProfile().name());
     }
 
     /** Client side, main thread. Implementations call into client-only classes through DistExecutor. */
     protected void handleClient() {
     }
 
-    public final void handle(Supplier<NetworkEvent.Context> ctxSupplier) {
-        NetworkEvent.Context ctx = ctxSupplier.get();
-        boolean toServer = ctx.getDirection().getReceptionSide().isServer();
+    /** Item stacks need registry access on the wire since 1.20.5; play packets always get a RegistryFriendlyByteBuf. */
+    public static void writeItem(FriendlyByteBuf buf, ItemStack stack) {
+        ItemStack.OPTIONAL_STREAM_CODEC.encode((RegistryFriendlyByteBuf) buf, stack);
+    }
+
+    public static ItemStack readItem(FriendlyByteBuf buf) {
+        return ItemStack.OPTIONAL_STREAM_CODEC.decode((RegistryFriendlyByteBuf) buf);
+    }
+
+    /** 1.20.1's FriendlyByteBuf#writeCollection (removed in 26.x): size, then each element. */
+    public static <T> void writeList(FriendlyByteBuf buf, java.util.Collection<T> list, java.util.function.BiConsumer<FriendlyByteBuf, T> writer) {
+        buf.writeVarInt(list.size());
+        for (T t : list) writer.accept(buf, t);
+    }
+
+    /** 1.20.1's FriendlyByteBuf#readList. */
+    public static <T> java.util.List<T> readList(FriendlyByteBuf buf, java.util.function.Function<FriendlyByteBuf, T> reader) {
+        int n = buf.readVarInt();
+        java.util.List<T> list = new java.util.ArrayList<>(Math.min(n, 4096));
+        for (int i = 0; i < n; i++) list.add(reader.apply(buf));
+        return list;
+    }
+
+    /** 1.20.1's FriendlyByteBuf#writeMap. */
+    public static <K, V> void writeMap(FriendlyByteBuf buf, java.util.Map<K, V> map, java.util.function.BiConsumer<FriendlyByteBuf, K> keyWriter,
+                                       java.util.function.BiConsumer<FriendlyByteBuf, V> valueWriter) {
+        buf.writeVarInt(map.size());
+        map.forEach((k, v) -> { keyWriter.accept(buf, k); valueWriter.accept(buf, v); });
+    }
+
+    /** 1.20.1's FriendlyByteBuf#readMap (a HashMap). */
+    public static <K, V> java.util.Map<K, V> readMap(FriendlyByteBuf buf, java.util.function.Function<FriendlyByteBuf, K> keyReader,
+                                                   java.util.function.Function<FriendlyByteBuf, V> valueReader) {
+        int n = buf.readVarInt();
+        java.util.Map<K, V> map = new java.util.HashMap<>();
+        for (int i = 0; i < n; i++) map.put(keyReader.apply(buf), valueReader.apply(buf));
+        return map;
+    }
+
+    public final void handle(CustomPayloadEvent.Context ctx) {
+        boolean toServer = ctx.isServerSide();
         ctx.enqueueWork(() -> {
             if (toServer) {
                 ServerPlayer sender = ctx.getSender();
@@ -68,13 +107,13 @@ public abstract class PacketBase {
         switch (access.denial()) {
             case NOT_ALLOWED -> {
                 if (access.cat() != null && CatPermissions.roleOf(access.cat(), sender) == CatPermissions.Role.TRUSTED) {
-                    sender.displayClientMessage(Component.translatable("message.kittytalents.perm.owner_only").withStyle(ChatFormatting.RED), true);
+                    sender.sendOverlayMessage(Component.translatable("message.kittytalents.perm.owner_only").withStyle(ChatFormatting.RED));
                 }
             }
-            case TOO_FAR -> sender.displayClientMessage(Component.translatable("message.kittytalents.perm.too_far").withStyle(ChatFormatting.RED), true);
+            case TOO_FAR -> sender.sendOverlayMessage(Component.translatable("message.kittytalents.perm.too_far").withStyle(ChatFormatting.RED));
             default -> { }
         }
-        KittyTalents.LOGGER.debug("[KT net] refused {} from {}: {}", action, sender.getGameProfile().getName(), access.denial());
+        KittyTalents.LOGGER.debug("[KT net] refused {} from {}: {}", action, sender.getGameProfile().name(), access.denial());
     }
 
     /** Server strings: trimmed, no formatting codes or control characters, at most {@code maxLen} characters. */

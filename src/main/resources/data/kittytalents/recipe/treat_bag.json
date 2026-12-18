@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "LCL",
+    "LLL"
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "L": "minecraft:leather",
+    "C": "kittytalents:catnip"
+  },
+  "result": {
+    "id": "kittytalents:treat_bag"
+  }
+}

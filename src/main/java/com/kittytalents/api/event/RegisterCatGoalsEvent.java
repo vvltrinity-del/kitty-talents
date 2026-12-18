@@ -3,14 +3,17 @@ package com.kittytalents.api.event;
 import com.kittytalents.api.CatGoalBand;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.bus.EventBus;
+import net.minecraftforge.eventbus.api.event.MutableEvent;
 
 /**
  * Fired on the Forge event bus once per Talented Cat, when its AI is built (both sides; check
  * {@code getCat().level().isClientSide()} if the goal is server-only). Add goals here rather than in
  * EntityJoinLevelEvent, which fires again on every chunk reload and dimension change and would stack duplicates.
  */
-public class RegisterCatGoalsEvent extends Event {
+public final class RegisterCatGoalsEvent extends MutableEvent {
+    public static final EventBus<RegisterCatGoalsEvent> BUS = EventBus.create(RegisterCatGoalsEvent.class);
+
     private final TalentedCat cat;
 
     public RegisterCatGoalsEvent(TalentedCat cat) {

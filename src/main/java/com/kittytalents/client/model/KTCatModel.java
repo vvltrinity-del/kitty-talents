@@ -2,9 +2,9 @@ package com.kittytalents.client.model;
 
 import com.kittytalents.KittyTalents;
 import com.kittytalents.client.anim.CatAnimator;
+import com.kittytalents.client.renderer.TalentedCatRenderState;
 import com.kittytalents.entity.TalentedCat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,7 +14,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -34,7 +34,7 @@ import java.util.Map;
  * Layers attach to {@link Anchor}s instead of hand-tuned offsets, so they follow every pose. Poses come from
  * {@link CatAnimator}. Armor and the collar reuse this skeleton with inflated cubes ({@link #createMesh}).
  */
-public class KTCatModel extends EntityModel<TalentedCat> {
+public class KTCatModel extends EntityModel<TalentedCatRenderState> {
     public static final ModelLayerLocation MAIN = layer("main");
     public static final ModelLayerLocation COLLAR = layer("collar");
     public static final ModelLayerLocation ARMOR_OUTER = layer("armor_outer");
@@ -61,10 +61,11 @@ public class KTCatModel extends EntityModel<TalentedCat> {
     private final Map<Anchor, List<ModelPart>> anchorChains = new EnumMap<>(Anchor.class);
 
     private static ModelLayerLocation layer(String name) {
-        return new ModelLayerLocation(new ResourceLocation(KittyTalents.MODID, "cat"), name);
+        return new ModelLayerLocation(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "cat"), name);
     }
 
     public KTCatModel(ModelPart root) {
+        super(root);
         this.root = root;
         this.head = root.getChild("head");
         this.body = root.getChild("body");
@@ -167,21 +168,15 @@ public class KTCatModel extends EntityModel<TalentedCat> {
     }
 
     @Override
-    public void prepareMobModel(TalentedCat cat, float limbSwing, float limbSwingAmount, float partialTick) {
-        CatAnimator.prepare(this, cat, partialTick);
-    }
-
-    @Override
-    public void setupAnim(TalentedCat cat, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        CatAnimator.animate(this, cat, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+    public void setupAnim(TalentedCatRenderState state) {
+        super.setupAnim(state);
+        TalentedCat cat = state.cat;
+        if (cat == null) return;
+        CatAnimator.prepare(this, cat, state.partialTick);
+        CatAnimator.animate(this, cat, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
         // 4.0 Phase 6: kittens have their own look: a big head on a small body (set every frame; 1 for adults).
         float headScale = cat.getGrowthStage().headScale();
         head.xScale = head.yScale = head.zScale = headScale;
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
-        root.render(poseStack, buffer, light, overlay, r, g, b, a);
     }
 
     /** Moves the pose stack into the anchor's space (1 unit = 1 block; the anchor's local axes, see {@link #createMesh}). */
@@ -191,9 +186,6 @@ public class KTCatModel extends EntityModel<TalentedCat> {
 
     /** Copies every bone's pose (position, rotation, visibility) onto a model built from the same skeleton. */
     public void copyPoseTo(KTCatModel other) {
-        other.attackTime = this.attackTime;
-        other.riding = this.riding;
-        other.young = this.young;
         copy(head, other.head);
         copy(body, other.body);
         copy(tailRoot, other.tailRoot);
@@ -208,7 +200,9 @@ public class KTCatModel extends EntityModel<TalentedCat> {
     }
 
     private static void copy(ModelPart from, ModelPart to) {
-        to.copyFrom(from);
+        to.x = from.x; to.y = from.y; to.z = from.z;
+        to.xRot = from.xRot; to.yRot = from.yRot; to.zRot = from.zRot;
+        to.xScale = from.xScale; to.yScale = from.yScale; to.zScale = from.zScale;
         to.visible = from.visible;
     }
 

@@ -21,7 +21,9 @@ import java.util.UUID;
  * post patrol it in small teams (BasePatrol).
  */
 public final class BaseAreas extends SavedData {
-    private static final String NAME = "kittytalents_bases";
+    public static final net.minecraft.world.level.saveddata.SavedDataType<BaseAreas> TYPE =
+            com.kittytalents.util.NbtCompat.savedData("kittytalents_bases", BaseAreas::new, BaseAreas::load, BaseAreas::save);
+
     public static final int MAX_AREAS = 16, MAX_SIDE = 256;
 
     /** One area: inclusive block box in a dimension. */
@@ -47,12 +49,12 @@ public final class BaseAreas extends SavedData {
             t.putInt("Id", id);
             t.putString("Name", name);
             t.putString("Dim", dimension);
-            t.put("Min", NbtUtils.writeBlockPos(min));
-            t.put("Max", NbtUtils.writeBlockPos(max));
+            t.put("Min", com.kittytalents.util.NbtCompat.writeBlockPos(min));
+            t.put("Max", com.kittytalents.util.NbtCompat.writeBlockPos(max));
             return t;
         }
         static Area load(CompoundTag t) {
-            return new Area(t.getInt("Id"), t.getString("Name"), t.getString("Dim"), NbtUtils.readBlockPos(t.getCompound("Min")), NbtUtils.readBlockPos(t.getCompound("Max")));
+            return new Area(t.getIntOr("Id", 0), t.getStringOr("Name", ""), t.getStringOr("Dim", ""), com.kittytalents.util.NbtCompat.readBlockPos(t.getCompoundOrEmpty("Min")), com.kittytalents.util.NbtCompat.readBlockPos(t.getCompoundOrEmpty("Max")));
         }
         public void write(FriendlyByteBuf buf) {
             buf.writeVarInt(id);
@@ -70,22 +72,20 @@ public final class BaseAreas extends SavedData {
     private int nextId = 1;
 
     public static BaseAreas get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(BaseAreas::load, BaseAreas::new, NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
     private static BaseAreas load(CompoundTag tag) {
         BaseAreas b = new BaseAreas();
-        b.nextId = Math.max(1, tag.getInt("NextId"));
-        CompoundTag owners = tag.getCompound("Owners");
-        for (String k : owners.getAllKeys()) {
+        b.nextId = Math.max(1, tag.getIntOr("NextId", 0));
+        CompoundTag owners = tag.getCompoundOrEmpty("Owners");
+        for (String k : owners.keySet()) {
             List<Area> list = new ArrayList<>();
-            for (Tag t : owners.getList(k, Tag.TAG_COMPOUND)) list.add(Area.load((CompoundTag) t));
+            for (Tag t : owners.getListOrEmpty(k)) list.add(Area.load((CompoundTag) t));
             try { b.areas.put(UUID.fromString(k), list); } catch (IllegalArgumentException ignored) {}
         }
         return b;
     }
-
-    @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putInt("NextId", nextId);
         CompoundTag owners = new CompoundTag();

@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import com.kittytalents.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class CatRiceMillBlock extends BaseEntityBlock {
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 0, 1, 15, 3, 15}, new double[]{4, 3, 4, 12, 9, 12}, new double[]{6.5, 9, 6.5, 9.5, 11, 9.5}, new double[]{5.5, 3, 1.5, 10.5, 4.5, 3.5}, new double[]{11.5, 7, 7.5, 14.5, 10.5, 8.5}));
 
     public CatRiceMillBlock(Properties properties) {
@@ -84,37 +84,37 @@ public class CatRiceMillBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatRiceMillBlockEntity mill) {
             // Water refill
             if (held.is(Items.WATER_BUCKET)) {
                 if (mill.getWaterLevel() < 4) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         mill.setWaterLevel(4);
                         if (!player.getAbilities().instabuild) player.setItemInHand(hand, new ItemStack(Items.BUCKET));
                         level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
 
             // Extract output if ready
             ItemStack output = mill.getInventory().getStackInSlot(1);
             if (!output.isEmpty() && held.isEmpty()) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     player.addItem(output.copy());
                     mill.getInventory().setStackInSlot(1, ItemStack.EMPTY);
                     level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
 
             // Insert millable input
             if (!held.isEmpty() && CatRiceMillBlockEntity.isMillable(held)) {
                 ItemStack input = mill.getInventory().getStackInSlot(0);
-                if (input.isEmpty() || (ItemStack.isSameItemSameTags(input, held) && input.getCount() < input.getMaxStackSize())) {
-                    if (!level.isClientSide) {
+                if (input.isEmpty() || (ItemStack.isSameItemSameComponents(input, held) && input.getCount() < input.getMaxStackSize())) {
+                    if (!level.isClientSide()) {
                         int toAdd = Math.min(held.getCount(), 64 - input.getCount());
                         if (input.isEmpty()) {
                             ItemStack inserted = held.copy();
@@ -126,20 +126,11 @@ public class CatRiceMillBlock extends BaseEntityBlock {
                         if (!player.getAbilities().instabuild) held.shrink(toAdd);
                         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
         return InteractionResult.PASS;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof CatRiceMillBlockEntity mill) {
-                mill.dropContents();
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
 }

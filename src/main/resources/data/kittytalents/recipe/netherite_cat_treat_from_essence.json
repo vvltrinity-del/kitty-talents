@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "kittytalents:diamond_cat_treat",
+    "minecraft:netherite_scrap",
+    "kittytalents:ore_essence",
+    "kittytalents:ore_essence",
+    "kittytalents:ore_essence",
+    "kittytalents:ore_essence"
+  ],
+  "result": {
+    "id": "kittytalents:netherite_cat_treat"
+  }
+}

@@ -21,8 +21,8 @@ public final class BlockSearch {
     /** Calls {@code found} for every block in the box (inclusive) whose state matches, in no particular order. */
     public static void forEach(Level level, BlockPos min, BlockPos max, Predicate<BlockState> match, BiConsumer<BlockPos, BlockState> found) {
         int x0 = Math.min(min.getX(), max.getX()), x1 = Math.max(min.getX(), max.getX());
-        int y0 = Math.max(Math.min(min.getY(), max.getY()), level.getMinBuildHeight());
-        int y1 = Math.min(Math.max(min.getY(), max.getY()), level.getMaxBuildHeight() - 1);
+        int y0 = Math.max(Math.min(min.getY(), max.getY()), level.getMinY());
+        int y1 = Math.min(Math.max(min.getY(), max.getY()), level.getMaxY() - 1);
         int z0 = Math.min(min.getZ(), max.getZ()), z1 = Math.max(min.getZ(), max.getZ());
         if (y0 > y1) return;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

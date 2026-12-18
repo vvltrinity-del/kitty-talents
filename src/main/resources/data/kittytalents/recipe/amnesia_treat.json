@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kittytalents:catnip_treat",
+    "minecraft:fermented_spider_eye",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "kittytalents:amnesia_treat"
+  }
+}

@@ -101,7 +101,7 @@ final class UtilityTalents {
             var foes = ctx.cat.level().getEntitiesOfClass(LivingEntity.class, ctx.cat.getBoundingBox().inflate(r),
                     e -> e instanceof Enemy && e.isAlive());
             if (foes.isEmpty()) return;
-            ctx.cat.playSound(SoundEvents.CAT_BEG_FOR_FOOD, 0.8F, 1.2F);
+            ctx.cat.playSound(com.kittytalents.util.CatSounds.begForFood(), 0.8F, 1.2F);
             if (ctx.mastered()) foes.forEach(e -> TalentHelpers.aura(e, MobEffects.GLOWING, 200, 0));
         }
     }

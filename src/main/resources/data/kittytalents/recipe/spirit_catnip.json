@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kittytalents:breeding_catnip",
+    "minecraft:ghast_tear",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "kittytalents:spirit_catnip"
+  }
+}

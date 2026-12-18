@@ -6,7 +6,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix4f;
 
@@ -31,21 +30,21 @@ public final class TwineMarkers {
         Minecraft mc = Minecraft.getInstance();
         if (player == null || mc.player == null || player.equals(mc.player.getUUID()) || mc.getConnection() == null) return null;
         PlayerInfo info = mc.getConnection().getPlayerInfo(player);
-        return info != null ? info.getProfile().getName() : null;
+        return info != null ? info.getProfile().name() : null;
     }
 
     /** A camera-facing label {@code height} blocks above the entity origin the pose stack is at. */
-    public static void label(PoseStack pose, MultiBufferSource buffers, Component text, float height, int light) {
+    public static void label(PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector collector, Component text, float height, int light,
+                             net.minecraft.client.renderer.state.level.CameraRenderState camera) {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
         pose.pushPose();
         pose.translate(0.0F, height, 0.0F);
-        pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-        pose.scale(-0.02F, -0.02F, 0.02F);
-        Matrix4f m = pose.last().pose();
+        pose.rotate(camera.orientation);
+        pose.scale(0.025F, -0.025F, 0.025F);
         float x = -font.width(text) / 2.0F;
         int bg = (int) (mc.options.getBackgroundOpacity(0.25F) * 255.0F) << 24;
-        font.drawInBatch(text, x, 0, 0xFF67E8F9, false, m, buffers, Font.DisplayMode.NORMAL, bg, light);
+        collector.submitText(pose, x, 0, text.getVisualOrderText(), false, Font.DisplayMode.NORMAL, light, 0xFF67E8F9, bg, 0);
         pose.popPose();
     }
 }

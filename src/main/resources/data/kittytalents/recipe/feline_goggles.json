@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "L L",
+    "GP "
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "G": "minecraft:glass_pane",
+    "P": "minecraft:gold_nugget"
+  },
+  "result": {
+    "id": "kittytalents:feline_goggles"
+  }
+}

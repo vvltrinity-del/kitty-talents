@@ -37,7 +37,7 @@ public class PacketChangeCollarColor extends PacketBase {
         if (colorId < 0 || colorId >= colors.length) return false;
         TalentedCat cat = authorize(sender, entityId, CatAction.STYLE);
         if (cat == null) return false;
-        cat.setCollarColor(colors[colorId]);
+        cat.setComponent(net.minecraft.core.component.DataComponents.CAT_COLLAR, colors[colorId]);
         return true;
     }
 }

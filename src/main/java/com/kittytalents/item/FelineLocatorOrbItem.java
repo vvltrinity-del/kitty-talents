@@ -8,7 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -28,34 +28,35 @@ public class FelineLocatorOrbItem extends Item {
     }
 
     public static void bindCat(ItemStack stack, TalentedCat cat) {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.putUUID("BoundCatUUID", cat.getUUID());
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
+        com.kittytalents.util.NbtCompat.putUUID(tag, "BoundCatUUID", cat.getUUID());
         tag.putString("BoundCatName", cat.getName().getString());
         tag.putString("OrbColor", cat.getCollarColor().getName());
+        com.kittytalents.util.ItemNbt.set(stack, tag);
     }
 
     public static boolean isBound(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().hasUUID("BoundCatUUID");
+        return com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.NbtCompat.hasUUID(com.kittytalents.util.ItemNbt.get(stack), "BoundCatUUID");
     }
 
     @Nullable
     public static UUID getBoundUUID(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().hasUUID("BoundCatUUID") ? stack.getTag().getUUID("BoundCatUUID") : null;
+        return com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.NbtCompat.hasUUID(com.kittytalents.util.ItemNbt.get(stack), "BoundCatUUID") ? com.kittytalents.util.NbtCompat.getUUID(com.kittytalents.util.ItemNbt.get(stack), "BoundCatUUID") : null;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        player.getCooldowns().addCooldown(this, 30);
+        player.getCooldowns().addCooldown(player.getItemInHand(hand), 30);
         level.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.3F);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             UUID boundId = getBoundUUID(held);
-            String name = held.hasTag() && held.getTag().contains("BoundCatName") ? held.getTag().getString("BoundCatName") : "Companion";
+            String name = com.kittytalents.util.ItemNbt.has(held) && com.kittytalents.util.ItemNbt.get(held).contains("BoundCatName") ? com.kittytalents.util.ItemNbt.get(held).getStringOr("BoundCatName", "") : "Companion";
 
             if (boundId == null) {
                 player.sendSystemMessage(Component.literal("Orb is empty. Right-click your cat with an Empty Locator Orb to bind it!").withStyle(ChatFormatting.GRAY));
-                return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
 
             player.sendSystemMessage(Component.literal("=== [ LOCATOR ORB: " + name.toUpperCase() + " ] ===").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
@@ -82,7 +83,7 @@ public class FelineLocatorOrbItem extends Item {
                 boolean sameDim = cat.level() == level;
                 String status = cat.isIncapacitated() ? (ChatFormatting.RED + "[DOWNED]") :
                         (cat.isOrderedToSit() ? (ChatFormatting.YELLOW + "[SITTING]") : (ChatFormatting.GREEN + "[ACTIVE]"));
-                String dimName = cat.level().dimension().location().getPath();
+                String dimName = cat.level().dimension().identifier().getPath();
                 String distStr = sameDim ? String.format("%.0f blocks", Math.sqrt(cat.distanceToSqr(player))) : "Different Dimension";
 
                 player.sendSystemMessage(Component.literal("Status: ").withStyle(ChatFormatting.GRAY).append(Component.literal(status)));
@@ -97,13 +98,15 @@ public class FelineLocatorOrbItem extends Item {
             player.sendSystemMessage(Component.literal("=======================================").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
-        return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         if (isBound(stack)) {
-            String name = stack.getTag().getString("BoundCatName");
+            String name = com.kittytalents.util.ItemNbt.get(stack).getStringOr("BoundCatName", "");
             tooltip.add(Component.literal("Bound to: ").withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(name).withStyle(ChatFormatting.LIGHT_PURPLE)));
             tooltip.add(Component.literal("Right-click to track long-range coordinates and vital stats.").withStyle(ChatFormatting.DARK_GRAY));

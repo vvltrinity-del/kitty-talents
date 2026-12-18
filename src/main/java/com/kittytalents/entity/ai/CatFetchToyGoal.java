@@ -86,7 +86,7 @@ public class CatFetchToyGoal extends Goal {
                 if (cat.distanceToSqr(owner) < 6.0D) {
                     // Drop item at owner's feet
                     cat.level().addFreshEntity(new ItemEntity(cat.level(), cat.getX(), cat.getY(), cat.getZ(), carried.copy()));
-                    cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.2F);
+                    cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.2F);
                     if (cat.level() instanceof net.minecraft.server.level.ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.HEART, cat.getX(), cat.getY() + 0.5D, cat.getZ(), 2, 0.1D, 0.1D, 0.1D, 0.02D);
                     }
@@ -111,7 +111,7 @@ public class CatFetchToyGoal extends Goal {
         if (cat.distanceToSqr(targetEntity) < 3.0D) {
             // Pounce and grab!
             cat.playSound(SoundEvents.FOX_BITE, 1.0F, 1.2F);
-            cat.playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F);
+            cat.playSound(com.kittytalents.util.CatSounds.purr(), 1.0F, 1.0F);
             if (cat.level() instanceof net.minecraft.server.level.ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cat.getX(), cat.getY() + 0.3D, cat.getZ(), 3, 0.1D, 0.1D, 0.1D, 0.02D);
             }

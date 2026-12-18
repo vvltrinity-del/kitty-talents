@@ -1,5 +1,5 @@
 {
   "name": "skin.kittytalents.jellie",
-  "texture": "minecraft:textures/entity/cat/jellie.png",
+  "texture": "minecraft:textures/entity/cat/cat_jellie.png",
   "order": 90
 }

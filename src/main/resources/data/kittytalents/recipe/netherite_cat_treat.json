@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "kittytalents:diamond_cat_treat",
+    "minecraft:netherite_ingot"
+  ],
+  "result": {
+    "id": "kittytalents:netherite_cat_treat"
+  }
+}

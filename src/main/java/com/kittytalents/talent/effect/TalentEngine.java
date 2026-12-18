@@ -10,8 +10,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.Priority;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.LinkedHashMap;
@@ -108,7 +108,7 @@ public final class TalentEngine {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity().level().isClientSide) return;
+        if (event.getEntity().level().isClientSide()) return;
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat == event.getEntity()) return;
         LivingEntity victim = event.getEntity();
         com.kittytalents.core.progression.CatProgression.onKill(cat, victim);
@@ -121,7 +121,7 @@ public final class TalentEngine {
     /** Hunter Cat: each rank gives 10% to double an animal's drops; mastered, always (and for hostiles too). */
     @SubscribeEvent
     public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
-        if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat.level().isClientSide) return;
+        if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat.level().isClientSide()) return;
         int rank = cat.getTalentLevel(Talents.HUNTER_CAT);
         if (rank <= 0) return;
         boolean mastered = isMastered(cat, Talents.HUNTER_CAT);
@@ -140,9 +140,9 @@ public final class TalentEngine {
                 c -> c.isAlive() && !c.isIncapacitated() && owner.getUUID().equals(c.getOwnerUUID()));
     }
 
-    @SubscribeEvent(priority = EventPriority.LOW)
+    @SubscribeEvent(priority = Priority.LOW)
     public static void onOwnerHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide) return;
+        if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide()) return;
         float amount = event.getAmount();
         for (TalentedCat cat : catsGuarding(owner)) {
             for (Map.Entry<Talent, TalentEffect> e : EFFECTS.entrySet()) {
@@ -155,12 +155,12 @@ public final class TalentEngine {
 
     @SubscribeEvent
     public static void onOwnerFall(LivingFallEvent event) {
-        if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide) return;
+        if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide()) return;
         float mult = event.getDamageMultiplier();
         for (TalentedCat cat : catsGuarding(owner)) {
             for (Map.Entry<Talent, TalentEffect> e : EFFECTS.entrySet()) {
                 int rank = cat.getTalentLevel(e.getKey());
-                if (rank > 0) mult *= e.getValue().onOwnerFall(new TalentContext(cat, e.getKey(), rank), owner, event.getDistance());
+                if (rank > 0) mult *= e.getValue().onOwnerFall(new TalentContext(cat, e.getKey(), rank), owner, (float) event.getDistance());
             }
         }
         event.setDamageMultiplier(mult);

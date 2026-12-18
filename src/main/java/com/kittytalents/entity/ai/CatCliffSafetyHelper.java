@@ -103,7 +103,7 @@ public class CatCliffSafetyHelper {
     public static int findDropDistance(Level level, BlockPos startPos) {
         for (int dy = 0; dy <= 24; dy++) {
             BlockPos check = startPos.below(dy);
-            if (check.getY() < level.getMinBuildHeight()) {
+            if (check.getY() < level.getMinY()) {
                 return -1; // Void
             }
             BlockState state = level.getBlockState(check);

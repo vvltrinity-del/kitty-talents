@@ -273,6 +273,7 @@
   "talent.kittytalents.critical_claws.desc": "18% crit chance at rank 1, +8% per rank (50% at rank 5). Crits deal 1.7x damage, up to 2.5x.",
   "tier.kittytalents.coal": "Coal",
   "key.categories.kittytalents": "Kitty Talents",
+  "key.category.kittytalents.main": "Kitty Talents",
   "combat.kittytalents.perfect_dodge": "Perfect Dodge! %s slipped past the attack.",
   "key.kittytalents.twine": "Twine with Cat",
   "key.kittytalents.untwine": "Untwine from Cat",

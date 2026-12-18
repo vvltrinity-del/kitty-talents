@@ -1,150 +1,118 @@
 package com.kittytalents.recipe;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.kittytalents.entity.CatVariant;
 import com.kittytalents.entity.ProductionTier;
 import com.kittytalents.registry.ModRecipes;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.Container;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Data-driven recipe for the Kitty Production Habitat (type: "kittytalents:habitat_production").
+ * JSON: optional "tier", "variant", "catalyst" (an ingredient), "duration" (ticks, default 160) and "outputs"
+ * ([{"item", "count", "chance"}]). Recipes are server-side only in 26.x.
  */
-public class HabitatProductionRecipe implements Recipe<Container> {
-    public record WeightedOutput(ItemStack stack, float chance) {}
+public class HabitatProductionRecipe implements Recipe<KittyRecipeInput> {
+    public record WeightedOutput(ItemStackTemplate template, float chance) {
+        /** A new stack of this output. */
+        public ItemStack stack() { return template.create(); }
 
-    private final ResourceLocation id;
+        static final Codec<WeightedOutput> CODEC = RecordCodecBuilder.create(i -> i.group(
+                BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(o -> o.template().item().value()),
+                Codec.intRange(1, 99).optionalFieldOf("count", 1).forGetter(o -> o.template().count()),
+                Codec.FLOAT.optionalFieldOf("chance", 1.0F).forGetter(WeightedOutput::chance)
+        ).apply(i, (item, count, chance) -> new WeightedOutput(new ItemStackTemplate(item, count), chance)));
+
+        static final StreamCodec<RegistryFriendlyByteBuf, WeightedOutput> STREAM_CODEC = StreamCodec.composite(
+                ItemStackTemplate.STREAM_CODEC, WeightedOutput::template, ByteBufCodecs.FLOAT, WeightedOutput::chance, WeightedOutput::new);
+    }
+
     private final String tierId;
     private final String variantId;
-    private final Ingredient catalyst;
+    private final Optional<Ingredient> catalyst;
     private final int duration;
     private final List<WeightedOutput> outputs;
 
-    public HabitatProductionRecipe(ResourceLocation id, String tierId, String variantId,
-                                   Ingredient catalyst, int duration, List<WeightedOutput> outputs) {
-        this.id = id;
+    public HabitatProductionRecipe(String tierId, String variantId, Optional<Ingredient> catalyst, int duration, List<WeightedOutput> outputs) {
         this.tierId = tierId != null ? tierId : "";
         this.variantId = variantId != null ? variantId : "";
-        this.catalyst = catalyst != null ? catalyst : Ingredient.EMPTY;
+        this.catalyst = catalyst;
         this.duration = Math.max(20, duration);
-        this.outputs = outputs;
+        this.outputs = List.copyOf(outputs);
     }
 
     public String getTierId() { return tierId; }
     public String getVariantId() { return variantId; }
-    public Ingredient getCatalyst() { return catalyst; }
+    public Optional<Ingredient> getCatalyst() { return catalyst; }
     public int getDuration() { return duration; }
     public List<WeightedOutput> getOutputs() { return outputs; }
 
     public boolean matchesWorker(ProductionTier tier, CatVariant variant, ItemStack catalystStack) {
-        if (!tierId.isEmpty() && (tier == null || !tier.getId().equalsIgnoreCase(tierId))) {
-            return false;
-        }
-        if (!variantId.isEmpty() && (variant == null || !variant.getId().equalsIgnoreCase(variantId))) {
-            return false;
-        }
-        if (!catalyst.isEmpty() && !catalyst.test(catalystStack)) {
-            return false;
-        }
+        if (!tierId.isEmpty() && (tier == null || !tier.getId().equalsIgnoreCase(tierId))) return false;
+        if (!variantId.isEmpty() && (variant == null || !variant.getId().equalsIgnoreCase(variantId))) return false;
+        return catalyst.isEmpty() || catalyst.get().test(catalystStack);
+    }
+
+    @Override
+    public boolean matches(KittyRecipeInput input, Level level) {
         return true;
     }
 
     @Override
-    public boolean matches(Container container, Level level) {
-        return true;
+    public ItemStack assemble(KittyRecipeInput input) {
+        return outputs.isEmpty() ? ItemStack.EMPTY : outputs.get(0).stack().copy();
     }
 
-    @Override
-    public ItemStack assemble(Container container, RegistryAccess registryAccess) {
-        return getResultItem(registryAccess).copy();
-    }
+    @Override public boolean showNotification() { return false; }
+    @Override public String group() { return ""; }
+    @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+    @Override public RecipeBookCategory recipeBookCategory() { return RecipeBookCategories.CRAFTING_MISC; }
+    @Override public boolean isSpecial() { return true; }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
-    }
-
-    @Override
-    public ItemStack getResultItem(RegistryAccess registryAccess) {
-        return outputs.isEmpty() ? ItemStack.EMPTY : outputs.get(0).stack();
-    }
-
-    @Override
-    public ResourceLocation getId() {
-        return id;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<HabitatProductionRecipe> getSerializer() {
         return ModRecipes.HABITAT_PRODUCTION_SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<HabitatProductionRecipe> getType() {
         return ModRecipes.HABITAT_PRODUCTION_TYPE.get();
     }
 
-    public static class Serializer implements RecipeSerializer<HabitatProductionRecipe> {
-        @Override
-        public HabitatProductionRecipe fromJson(ResourceLocation id, JsonObject json) {
-            String tier = GsonHelper.getAsString(json, "tier", "");
-            String variant = GsonHelper.getAsString(json, "variant", "");
-            Ingredient catalyst = json.has("catalyst") ? Ingredient.fromJson(json.get("catalyst")) : Ingredient.EMPTY;
-            int duration = GsonHelper.getAsInt(json, "duration", 160);
+    public static final MapCodec<HabitatProductionRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Codec.STRING.optionalFieldOf("tier", "").forGetter(HabitatProductionRecipe::getTierId),
+            Codec.STRING.optionalFieldOf("variant", "").forGetter(HabitatProductionRecipe::getVariantId),
+            Ingredient.CODEC.optionalFieldOf("catalyst").forGetter(HabitatProductionRecipe::getCatalyst),
+            Codec.INT.optionalFieldOf("duration", 160).forGetter(HabitatProductionRecipe::getDuration),
+            WeightedOutput.CODEC.listOf().optionalFieldOf("outputs", List.of()).forGetter(HabitatProductionRecipe::getOutputs)
+    ).apply(i, HabitatProductionRecipe::new));
 
-            List<WeightedOutput> outputs = new ArrayList<>();
-            if (json.has("outputs")) {
-                JsonArray arr = GsonHelper.getAsJsonArray(json, "outputs");
-                for (JsonElement el : arr) {
-                    JsonObject obj = el.getAsJsonObject();
-                    ItemStack stack = CraftingHelper.getItemStack(obj, true, true);
-                    float chance = GsonHelper.getAsFloat(obj, "chance", 1.0F);
-                    outputs.add(new WeightedOutput(stack, chance));
-                }
-            }
-            return new HabitatProductionRecipe(id, tier, variant, catalyst, duration, outputs);
-        }
+    public static final StreamCodec<RegistryFriendlyByteBuf, HabitatProductionRecipe> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, HabitatProductionRecipe::getTierId,
+            ByteBufCodecs.STRING_UTF8, HabitatProductionRecipe::getVariantId,
+            Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC, HabitatProductionRecipe::getCatalyst,
+            ByteBufCodecs.VAR_INT, HabitatProductionRecipe::getDuration,
+            WeightedOutput.STREAM_CODEC.apply(ByteBufCodecs.list()), HabitatProductionRecipe::getOutputs,
+            HabitatProductionRecipe::new);
 
-        @Override
-        public @Nullable HabitatProductionRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buf) {
-            String tier = buf.readUtf();
-            String variant = buf.readUtf();
-            Ingredient catalyst = Ingredient.fromNetwork(buf);
-            int duration = buf.readVarInt();
-            int size = buf.readVarInt();
-            List<WeightedOutput> outputs = new ArrayList<>(size);
-            for (int i = 0; i < size; i++) {
-                ItemStack stack = buf.readItem();
-                float chance = buf.readFloat();
-                outputs.add(new WeightedOutput(stack, chance));
-            }
-            return new HabitatProductionRecipe(id, tier, variant, catalyst, duration, outputs);
-        }
-
-        @Override
-        public void toNetwork(FriendlyByteBuf buf, HabitatProductionRecipe recipe) {
-            buf.writeUtf(recipe.tierId);
-            buf.writeUtf(recipe.variantId);
-            recipe.catalyst.toNetwork(buf);
-            buf.writeVarInt(recipe.duration);
-            buf.writeVarInt(recipe.outputs.size());
-            for (WeightedOutput out : recipe.outputs) {
-                buf.writeItem(out.stack());
-                buf.writeFloat(out.chance());
-            }
-        }
+    public static RecipeSerializer<HabitatProductionRecipe> serializer() {
+        return new RecipeSerializer<>(CODEC, STREAM_CODEC);
     }
 }

@@ -1,5 +1,5 @@
 {
   "name": "skin.kittytalents.black",
-  "texture": "minecraft:textures/entity/cat/black.png",
+  "texture": "minecraft:textures/entity/cat/cat_black.png",
   "order": 10
 }

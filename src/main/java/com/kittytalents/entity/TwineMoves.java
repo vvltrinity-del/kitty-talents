@@ -115,7 +115,7 @@ public final class TwineMoves {
                 if (hasCapability(cat, FelineCapability.CAN_WALL_JUMP)) {
                     Vec3 look = cat.getLookAngle();
                     cat.setDeltaMovement(-look.x * 0.45D, 0.48D, -look.z * 0.45D);
-                    cat.hasImpulse = true;
+                    cat.needsSync = true;
                     cat.playSound(SoundEvents.PLAYER_SMALL_FALL, 0.8F, 1.2F);
                     if (cat.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.POOF, cat.getX(), cat.getY() + 0.2D, cat.getZ(), 6, 0.2D, 0.1D, 0.2D, 0.05D);
@@ -137,8 +137,8 @@ public final class TwineMoves {
                     AABB scan = cat.getBoundingBox().inflate(32.0D);
                     List<LivingEntity> enemies = cat.level().getEntitiesOfClass(LivingEntity.class, scan,
                             e -> e != cat && e != player && !cat.isAlliedTo(e) && e.isAlive());
-                    player.displayClientMessage(Component.literal("✦ Sniff Scent: Detected " + enemies.size() + " creature(s) nearby. ✦").withStyle(ChatFormatting.AQUA), true);
-                    player.playNotifySound(SoundEvents.SNIFFER_SNIFFING, SoundSource.NEUTRAL, 1.0F, 1.2F);
+                    player.sendOverlayMessage(Component.literal("✦ Sniff Scent: Detected " + enemies.size() + " creature(s) nearby. ✦").withStyle(ChatFormatting.AQUA));
+                    com.kittytalents.util.Sided.notifySound(player, SoundEvents.SNIFFER_SNIFFING, SoundSource.NEUTRAL, 1.0F, 1.2F);
                     if (cat.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cat.getX(), cat.getY() + 0.4D, cat.getZ(), 8, 0.4D, 0.2D, 0.4D, 0.05D);
                     }
@@ -205,7 +205,7 @@ public final class TwineMoves {
                 c -> c != leadCat && c.isAlive() && !c.isIncapacitated() && (c.isOwnedBy(player) || c.isTrusted(player)));
 
         if (companions.isEmpty()) {
-            player.displayClientMessage(Component.literal("No companion cats nearby for Team Synergy!").withStyle(ChatFormatting.YELLOW), true);
+            player.sendOverlayMessage(Component.literal("No companion cats nearby for Team Synergy!").withStyle(ChatFormatting.YELLOW));
             return false;
         }
 
@@ -214,13 +214,13 @@ public final class TwineMoves {
         long lastUsed = SYNERGY_COOLDOWNS.getOrDefault(leadCat.getUUID(), 0L);
         if (currentTime < lastUsed + 100L) {
             long remaining = (lastUsed + 100L - currentTime) / 20L + 1;
-            player.displayClientMessage(Component.literal("Team Synergy recharging (" + remaining + "s)...").withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.literal("Team Synergy recharging (" + remaining + "s)...").withStyle(ChatFormatting.RED));
             return false;
         }
 
         // 3. Energy cost (25 Energy)
         if (leadCat.getEnergy() < 25) {
-            player.displayClientMessage(Component.literal("Not enough Feline Energy for Team Synergy! (Need 25)").withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.literal("Not enough Feline Energy for Team Synergy! (Need 25)").withStyle(ChatFormatting.RED));
             return false;
         }
 
@@ -239,17 +239,17 @@ public final class TwineMoves {
                 // Fiery rush: launch both cats forward, ignite area, heavy burst damage
                 Vec3 look = leadCat.getLookAngle();
                 leadCat.setDeltaMovement(look.x * 1.5D, 0.35D, look.z * 1.5D);
-                leadCat.hasImpulse = true;
+                leadCat.needsSync = true;
                 partner.setDeltaMovement(look.x * 1.3D, 0.35D, look.z * 1.3D);
-                partner.hasImpulse = true;
+                partner.needsSync = true;
 
                 level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.2F, 0.9F);
-                level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), SoundEvents.CAT_HISS, SoundSource.PLAYERS, 1.2F, 0.8F);
+                level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), com.kittytalents.util.CatSounds.hiss(), SoundSource.PLAYERS, 1.2F, 0.8F);
 
                 AABB aoe = leadCat.getBoundingBox().inflate(6.0D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, aoe, e -> e != partner && e != player && com.kittytalents.ai.CatTargeting.canHarm(leadCat, e))) {
                     target.hurt(leadCat.damageSources().mobAttack(leadCat), 14.0F);
-                    target.setSecondsOnFire(8);
+                    target.igniteForSeconds(8);
                     target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1));
                 }
                 level.sendParticles(ParticleTypes.FLAME, leadCat.getX(), leadCat.getY() + 0.3D, leadCat.getZ(), 40, 1.5D, 0.5D, 1.5D, 0.1D);
@@ -263,7 +263,7 @@ public final class TwineMoves {
                 AABB wave = leadCat.getBoundingBox().inflate(8.0D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, wave, e -> e != partner && e != player && com.kittytalents.ai.CatTargeting.canHarm(leadCat, e))) {
                     target.hurt(leadCat.damageSources().mobAttack(leadCat), 10.0F);
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 160, 3));
+                    target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 160, 3));
                     target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
                     Vec3 push = target.position().subtract(leadCat.position()).normalize().scale(1.2D);
                     target.push(push.x, 0.3D, push.z);
@@ -274,7 +274,7 @@ public final class TwineMoves {
             case TWIN_SOUL_ASSAULT -> {
                 // Spectral assault: armor-piercing soul strike & wither
                 level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 1.0F, 1.3F);
-                level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.2F, 1.1F);
+                level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.2F, 1.1F);
 
                 AABB soulAoe = leadCat.getBoundingBox().inflate(7.0D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, soulAoe, e -> e != partner && e != player && com.kittytalents.ai.CatTargeting.canHarm(leadCat, e))) {
@@ -287,25 +287,25 @@ public final class TwineMoves {
             }
             case PACK_POUNCE_SURGE -> {
                 // Pack surge: coordinated leap of all nearby cats, buffing companion speed and attack
-                leadCat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
-                leadCat.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 200, 1));
-                partner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
-                partner.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 200, 1));
+                leadCat.addEffect(new MobEffectInstance(MobEffects.SPEED, 200, 1));
+                leadCat.addEffect(new MobEffectInstance(MobEffects.HASTE, 200, 1));
+                partner.addEffect(new MobEffectInstance(MobEffects.SPEED, 200, 1));
+                partner.addEffect(new MobEffectInstance(MobEffects.HASTE, 200, 1));
 
                 level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), SoundEvents.FOX_BITE, SoundSource.PLAYERS, 1.2F, 1.1F);
-                level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), SoundEvents.CAT_PURREOW, SoundSource.PLAYERS, 1.0F, 1.2F);
+                level.playSound(null, leadCat.getX(), leadCat.getY(), leadCat.getZ(), com.kittytalents.util.CatSounds.purreow(), SoundSource.PLAYERS, 1.0F, 1.2F);
 
                 AABB packAoe = leadCat.getBoundingBox().inflate(5.5D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, packAoe, e -> e != partner && e != player && com.kittytalents.ai.CatTargeting.canHarm(leadCat, e))) {
                     target.hurt(leadCat.damageSources().mobAttack(leadCat), 12.0F);
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1));
                 }
                 level.sendParticles(ParticleTypes.CRIT, leadCat.getX(), leadCat.getY() + 0.3D, leadCat.getZ(), 35, 1.2D, 0.4D, 1.2D, 0.15D);
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, leadCat.getX(), leadCat.getY() + 0.3D, leadCat.getZ(), 8, 0.8D, 0.2D, 0.8D, 0.0D);
             }
         }
 
-        player.displayClientMessage(Component.literal("✦ Team Synergy: " + synergy.getTitle() + " with " + partner.getName().getString() + "! ✦").withStyle(synergy.getFormatting()), true);
+        player.sendOverlayMessage(Component.literal("✦ Team Synergy: " + synergy.getTitle() + " with " + partner.getName().getString() + "! ✦").withStyle(synergy.getFormatting()));
         return true;
     }
 
@@ -351,7 +351,7 @@ public final class TwineMoves {
 
         // 2. Energy check (15 Energy)
         if (cat.getEnergy() < 15) {
-            player.displayClientMessage(Component.literal("Not enough Energy to dodge! (Need 15)").withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.literal("Not enough Energy to dodge! (Need 15)").withStyle(ChatFormatting.RED));
             return false;
         }
 
@@ -375,8 +375,8 @@ public final class TwineMoves {
 
         double dodgeSpeed = 1.15D + (cat.getTalentLevel(Talents.FELINE_AGILITY) * 0.05D);
         cat.setDeltaMovement(dodgeDir.x * dodgeSpeed, 0.22D, dodgeDir.z * dodgeSpeed);
-        cat.hasImpulse = true;
-        cat.invulnerableTime = 15; // Dodge i-frames
+        cat.needsSync = true;
+        cat.setInvulnerableTime(15); // Dodge i-frames
 
         level.playSound(null, cat.getX(), cat.getY(), cat.getZ(), ModSounds.CAT_DODGE.get(), SoundSource.PLAYERS, 0.9F, 1.2F);
 
@@ -388,7 +388,7 @@ public final class TwineMoves {
         boolean perfectDodge = false;
         for (LivingEntity hostile : nearbyHostiles) {
             // Apply counter-slowdown and weakness
-            hostile.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 2));
+            hostile.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 2));
             hostile.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 1));
             perfectDodge = true;
         }
@@ -398,7 +398,7 @@ public final class TwineMoves {
             com.kittytalents.combat.FelineEnergyEngine.restoreEnergy(cat, 15);
             level.playSound(null, cat.getX(), cat.getY(), cat.getZ(), ModSounds.CAT_PERFECT_DODGE.get(), SoundSource.PLAYERS, 1.0F, 1.2F);
             level.sendParticles(ParticleTypes.ENCHANTED_HIT, cat.getX(), cat.getY() + 0.3D, cat.getZ(), 20, 0.6D, 0.3D, 0.6D, 0.1D);
-            player.displayClientMessage(Component.literal("★ Perfect Dodge! Energy refunded! ★").withStyle(ChatFormatting.GOLD), true);
+            player.sendOverlayMessage(Component.literal("★ Perfect Dodge! Energy refunded! ★").withStyle(ChatFormatting.GOLD));
         } else {
             level.sendParticles(ParticleTypes.CLOUD, cat.getX(), cat.getY() + 0.1D, cat.getZ(), 8, 0.3D, 0.1D, 0.3D, 0.05D);
         }

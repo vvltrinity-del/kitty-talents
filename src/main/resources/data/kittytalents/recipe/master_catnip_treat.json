@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kittytalents:super_catnip_treat",
+    "minecraft:glistering_melon_slice",
+    "minecraft:diamond"
+  ],
+  "result": {
+    "id": "kittytalents:master_catnip_treat"
+  }
+}

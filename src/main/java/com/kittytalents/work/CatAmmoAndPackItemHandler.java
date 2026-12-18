@@ -67,7 +67,7 @@ public class CatAmmoAndPackItemHandler implements IItemHandlerModifiable {
         ItemStack existing = getStackInSlot(slot);
         int limit = Math.min(getSlotLimit(slot), stack.getMaxStackSize());
         if (!existing.isEmpty()) {
-            if (!ItemStack.isSameItemSameTags(existing, stack)) return stack;
+            if (!ItemStack.isSameItemSameComponents(existing, stack)) return stack;
             limit -= existing.getCount();
         }
         if (limit <= 0) return stack;

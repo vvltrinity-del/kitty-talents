@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RSR"
+  ],
+  "key": {
+    "R": "minecraft:red_wool",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "kittytalents:bowtie"
+  }
+}

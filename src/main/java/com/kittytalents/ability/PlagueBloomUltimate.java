@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 
@@ -31,7 +30,7 @@ public class PlagueBloomUltimate extends CatAbility {
 
     @Override
     public float getAiPriority(TalentedCat cat) {
-        int living = (int) AbilityTargets.foes(cat, RADIUS.get()).stream().filter(e -> e.getMobType() != MobType.UNDEAD).count();
+        int living = (int) AbilityTargets.foes(cat, RADIUS.get()).stream().filter(e -> !e.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)).count();
         return AbilityTargets.ultimatePriority(cat, living);
     }
 

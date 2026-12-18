@@ -48,7 +48,7 @@ public class KittyTogetherGameTests {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.tame(owner);
         c.setCatMode(CatMode.STAY);
-        c.addTrustedPlayer(friend.getUUID(), friend.getGameProfile().getName());
+        c.addTrustedPlayer(friend.getUUID(), friend.getGameProfile().name());
         c.setTrustRole(friend.getUUID(), role);
         return c;
     }
@@ -89,7 +89,7 @@ public class KittyTogetherGameTests {
             h.assertFalse(PacketChangeCatSkin.apply(friend, id, "kittytalents:siamese"), "a Rider changed the skin");
             h.assertFalse(PacketOpenCatPack.apply(friend, id), "a Rider opened the pack");
             h.assertTrue(PacketWhistleCommand.apply(friend, WhistleCommand.FOLLOW.ordinal()) == 0, "a Rider's whistle reached the cat");
-            friend.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BLUE_DYE));
+            friend.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DYE.pick(net.minecraft.world.item.DyeColor.BLUE)));
             var collar = c.getCollarColor();
             CatInteractions.handle(c, friend, InteractionHand.MAIN_HAND);
             h.assertTrue(c.getCollarColor() == collar && friend.getMainHandItem().getCount() == 1, "a Rider dyed the collar");
@@ -135,8 +135,8 @@ public class KittyTogetherGameTests {
             TalentedCat loaded = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
             loaded.load(tag);
             h.assertTrue(loaded.getTrustRole(friend.getUUID()) == TrustRole.RIDER, "the role should survive save and load");
-            var list = tag.getList("TrustedPlayers", net.minecraft.nbt.Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) list.getCompound(i).remove("Role"); // a 3.0 save
+            var list = tag.getListOrEmpty("TrustedPlayers");
+            for (int i = 0; i < list.size(); i++) list.getCompoundOrEmpty(i).remove("Role"); // a 3.0 save
             TalentedCat old = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(1, 2, 4));
             old.load(tag);
             h.assertTrue(old.isTrusted(friend.getUUID()) && old.getTrustRole(friend.getUUID()) == TrustRole.FULL, "3.0 co-owners are Full");

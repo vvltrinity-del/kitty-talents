@@ -184,7 +184,7 @@ public abstract class AbstractCatJobGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (cat.level().isClientSide) return false;
+        if (cat.level().isClientSide()) return false;
         if (cat.isTwined() || cat.isIncapacitated() || cat.isOrderedToSit() || cat.isSleeping()) return false;
         if (cat.getCatMode() != CatMode.WORK) return false;
         JobData data = cat.getJobData();
@@ -208,7 +208,7 @@ public abstract class AbstractCatJobGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (cat.level().isClientSide) return false;
+        if (cat.level().isClientSide()) return false;
         if (cat.isTwined() || cat.isIncapacitated() || cat.isOrderedToSit() || cat.isSleeping()) return false;
         if (cat.getCatMode() != CatMode.WORK) return false;
         JobData data = cat.getJobData();

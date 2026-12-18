@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:glass_bottle",
+    "kittytalents:catnip",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "kittytalents:catnip_respec_elixir"
+  }
+}

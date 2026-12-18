@@ -12,7 +12,7 @@ import com.kittytalents.talent.Talent;
 import com.kittytalents.talent.Talents;
 import com.kittytalents.talent.effect.TalentEngine;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -174,28 +174,28 @@ public class TalentsTab implements CatTab {
     // ------------------------------------------------------------------ drawing
 
     @Override
-    public void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         TalentedCat cat = s.cat();
         Font font = s.font();
 
         // Skill points on the title strip's right end
         String sp = KTText.s("talents.sp", "%s SP", cat.getSkillPoints());
         int spX = s.titleX() + s.titleW() - font.width(sp) - 10;
-        g.drawString(font, sp, spX, s.titleY() + 4, KTTheme.TEXT_GOLD, true);
-        g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE), spX - 18, s.titleY());
+        g.text(font, sp, spX, s.titleY() + 4, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_GOLD), true);
+        g.item(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EXPERIENCE_BOTTLE), spX - 18, s.titleY());
 
         // List panel + scrollbar
         int lx = s.cx(), ly = listY(s), lh = listH(s);
         KTTheme.inset(g, lx, ly, LIST_W, lh);
         if (maxScroll(s) > 0) {
             int trackX = lx + LIST_W - 8, trackY = ly + 5, trackH = lh - 10 - SORT_H - 3;
-            g.fill(trackX, trackY, trackX + 3, trackY + trackH, 0x66000000);
+            g.fill(trackX, trackY, trackX + 3, trackY + trackH, com.kittytalents.client.gui.theme.KTColor.argb(0x66000000));
             int thumbH = Math.max(12, trackH * visibleRows(s) / filtered.size());
             int thumbY = trackY + (trackH - thumbH) * scroll / maxScroll(s);
-            g.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, KTTheme.GOLD_EDGE);
+            g.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.GOLD_EDGE));
         }
         if (filtered.isEmpty()) {
-            g.drawCenteredString(font, KTText.t("talents.none", "No talents here"), lx + LIST_W / 2, ly + 14, KTTheme.TEXT_DIM);
+            g.centeredText(font, KTText.t("talents.none", "No talents here"), lx + LIST_W / 2, ly + 14, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         }
 
         // Detail panel
@@ -206,10 +206,10 @@ public class TalentsTab implements CatTab {
 
         int iy = ly + 8;
         KTTheme.slot(g, dx + 8, iy, true);
-        g.renderItem(selected.getIcon(), dx + 9, iy + 1);
-        g.drawString(font, selected.getDisplayName().toUpperCase(), dx + 32, iy + 1, KTTheme.TEXT_GOLD, true);
+        g.item(selected.getIcon(), dx + 9, iy + 1);
+        g.text(font, selected.getDisplayName().toUpperCase(), dx + 32, iy + 1, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_GOLD), true);
         String rank = KTText.s("talents.rank", "Rank %s / %s", lvl, max);
-        g.drawString(font, rank, dx + 32, iy + 11, KTTheme.TEXT_DIM, false);
+        g.text(font, rank, dx + 32, iy + 11, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         int pipX = dx + 36 + font.width(rank);
         int pipSize = 7, pipGap = 2;
         if (pipX + max * (pipSize + pipGap) > dx + dw - 8) { pipSize = 5; pipGap = 1; }
@@ -225,10 +225,10 @@ public class TalentsTab implements CatTab {
         int descLines = Math.max(1, Math.min(Math.min(desc.size(), 5), (ly + lh - 34 - by - 50) / 10));
         descCut = descLines < desc.size();
         KTTheme.box(g, boxX, by, boxW, descLines * 10 + 17, 0x665C4A3A);
-        for (int i = 0; i < descLines; i++) g.drawString(font, desc.get(i), boxX + 5, by + 5 + i * 10, KTTheme.TEXT, false);
+        for (int i = 0; i < descLines; i++) g.text(font, desc.get(i), boxX + 5, by + 5 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT), false);
         String hint = KTText.s("talents.values_hint", "Hover for numbers");
         boolean overValues = mouseX >= boxX && mouseX < boxX + boxW && mouseY >= by && mouseY < by + descLines * 10 + 17;
-        g.drawString(font, hint, boxX + boxW - 5 - font.width(hint), by + 5 + descLines * 10, overValues ? KTTheme.TEXT_GOLD : 0xFF8B8580, false);
+        g.text(font, hint, boxX + boxW - 5 - font.width(hint), by + 5 + descLines * 10, com.kittytalents.client.gui.theme.KTColor.argb(overValues ? KTTheme.TEXT_GOLD : 0xFF8B8580), false);
         valuesX = boxX; valuesY = by; valuesW = boxW; valuesH = descLines * 10 + 17;
         descLines++; // the hint row
 
@@ -242,32 +242,32 @@ public class TalentsTab implements CatTab {
         int mh = 16 + mLines * 10;
         KTTheme.box(g, boxX, my, boxW, mh, mastered ? KTTheme.GOLD_EDGE : 0xFF6B6760);
         Component mhead = Component.literal(mastered ? "★ " : "☆ ").append(Component.translatable("gui.kittytalents.mastery").getString().toUpperCase());
-        g.drawString(font, mhead, boxX + 5, my + 4, mastered ? KTTheme.TEXT_GOLD : KTTheme.TEXT_DIM, true);
+        g.text(font, mhead, boxX + 5, my + 4, com.kittytalents.client.gui.theme.KTColor.argb(mastered ? KTTheme.TEXT_GOLD : KTTheme.TEXT_DIM), true);
         if (!mastered) {
             String req = KTText.s("talents.mastery_req", "at rank %s", max);
-            g.drawString(font, req, boxX + boxW - 5 - font.width(req), my + 4, KTTheme.TEXT_DIM, false);
+            g.text(font, req, boxX + boxW - 5 - font.width(req), my + 4, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         }
         for (int i = 0; i < mLines; i++) {
-            g.drawString(font, mlines.get(i), boxX + 5, my + 15 + i * 10, mastered ? 0xFFF5DFA0 : 0xFF9C958C, false);
+            g.text(font, mlines.get(i), boxX + 5, my + 15 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(mastered ? 0xFFF5DFA0 : 0xFF9C958C), false);
         }
 
         // Cost line next to TRAIN
         int costY = ly + lh - 21;
         if (lvl >= max) {
-            g.drawString(font, KTText.s("talents.max", "Fully trained"), dx + 10, costY, 0xFF6EE7A0, false);
+            g.text(font, KTText.s("talents.max", "Fully trained"), dx + 10, costY, com.kittytalents.client.gui.theme.KTColor.argb(0xFF6EE7A0), false);
         } else if (!com.kittytalents.core.perm.CatPermissions.can(net.minecraft.client.Minecraft.getInstance().player, cat, com.kittytalents.core.perm.CatAction.TRAIN)) {
-            g.drawString(font, KTText.s("talents.owner_only", "Only the owner can train this cat"), dx + 10, costY, KTTheme.TEXT_DIM, false);
+            g.text(font, KTText.s("talents.owner_only", "Only the owner can train this cat"), dx + 10, costY, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         } else if (selected.isDireTalent() && !cat.isDireAwakened()) {
-            g.drawString(font, KTText.s("talents.needs_dire", "Needs a Dire Treat"), dx + 10, costY, 0xFFC084FC, false);
+            g.text(font, KTText.s("talents.needs_dire", "Needs a Dire Treat"), dx + 10, costY, com.kittytalents.client.gui.theme.KTColor.argb(0xFFC084FC), false);
         } else {
             int cost = cat.getCostForNextRank(selected);
             int col = cat.getSkillPoints() >= cost ? KTTheme.TEXT : 0xFFF87171;
-            g.drawString(font, KTText.s("talents.cost", "Cost: %s SP", cost), dx + 10, costY, col, false);
+            g.text(font, KTText.s("talents.cost", "Cost: %s SP", cost), dx + 10, costY, com.kittytalents.client.gui.theme.KTColor.argb(col), false);
         }
     }
 
     @Override
-    public void renderOverlay(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY) {
+    public void renderOverlay(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         // Rank pips under each row's name
         TalentedCat cat = s.cat();
         int rowX = s.cx() + 5, rowY = listY(s) + 5;
@@ -282,7 +282,7 @@ public class TalentsTab implements CatTab {
         renderValuesTooltip(s, g, mouseX, mouseY);
     }
 
-    private void renderValuesTooltip(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY) {
+    private void renderValuesTooltip(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (selected == null || valuesW == 0) return;
         if (mouseX < valuesX || mouseX >= valuesX + valuesW || mouseY < valuesY || mouseY >= valuesY + valuesH) return;
         List<Component> lines = new ArrayList<>();
@@ -298,6 +298,6 @@ public class TalentsTab implements CatTab {
         lines.addAll(com.kittytalents.core.tuning.Tuning.describeAll(com.kittytalents.core.tuning.Tuning.TALENTS, selected.getId(),
                 java.util.Set.of("max_rank", "cost_scale")));
         if (lines.size() == 1) lines.add(KTText.t("talents.values_none", "No adjustable numbers"));
-        g.renderComponentTooltip(s.font(), lines, mouseX, mouseY);
+        g.setComponentTooltipForNextFrame(s.font(), lines, mouseX, mouseY);
     }
 }

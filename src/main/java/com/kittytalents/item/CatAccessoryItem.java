@@ -35,23 +35,14 @@ public class CatAccessoryItem extends Item {
         this.accessoryType = type;
     }
 
-    /** 4.0: the item shows its 3D accessory model (client/renderer/AccessoryItemRenderer). */
-    @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
-            @Override
-            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return com.kittytalents.client.renderer.AccessoryItemRenderer.get();
-            }
-        });
-    }
-
     public AccessoryType getAccessoryType() {
         return accessoryType;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Slot: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(accessoryType.getDisplayName()).withStyle(ChatFormatting.GOLD)));
         tooltip.add(Component.literal("Can be equipped on Talented Cats via the companion menu.").withStyle(ChatFormatting.DARK_GRAY));

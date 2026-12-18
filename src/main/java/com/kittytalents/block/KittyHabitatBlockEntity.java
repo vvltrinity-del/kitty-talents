@@ -58,7 +58,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (level != null && !level.isClientSide) {
+            if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
@@ -233,24 +233,24 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     /** The worker's personality: the live cat's, or the housed cat's saved one (NONE for old saves without it). */
     public com.kittytalents.core.living.CatTrait workerTrait() {
         if (cachedWorkerCat != null) return cachedWorkerCat.getTrait();
-        return hasStoredCat() ? com.kittytalents.core.living.CatTrait.byId(storedCat.getString("Trait")) : com.kittytalents.core.living.CatTrait.NONE;
+        return hasStoredCat() ? com.kittytalents.core.living.CatTrait.byId(storedCat.getStringOr("Trait", "")) : com.kittytalents.core.living.CatTrait.NONE;
     }
 
     public int workerBondLevel() {
         if (cachedWorkerCat != null) return cachedWorkerCat.getBondLevel();
-        return hasStoredCat() ? com.kittytalents.core.living.CatBond.levelFor(storedCat.getInt("Bond")) : 0;
+        return hasStoredCat() ? com.kittytalents.core.living.CatBond.levelFor(storedCat.getIntOr("Bond", 0)) : 0;
     }
 
     @Nullable
     public UUID workerOwner() {
-        if (cachedWorkerCat != null) return cachedWorkerCat.getOwnerUUID();
-        return hasStoredCat() && storedCat.hasUUID("Owner") ? storedCat.getUUID("Owner") : null;
+        if (cachedWorkerCat != null) return com.kittytalents.util.Owners.uuid(cachedWorkerCat);
+        return hasStoredCat() && com.kittytalents.util.NbtCompat.hasUUID(storedCat, "Owner") ? com.kittytalents.util.NbtCompat.getUUID(storedCat, "Owner") : null;
     }
 
     /** Combined speed multiplier as last synced (client screen). */
     private float clientSpeed = 1.0F;
 
-    public float getSyncedSpeed() { return level != null && level.isClientSide ? clientSpeed : mods.speed(); }
+    public float getSyncedSpeed() { return level != null && level.isClientSide() ? clientSpeed : mods.speed(); }
 
     /** The modifier lines for the worker card ("Shy: alone, +20%"); synced to the client. */
     public java.util.List<String> getModifierLines() { return modLines; }
@@ -281,7 +281,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
      * releasing any previously housed cat first.
      */
     public boolean houseWorker(TalentedCat cat) {
-        if (cat == null || level == null || level.isClientSide) return false;
+        if (cat == null || level == null || level.isClientSide()) return false;
         if (hasStoredCat()) {
             releaseHousedCat(worldPosition.above());
         }
@@ -292,7 +292,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         cat.ejectPassengers();
 
         CompoundTag catNbt = new CompoundTag();
-        cat.saveWithoutId(catNbt);
+        catNbt.merge(com.kittytalents.util.NbtCompat.saveEntity(cat));
         this.storedCat = catNbt;
         this.housedHunger = cat.getHunger();
 
@@ -319,15 +319,15 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             removeWorker();
             return null;
         }
-        TalentedCat cat = ModEntities.TALENTED_CAT.get().create(sl);
+        TalentedCat cat = ModEntities.TALENTED_CAT.get().create(sl, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         if (cat != null) {
-            cat.load(storedCat);
+            com.kittytalents.util.NbtCompat.loadEntity(cat, storedCat);
             cat.setHunger(Math.max(20, housedHunger));
             BlockPos target = spawnPos != null ? spawnPos : worldPosition.above();
-            cat.moveTo(target.getX() + 0.5D, target.getY() + 0.1D, target.getZ() + 0.5D, 0.0F, 0.0F);
+            cat.snapTo(target.getX() + 0.5D, target.getY() + 0.1D, target.getZ() + 0.5D, 0.0F, 0.0F);
             cat.setOrderedToSit(false);
             sl.addFreshEntity(cat);
-            sl.playSound(null, target, SoundEvents.CAT_PURREOW, SoundSource.NEUTRAL, 1.0F, 1.1F);
+            sl.playSound(null, target, com.kittytalents.util.CatSounds.purreow(), SoundSource.NEUTRAL, 1.0F, 1.1F);
         }
         this.storedCat = new CompoundTag();
         removeWorker();
@@ -346,7 +346,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         this.progress = 0;
         this.status = Status.WORKING;
         setChanged();
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -357,7 +357,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     public void setWorker(TalentedCat cat) {
         if (cat != null) {
-            if (level != null && !level.isClientSide) {
+            if (level != null && !level.isClientSide()) {
                 houseWorker(cat);
             } else {
                 assignWorker(cat.getUUID(), cat.getName().getString(), cat.getCatVariant(), cat.getProductionTier(), cat.getCatLevel(), cat.isFemale(), cat.getCatVariant().getTraitDescription(), cat.getMutation().name());
@@ -380,13 +380,13 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         this.progress = 0;
         this.status = Status.IDLE;
         setChanged();
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, KittyHabitatBlockEntity habitat) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
         Status before = habitat.status;
         tickInner(level, pos, habitat);
         if (habitat.status != before) { // keep the client copy (Jade, screens) in step with the status
@@ -495,7 +495,11 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             // Check data-driven HabitatProductionRecipe first, then fallback to ProductionTier
             ItemStack baseResource = ItemStack.EMPTY;
             int baseDuration = habitat.assignedCatResourceTier.getBaseIntervalTicks();
-            List<HabitatProductionRecipe> recipes = level.getRecipeManager().getAllRecipesFor(ModRecipes.HABITAT_PRODUCTION_TYPE.get());
+            List<HabitatProductionRecipe> recipes = level instanceof net.minecraft.server.level.ServerLevel sl
+                    ? sl.recipeAccess().getRecipes().stream()
+                        .filter(h -> h.value().getType() == ModRecipes.HABITAT_PRODUCTION_TYPE.get())
+                        .map(h -> (HabitatProductionRecipe) h.value()).toList()
+                    : List.of();
             for (HabitatProductionRecipe recipe : recipes) {
                 if (recipe.matchesWorker(habitat.assignedCatResourceTier, habitat.assignedCatVariant, catalyst)) {
                     if (!recipe.getOutputs().isEmpty()) {
@@ -567,11 +571,11 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             ItemStack made = habitat.cachedProducedItem.copy();
             if (habitat.mods.output() > 1.0F) { // Greedy: extra output, the fraction as a chance
                 float extra = made.getCount() * (habitat.mods.output() - 1.0F);
-                int add = (int) extra + (level.random.nextFloat() < extra - (int) extra ? 1 : 0);
+                int add = (int) extra + (level.getRandom().nextFloat() < extra - (int) extra ? 1 : 0);
                 made.setCount(Math.min(made.getMaxStackSize(), made.getCount() + add));
             }
             habitat.insertOutput(habitat.canInsertOutput(made) ? made : habitat.cachedProducedItem.copy());
-            if (habitat.mods.curious() && level.random.nextFloat() < com.kittytalents.core.living.HabitatModifiers.CURIOUS.f()) {
+            if (habitat.mods.curious() && level.getRandom().nextFloat() < com.kittytalents.core.living.HabitatModifiers.CURIOUS.f()) {
                 ItemStack bonus = curiousFind(habitat.assignedCatResourceTier);
                 if (!bonus.isEmpty() && habitat.canInsertOutput(bonus)) habitat.insertOutput(bonus);
             }
@@ -579,7 +583,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             // Catalyst's ingredient. It used to have no source and no use.
             if (habitat.assignedCatResourceTier.isMetal()) {
                 int mole = habitat.cachedWorkerCat != null ? habitat.cachedWorkerCat.getTalentLevel(Talents.MOLE_CAT) : 0;
-                if (level.random.nextFloat() < 0.05F + 0.05F * mole && habitat.canInsertOutput(new ItemStack(com.kittytalents.registry.ModItems.ORE_ESSENCE.get()))) {
+                if (level.getRandom().nextFloat() < 0.05F + 0.05F * mole && habitat.canInsertOutput(new ItemStack(com.kittytalents.registry.ModItems.ORE_ESSENCE.get()))) {
                     habitat.insertOutput(new ItemStack(com.kittytalents.registry.ModItems.ORE_ESSENCE.get()));
                 }
             }
@@ -589,7 +593,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             if (habitat.totalCycles % 5 == 0) {
                 // Hunger per 5 cycles: 1, x the trait's factor (Lazy 0, Greedy 1.5 as a chance of a second point).
                 float h = habitat.mods.hunger();
-                int base = (int) h + (level.random.nextFloat() < h - (int) h ? 1 : 0);
+                int base = (int) h + (level.getRandom().nextFloat() < h - (int) h ? 1 : 0);
                 // 5.0: no hunger while the owner is offline (a server base keeps producing without starving its cats).
                 UUID owner = habitat.workerOwner();
                 if (owner != null && level.getServer() != null && level.getServer().getPlayerList().getPlayer(owner) == null) base = 0;
@@ -617,7 +621,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             ItemStack inSlot = inventory.getStackInSlot(i);
             if (inSlot.isEmpty()) {
                 needed -= stack.getMaxStackSize();
-            } else if (ItemStack.isSameItemSameTags(inSlot, stack)) {
+            } else if (ItemStack.isSameItemSameComponents(inSlot, stack)) {
                 needed -= (inSlot.getMaxStackSize() - inSlot.getCount());
             }
             if (needed <= 0) return true;
@@ -632,7 +636,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             if (inSlot.isEmpty()) {
                 inventory.setStackInSlot(i, remaining);
                 return;
-            } else if (ItemStack.isSameItemSameTags(inSlot, remaining)) {
+            } else if (ItemStack.isSameItemSameComponents(inSlot, remaining)) {
                 int toAdd = Math.min(remaining.getCount(), inSlot.getMaxStackSize() - inSlot.getCount());
                 inSlot.grow(toAdd);
                 remaining.shrink(toAdd);
@@ -695,9 +699,16 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
+        tag.put("Inventory", inventory.serializeNBT(com.kittytalents.util.NbtCompat.registries(level)));
         tag.putInt("Progress", progress);
         tag.putInt("TotalCycles", totalCycles);
         tag.putInt("TotalResources", totalResources);
@@ -714,7 +725,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             tag.put("StoredCat", storedCat);
         }
         if (assignedCatUUID != null) {
-            tag.putUUID("AssignedCatUUID", assignedCatUUID);
+            com.kittytalents.util.NbtCompat.putUUID(tag, "AssignedCatUUID", assignedCatUUID);
             tag.putString("AssignedCatName", assignedCatName);
             tag.putString("AssignedCatVariant", assignedCatVariant.getId());
             tag.putString("AssignedCatTier", assignedCatResourceTier.getId());
@@ -726,52 +737,56 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         if (tag.contains("Inventory")) {
-            CompoundTag invTag = tag.getCompound("Inventory");
-            if (invTag.getInt("Size") < TOTAL_SLOTS) {
+            CompoundTag invTag = tag.getCompoundOrEmpty("Inventory");
+            if (invTag.getIntOr("Size", 0) < TOTAL_SLOTS) {
                 invTag = invTag.copy();
                 invTag.putInt("Size", TOTAL_SLOTS);
             }
-            inventory.deserializeNBT(invTag);
+            inventory.deserializeNBT(registries, invTag);
         }
-        progress = tag.getInt("Progress");
-        totalCycles = tag.getInt("TotalCycles");
-        totalResources = tag.getInt("TotalResources");
-        isPaused = tag.getBoolean("IsPaused");
-        if (tag.contains("Status")) status = Status.values()[Math.max(0, Math.min(Status.values().length - 1, tag.getInt("Status")))];
-        if (tag.contains("MaxProgress")) maxProgress = Math.max(1, tag.getInt("MaxProgress"));
-        housedHunger = tag.contains("HousedHunger") ? tag.getInt("HousedHunger") : 100;
+        progress = tag.getIntOr("Progress", 0);
+        totalCycles = tag.getIntOr("TotalCycles", 0);
+        totalResources = tag.getIntOr("TotalResources", 0);
+        isPaused = tag.getBooleanOr("IsPaused", false);
+        if (tag.contains("Status")) status = Status.values()[Math.max(0, Math.min(Status.values().length - 1, tag.getIntOr("Status", 0)))];
+        if (tag.contains("MaxProgress")) maxProgress = Math.max(1, tag.getIntOr("MaxProgress", 0));
+        housedHunger = tag.contains("HousedHunger") ? tag.getIntOr("HousedHunger", 0) : 100;
         java.util.List<String> lines = new java.util.ArrayList<>();
-        for (net.minecraft.nbt.Tag t : tag.getList("TraitMods", net.minecraft.nbt.Tag.TAG_STRING)) lines.add(t.getAsString());
+        for (net.minecraft.nbt.Tag t : tag.getListOrEmpty("TraitMods")) lines.add(t.asString().orElse(""));
         modLines = java.util.List.copyOf(lines);
-        clientSpeed = tag.contains("TraitSpeed") ? tag.getFloat("TraitSpeed") : 1.0F;
+        clientSpeed = tag.contains("TraitSpeed") ? tag.getFloatOr("TraitSpeed", 0f) : 1.0F;
         if (tag.contains("Energy")) {
             // Set, not add: the client reloads this tag on every status update (5.0 fix; it used to keep growing).
-            energyStorage.deserializeNBT(net.minecraft.nbt.IntTag.valueOf(tag.getInt("Energy")));
+            energyStorage.deserializeNBT(registries, net.minecraft.nbt.IntTag.valueOf(tag.getIntOr("Energy", 0)));
         }
-        storedCat = tag.contains("StoredCat") ? tag.getCompound("StoredCat") : new CompoundTag();
-        assignedCatMutation = tag.contains("AssignedCatMutation") ? tag.getString("AssignedCatMutation") : "NONE";
-        if (tag.hasUUID("AssignedCatUUID")) {
-            assignedCatUUID = tag.getUUID("AssignedCatUUID");
-            assignedCatName = tag.getString("AssignedCatName");
-            assignedCatVariant = CatVariant.fromId(tag.getString("AssignedCatVariant"));
+        storedCat = tag.contains("StoredCat") ? tag.getCompoundOrEmpty("StoredCat") : new CompoundTag();
+        assignedCatMutation = tag.contains("AssignedCatMutation") ? tag.getStringOr("AssignedCatMutation", "") : "NONE";
+        if (com.kittytalents.util.NbtCompat.hasUUID(tag, "AssignedCatUUID")) {
+            assignedCatUUID = com.kittytalents.util.NbtCompat.getUUID(tag, "AssignedCatUUID");
+            assignedCatName = tag.getStringOr("AssignedCatName", "");
+            assignedCatVariant = CatVariant.fromId(tag.getStringOr("AssignedCatVariant", ""));
             assignedCatResourceTier = tag.contains("AssignedCatTier") ?
-                    ProductionTier.fromId(tag.getString("AssignedCatTier")) : ProductionTier.STANDARD;
-            assignedCatLevel = tag.getInt("AssignedCatLevel");
-            assignedCatFemale = tag.getBoolean("AssignedCatFemale");
-            assignedCatRole = tag.getString("AssignedCatRole");
+                    ProductionTier.fromId(tag.getStringOr("AssignedCatTier", "")) : ProductionTier.STANDARD;
+            assignedCatLevel = tag.getIntOr("AssignedCatLevel", 0);
+            assignedCatFemale = tag.getBooleanOr("AssignedCatFemale", false);
+            assignedCatRole = tag.getStringOr("AssignedCatRole", "");
         } else if (tag.contains("AssignedCatUUID")) {
             try {
-                assignedCatUUID = UUID.fromString(tag.getString("AssignedCatUUID"));
-                assignedCatName = tag.getString("AssignedCatName");
-                assignedCatVariant = CatVariant.fromId(tag.getString("AssignedCatVariant"));
+                assignedCatUUID = UUID.fromString(tag.getStringOr("AssignedCatUUID", ""));
+                assignedCatName = tag.getStringOr("AssignedCatName", "");
+                assignedCatVariant = CatVariant.fromId(tag.getStringOr("AssignedCatVariant", ""));
                 assignedCatResourceTier = tag.contains("AssignedCatTier") ?
-                        ProductionTier.fromId(tag.getString("AssignedCatTier")) : ProductionTier.STANDARD;
-                assignedCatLevel = tag.getInt("AssignedCatLevel");
-                assignedCatFemale = tag.getBoolean("AssignedCatFemale");
-                assignedCatRole = tag.getString("AssignedCatRole");
+                        ProductionTier.fromId(tag.getStringOr("AssignedCatTier", "")) : ProductionTier.STANDARD;
+                assignedCatLevel = tag.getIntOr("AssignedCatLevel", 0);
+                assignedCatFemale = tag.getBooleanOr("AssignedCatFemale", false);
+                assignedCatRole = tag.getStringOr("AssignedCatRole", "");
             } catch (Exception ex) {
                 assignedCatUUID = null;
             }
@@ -781,9 +796,9 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 
@@ -791,5 +806,12 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Drops the contents when the block is broken or replaced (1.20.1 did this in Block#onRemove). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        dropContents();
     }
 }

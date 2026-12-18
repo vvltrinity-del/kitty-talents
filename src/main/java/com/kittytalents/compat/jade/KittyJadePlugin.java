@@ -7,7 +7,7 @@ import com.kittytalents.entity.CatMode;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.EntityAccessor;
@@ -21,8 +21,8 @@ import snownee.jade.api.config.IPluginConfig;
 
 @WailaPlugin
 public class KittyJadePlugin implements IWailaPlugin {
-    public static final ResourceLocation CAT_INFO = new ResourceLocation(KittyTalents.MODID, "cat_info");
-    public static final ResourceLocation AUTOMATION_INFO = new ResourceLocation(KittyTalents.MODID, "automation_info");
+    public static final Identifier CAT_INFO = Identifier.fromNamespaceAndPath(KittyTalents.MODID, "cat_info");
+    public static final Identifier AUTOMATION_INFO = Identifier.fromNamespaceAndPath(KittyTalents.MODID, "automation_info");
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
@@ -61,7 +61,7 @@ public class KittyJadePlugin implements IWailaPlugin {
         }
 
         @Override
-        public ResourceLocation getUid() {
+        public Identifier getUid() {
             return CAT_INFO;
         }
     }
@@ -95,7 +95,7 @@ public class KittyJadePlugin implements IWailaPlugin {
         }
 
         @Override
-        public ResourceLocation getUid() {
+        public Identifier getUid() {
             return AUTOMATION_INFO;
         }
     }

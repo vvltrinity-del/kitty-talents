@@ -6,12 +6,11 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.Set;
@@ -32,13 +31,13 @@ public class FelineStatusEffects {
      * Applies a structured FelineStatusType with duration and intensity caps and immunity checks.
      */
     public static void applyStatus(LivingEntity target, FelineStatusType status, int power, int durationTicks) {
-        if (target == null || !target.isAlive() || target.level().isClientSide || status == null) return;
+        if (target == null || !target.isAlive() || target.level().isClientSide() || status == null) return;
 
         // Immunity checks
         if (status == FelineStatusType.BURN) {
-            if (target.fireImmune() || target.isInWaterRainOrBubble()) return;
+            if (target.fireImmune() || target.isInWaterOrRain()) return;
         } else if (status == FelineStatusType.POISON || status == FelineStatusType.BLEED) {
-            if (target.getMobType() == MobType.UNDEAD) return; // Undead do not bleed or suffer organic poison
+            if (target.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)) return; // Undead do not bleed or suffer organic poison
         } else if (status == FelineStatusType.FREEZE) {
             if (!target.canFreeze()) return;
         }
@@ -60,13 +59,13 @@ public class FelineStatusEffects {
         long now = entity.level().getGameTime();
         CompoundTag view = new CompoundTag();
         if (statuses != null) {
-            for (String key : statuses.getAllKeys()) {
-                CompoundTag e = statuses.getCompound(key);
-                int ticks = e.getInt("Ticks");
+            for (String key : statuses.keySet()) {
+                CompoundTag e = statuses.getCompoundOrEmpty(key);
+                int ticks = e.getIntOr("Ticks", 0);
                 if (ticks <= 0) continue;
                 CompoundTag v = new CompoundTag();
                 v.putLong("End", now + ticks);
-                v.putInt("Power", e.getInt("Power"));
+                v.putInt("Power", e.getIntOr("Power", 0));
                 view.put(key, v);
             }
         }
@@ -131,7 +130,7 @@ public class FelineStatusEffects {
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level().isClientSide || !entity.isAlive() || entity.isRemoved()) {
+        if (entity.level().isClientSide() || !entity.isAlive() || entity.isRemoved()) {
             if (entity.isRemoved()) {
                 TRACKED_ENTITIES.remove(entity.getUUID());
             }
@@ -161,7 +160,7 @@ public class FelineStatusEffects {
 
         switch (status) {
             case BURN -> {
-                if (entity.isInWaterRainOrBubble()) {
+                if (entity.isInWaterOrRain()) {
                     removeStatus(entity, FelineStatusType.BURN);
                     if (sl != null) sl.sendParticles(ParticleTypes.SMOKE, x, y, z, 5, 0.2, 0.2, 0.2, 0.05);
                     return;
@@ -244,8 +243,8 @@ public class FelineStatusEffects {
             // Clean legacy 3.0 persistent NBT and migrate if present
             CompoundTag data = living.getPersistentData();
             if (data.contains(LEGACY_NBT_STATUSES)) {
-                CompoundTag legacy = data.getCompound(LEGACY_NBT_STATUSES);
-                living.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> cap.deserializeNBT(legacy));
+                CompoundTag legacy = data.getCompoundOrEmpty(LEGACY_NBT_STATUSES);
+                living.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> cap.deserializeNBT(living.registryAccess(), legacy));
                 data.remove(LEGACY_NBT_STATUSES);
             }
             living.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {

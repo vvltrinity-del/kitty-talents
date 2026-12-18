@@ -79,7 +79,7 @@ public class CatEatFromBowlGoal extends Goal {
             eatingTicks++;
 
             if (eatingTicks % 6 == 0) {
-                cat.playSound(SoundEvents.CAT_EAT, 0.7F, 1.0F);
+                cat.playSound(com.kittytalents.util.CatSounds.eat(), 0.7F, 1.0F);
             }
 
             if (eatingTicks >= 20) { // After 1 second of eating
@@ -93,7 +93,7 @@ public class CatEatFromBowlGoal extends Goal {
 
                         // Visual particles
                         if (cat.level() instanceof ServerLevel serverLevel) {
-                            serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, consumed),
+                            serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, consumed.getItem()),
                                     bowlPos.getX() + 0.5D, bowlPos.getY() + 0.35D, bowlPos.getZ() + 0.5D,
                                     6, 0.15D, 0.1D, 0.15D, 0.05D);
                             serverLevel.sendParticles(ParticleTypes.HEART,
@@ -101,7 +101,7 @@ public class CatEatFromBowlGoal extends Goal {
                                     2, 0.2D, 0.2D, 0.2D, 0.02D);
                         }
 
-                        cat.playSound(SoundEvents.CAT_PURREOW, 0.8F, 1.2F);
+                        cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.8F, 1.2F);
                     }
                 }
             }

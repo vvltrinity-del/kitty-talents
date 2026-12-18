@@ -4,7 +4,6 @@ import com.kittytalents.client.network.ClientPacketHandlers;
 import com.kittytalents.core.component.CatLoadout;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 
 
 /** Server -> client: the authoritative combat loadout of a cat (for the Combat tab and the Twine HUD). */
@@ -30,6 +29,6 @@ public class PacketSyncCatLoadout extends PacketBase {
 
     @Override
     protected void handleClient() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPacketHandlers.handleSyncLoadout(entityId, loadout));
+        com.kittytalents.util.Sided.client(() -> ClientPacketHandlers.handleSyncLoadout(entityId, loadout));
     }
 }

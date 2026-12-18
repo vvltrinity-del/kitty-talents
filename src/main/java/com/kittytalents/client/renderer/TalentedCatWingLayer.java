@@ -7,25 +7,23 @@ import com.kittytalents.talent.Talents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.ElytraModel;
+import net.minecraft.client.model.object.equipment.ElytraModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public class TalentedCatWingLayer extends RenderLayer<TalentedCat, KTCatModel> {
-    private final ElytraModel<TalentedCat> elytraModel;
+public class TalentedCatWingLayer extends KTCatLayer {
+    private final ElytraModel elytraModel;
 
-    public TalentedCatWingLayer(RenderLayerParent<TalentedCat, KTCatModel> parent, EntityModelSet modelSet) {
+    public TalentedCatWingLayer(RenderLayerParent<TalentedCatRenderState, KTCatModel> parent, EntityModelSet modelSet) {
         super(parent);
-        this.elytraModel = new ElytraModel<>(modelSet.bakeLayer(ModelLayers.ELYTRA));
+        this.elytraModel = new ElytraModel(modelSet.bakeLayer(ModelLayers.ELYTRA));
     }
 
     private boolean isAngelWings(TalentedCat cat) {
@@ -50,7 +48,7 @@ public class TalentedCatWingLayer extends RenderLayer<TalentedCat, KTCatModel> {
     private boolean loaded;
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, TalentedCat cat, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
+    protected void render(PoseStack poseStack, KTBuffers buffer, int packedLight, TalentedCat cat, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getCameraEntity() == cat && mc.options.getCameraType().isFirstPerson()) return;
         if (!shouldRender(cat)) return;
@@ -69,14 +67,16 @@ public class TalentedCatWingLayer extends RenderLayer<TalentedCat, KTCatModel> {
         } else {
             // A real Elytra in the chest slot keeps the vanilla elytra look.
             poseStack.scale(0.38F, 0.38F, 0.38F);
-            this.getParentModel().copyPropertiesTo(this.elytraModel);
-            this.elytraModel.setupAnim(cat, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+            // 26.x's ElytraModel animates from a humanoid render state; the cat shows it in its rest pose.
+            this.elytraModel.resetPose();
             ItemStack chestItem = cat.getArmorSlotItem(2);
-            VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(VANILLA_ELYTRA), false, chestItem.hasFoil());
-            this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            net.minecraft.client.renderer.rendertype.RenderType type = chestItem.hasFoil()
+                    ? net.minecraft.client.renderer.rendertype.RenderTypes.armorCutoutNoCullGlint(VANILLA_ELYTRA)
+                    : net.minecraft.client.renderer.rendertype.RenderTypes.armorCutoutNoCull(VANILLA_ELYTRA);
+            this.elytraModel.renderToBuffer(poseStack, buffer.getBuffer(type), packedLight, OverlayTexture.NO_OVERLAY, -1);
         }
         poseStack.popPose();
     }
 
-    private static final ResourceLocation VANILLA_ELYTRA = new ResourceLocation("textures/entity/elytra.png");
+    private static final Identifier VANILLA_ELYTRA = Identifier.withDefaultNamespace("textures/entity/equipment/wings/elytra.png");
 }

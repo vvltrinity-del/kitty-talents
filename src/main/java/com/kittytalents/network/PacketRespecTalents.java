@@ -63,7 +63,7 @@ public class PacketRespecTalents extends PacketBase {
         if (sender.level() instanceof ServerLevel serverLevel) {
             for (int i = 0; i < 25; i++) {
                 serverLevel.sendParticles(ParticleTypes.ENCHANT, cat.getX(), cat.getY() + 0.5D, cat.getZ(), 1,
-                        (serverLevel.random.nextDouble() - 0.5D) * 0.8D, 0.5D, (serverLevel.random.nextDouble() - 0.5D) * 0.8D, 0.1D);
+                        (serverLevel.getRandom().nextDouble() - 0.5D) * 0.8D, 0.5D, (serverLevel.getRandom().nextDouble() - 0.5D) * 0.8D, 0.1D);
             }
         }
         return true;

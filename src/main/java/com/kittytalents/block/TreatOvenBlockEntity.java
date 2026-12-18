@@ -52,7 +52,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (level != null && !level.isClientSide) {
+            if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
@@ -60,7 +60,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             if (slot == SLOT_OUTPUT) return false;
-            if (slot == SLOT_FUEL) return ForgeHooks.getBurnTime(stack, null) > 0;
+            if (slot == SLOT_FUEL) return com.kittytalents.util.Sided.burnTime(stack, null) > 0;
             return true;
         }
     };
@@ -94,7 +94,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
     public int getMaxCookProgress() { return maxCookProgress; }
 
     public static void tick(Level level, BlockPos pos, BlockState state, TreatOvenBlockEntity oven) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         boolean dirty = false;
         if (oven.burnTime > 0) {
@@ -110,8 +110,10 @@ public class TreatOvenBlockEntity extends BlockEntity {
         ItemStack craftResult = ItemStack.EMPTY;
         int recipeCookTime = 120;
 
-        Optional<TreatBakingRecipe> recipeOpt = level.getRecipeManager()
-                .getRecipeFor(ModRecipes.TREAT_BAKING_TYPE.get(), recipeContainer, level);
+        Optional<TreatBakingRecipe> recipeOpt = level instanceof net.minecraft.server.level.ServerLevel sl
+                ? sl.recipeAccess().getRecipeFor(ModRecipes.TREAT_BAKING_TYPE.get(),
+                        new com.kittytalents.recipe.KittyRecipeInput(recipeContainer, 3), sl).map(net.minecraft.world.item.crafting.RecipeHolder::value)
+                : Optional.empty();
         if (recipeOpt.isPresent()) {
             craftResult = recipeOpt.get().getResult().copy();
             recipeCookTime = recipeOpt.get().getCookTime();
@@ -125,11 +127,11 @@ public class TreatOvenBlockEntity extends BlockEntity {
             // Consume fuel if not burning
             if (oven.burnTime <= 0) {
                 ItemStack fuel = oven.inventory.getStackInSlot(SLOT_FUEL);
-                int fuelBurn = ForgeHooks.getBurnTime(fuel, null);
+                int fuelBurn = com.kittytalents.util.Sided.burnTime(fuel, null);
                 if (fuelBurn > 0) {
                     oven.burnTime = fuelBurn;
                     oven.maxBurnTime = fuelBurn;
-                    ItemStack remainder = fuel.getCraftingRemainingItem();
+                    ItemStack remainder = fuel.getCraftingRemainder() == null ? ItemStack.EMPTY : fuel.getCraftingRemainder().create();
                     fuel.shrink(1);
                     if (fuel.isEmpty()) {
                         oven.inventory.setStackInSlot(SLOT_FUEL, remainder);
@@ -183,7 +185,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
         if (result.isEmpty()) return false;
         ItemStack out = inventory.getStackInSlot(SLOT_OUTPUT);
         if (out.isEmpty()) return true;
-        if (!ItemStack.isSameItemSameTags(out, result)) return false;
+        if (!ItemStack.isSameItemSameComponents(out, result)) return false;
         return out.getCount() + result.getCount() <= out.getMaxStackSize();
     }
 
@@ -257,9 +259,16 @@ public class TreatOvenBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
+        tag.put("Inventory", inventory.serializeNBT(com.kittytalents.util.NbtCompat.registries(level)));
         tag.putInt("BurnTime", burnTime);
         tag.putInt("MaxBurnTime", maxBurnTime);
         tag.putInt("CookProgress", cookProgress);
@@ -268,22 +277,26 @@ public class TreatOvenBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        if (tag.contains("Inventory")) inventory.deserializeNBT(tag.getCompound("Inventory"));
-        burnTime = tag.getInt("BurnTime");
-        maxBurnTime = tag.getInt("MaxBurnTime");
-        cookProgress = tag.getInt("CookProgress");
-        maxCookProgress = Math.max(1, tag.getInt("MaxCookProgress"));
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        if (tag.contains("Inventory")) inventory.deserializeNBT(registries, tag.getCompoundOrEmpty("Inventory"));
+        burnTime = tag.getIntOr("BurnTime", 0);
+        maxBurnTime = tag.getIntOr("MaxBurnTime", 0);
+        cookProgress = tag.getIntOr("CookProgress", 0);
+        maxCookProgress = Math.max(1, tag.getIntOr("MaxCookProgress", 0));
         if (tag.contains("Energy")) {
-            energyStorage.deserializeNBT(net.minecraft.nbt.IntTag.valueOf(tag.getInt("Energy"))); // set, not add (5.0)
+            energyStorage.deserializeNBT(registries, net.minecraft.nbt.IntTag.valueOf(tag.getIntOr("Energy", 0))); // set, not add (5.0)
         }
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 
@@ -291,5 +304,12 @@ public class TreatOvenBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Drops the contents when the block is broken or replaced (1.20.1 did this in Block#onRemove). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        dropContents();
     }
 }

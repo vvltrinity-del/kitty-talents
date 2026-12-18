@@ -4,7 +4,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Locale;
@@ -67,8 +67,8 @@ public class ItemFilter {
 
         if (!found && !tagFilter.isEmpty()) {
             String target = tagFilter.startsWith("#") ? tagFilter.substring(1) : tagFilter;
-            found = stack.getTags().anyMatch(tagKey -> {
-                ResourceLocation loc = tagKey.location();
+            found = stack.typeHolder().tags().anyMatch(tagKey -> {
+                Identifier loc = tagKey.location();
                 return loc.toString().equals(target) || loc.getPath().equals(target) || loc.getPath().contains(target);
             });
         }
@@ -86,7 +86,7 @@ public class ItemFilter {
             if (!s.isEmpty()) {
                 CompoundTag itemTag = new CompoundTag();
                 itemTag.putByte("Slot", (byte) i);
-                s.save(itemTag);
+                itemTag.merge(com.kittytalents.util.NbtCompat.saveItem(s));
                 list.add(itemTag);
             }
         }
@@ -96,16 +96,16 @@ public class ItemFilter {
 
     public void load(CompoundTag tag) {
         if (tag == null) return;
-        this.whitelist = !tag.contains("Whitelist") || tag.getBoolean("Whitelist");
-        this.tagFilter = tag.getString("TagFilter");
+        this.whitelist = !tag.contains("Whitelist") || tag.getBooleanOr("Whitelist", false);
+        this.tagFilter = tag.getStringOr("TagFilter", "");
         for (int i = 0; i < SLOTS; i++) ghostSlots.set(i, ItemStack.EMPTY);
-        if (tag.contains("GhostSlots", Tag.TAG_LIST)) {
-            ListTag list = tag.getList("GhostSlots", Tag.TAG_COMPOUND);
+        if (tag.contains("GhostSlots")) {
+            ListTag list = tag.getListOrEmpty("GhostSlots");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag itemTag = list.getCompound(i);
-                int slot = itemTag.getByte("Slot") & 255;
+                CompoundTag itemTag = list.getCompoundOrEmpty(i);
+                int slot = itemTag.getByteOr("Slot", (byte) 0) & 255;
                 if (slot < SLOTS) {
-                    ghostSlots.set(slot, ItemStack.of(itemTag));
+                    ghostSlots.set(slot, com.kittytalents.util.NbtCompat.loadItem(itemTag));
                 }
             }
         }

@@ -8,7 +8,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -23,8 +23,12 @@ public class FelineHissProjectileEntity extends ThrowableItemProjectile {
     }
 
     public FelineHissProjectileEntity(Level level, LivingEntity shooter, float damage) {
-        super(ModEntities.FELINE_HISS_PROJECTILE.get(), shooter, level);
+        super(ModEntities.FELINE_HISS_PROJECTILE.get(), shooter, level, new net.minecraft.world.item.ItemStack(getDefaultItemStatic()));
         this.damage = damage;
+    }
+
+    private static Item getDefaultItemStatic() {
+        return net.minecraft.world.item.Items.GHAST_TEAR;
     }
 
     @Override
@@ -35,7 +39,7 @@ public class FelineHissProjectileEntity extends ThrowableItemProjectile {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.level().addParticle(ParticleTypes.SONIC_BOOM, this.getX(), this.getY(), this.getZ(), 0, 0, 0);
             this.level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, this.getRandomX(0.3D), this.getY(), this.getRandomZ(0.3D), 0, 0.02D, 0);
         }
@@ -44,11 +48,11 @@ public class FelineHissProjectileEntity extends ThrowableItemProjectile {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!this.level().isClientSide && result.getEntity() instanceof LivingEntity target) {
+        if (!this.level().isClientSide() && result.getEntity() instanceof LivingEntity target) {
             DamageSource source = this.damageSources().indirectMagic(this, this.getOwner());
             target.hurt(source, damage);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
-            target.playSound(SoundEvents.CAT_HISS, 1.2F, 1.0F);
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1));
+            target.playSound(com.kittytalents.util.CatSounds.hiss(), 1.2F, 1.0F);
             this.discard();
         }
     }
@@ -56,7 +60,7 @@ public class FelineHissProjectileEntity extends ThrowableItemProjectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.discard();
         }
     }

@@ -87,7 +87,7 @@ public class PacketTeamCommand extends PacketBase {
                 case ATTACK_MY_TARGET -> {
                     LivingEntity pTarget = sender.getLastHurtMob();
                     if (pTarget != null && pTarget.isAlive() && pTarget != cat && pTarget != sender && !cat.isAlliedTo(pTarget)
-                            && !(pTarget instanceof net.minecraft.world.entity.OwnableEntity pet && sender.getUUID().equals(pet.getOwnerUUID()))) {
+                            && !(pTarget instanceof net.minecraft.world.entity.OwnableEntity pet && sender.getUUID().equals(com.kittytalents.util.Owners.uuid(pet)))) {
                         cat.setTarget(pTarget);
                         if (cat.level() instanceof ServerLevel sl) {
                             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, cat.getX(), cat.getY() + 1.0, cat.getZ(), 1, 0, 0, 0, 0);
@@ -120,21 +120,21 @@ public class PacketTeamCommand extends PacketBase {
         if (currentTime < lastCastTime + ability.getCooldownTicks()) {
             if (notifyFeedback) {
                 float rem = (lastCastTime + ability.getCooldownTicks() - currentTime) / 20.0F;
-                sender.displayClientMessage(Component.literal(ability.getDisplayName() + " recharging (" + String.format("%.1fs", rem) + ")").withStyle(ChatFormatting.RED), true);
+                sender.sendOverlayMessage(Component.literal(ability.getDisplayName() + " recharging (" + String.format("%.1fs", rem) + ")").withStyle(ChatFormatting.RED));
             }
             return;
         }
 
         if (FelineEnergyEngine.getEnergy(cat) < ability.getEnergyCost()) {
             if (notifyFeedback) {
-                sender.displayClientMessage(Component.literal("Not enough Energy for " + ability.getDisplayName() + "! (Need " + ability.getEnergyCost() + "⚡)").withStyle(ChatFormatting.RED), true);
+                sender.sendOverlayMessage(Component.literal("Not enough Energy for " + ability.getDisplayName() + "! (Need " + ability.getEnergyCost() + "⚡)").withStyle(ChatFormatting.RED));
             }
             return;
         }
 
         boolean cast = ability.tryCast(cat, sender);
         if (cast && notifyFeedback) {
-            sender.displayClientMessage(Component.literal("✦ Cast " + ability.getDisplayName() + "! ✦").withStyle(ChatFormatting.AQUA), true);
+            sender.sendOverlayMessage(Component.literal("✦ Cast " + ability.getDisplayName() + "! ✦").withStyle(ChatFormatting.AQUA));
         }
     }
 }

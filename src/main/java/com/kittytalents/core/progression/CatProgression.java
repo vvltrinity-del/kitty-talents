@@ -52,7 +52,7 @@ public final class CatProgression {
      * @return levels gained
      */
     public static int addXp(TalentedCat cat, int amount) {
-        if (amount <= 0 || cat.level().isClientSide) return 0;
+        if (amount <= 0 || cat.level().isClientSide()) return 0;
         // 4.0 Phase 6: Curious cats and well-bonded cats learn faster.
         double mult = (cat.getTrait() == com.kittytalents.core.living.CatTrait.CURIOUS ? com.kittytalents.core.living.CatTrait.CURIOUS_XP.get() : 1.0)
                 * (cat.hasBondPerk(com.kittytalents.core.living.CatBond.Perk.QUICK_LEARNER) ? com.kittytalents.core.living.CatBond.XP_MULT.get() : 1.0);
@@ -81,8 +81,8 @@ public final class CatProgression {
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cat.getX(), cat.getY() + 0.6, cat.getZ(), 12, 0.4, 0.4, 0.4, 0.05);
         }
         if (cat.getOwner() instanceof Player owner) {
-            owner.displayClientMessage(Component.translatable("message.kittytalents.level_up", cat.getName(), cat.getCatLevel())
-                    .withStyle(ChatFormatting.GOLD), true);
+            owner.sendOverlayMessage(Component.translatable("message.kittytalents.level_up", cat.getName(), cat.getCatLevel())
+                    .withStyle(ChatFormatting.GOLD));
         }
         cat.syncTalents();
     }

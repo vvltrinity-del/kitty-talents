@@ -4,9 +4,12 @@
   "spawners": [
     {
       "type": "kittytalents:talented_cat",
-      "weight": 16,
-      "minCount": 1,
-      "maxCount": 3
+      "count": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 1,
+        "max_inclusive": 3
+      },
+      "weight": 16
     }
   ]
 }

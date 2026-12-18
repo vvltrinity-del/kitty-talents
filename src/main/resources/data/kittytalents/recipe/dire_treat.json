@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kittytalents:master_catnip_treat",
+    "minecraft:ghast_tear",
+    "minecraft:diamond"
+  ],
+  "result": {
+    "id": "kittytalents:dire_treat"
+  }
+}

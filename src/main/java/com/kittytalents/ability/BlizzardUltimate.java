@@ -42,7 +42,7 @@ public class BlizzardUltimate extends CatAbility {
         for (LivingEntity t : foes) {
             t.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.FREEZE), dmg);
             FelineStatusEffects.applyStatus(t, FelineStatusType.FREEZE, 3, FREEZE.i());
-            t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FREEZE.i(), 3));
+            t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FREEZE.i(), 3));
             if (t.canFreeze()) t.setTicksFrozen(t.getTicksRequiredToFreeze() + 100);
         }
         FelineStatusEffects.applyStatus(cat, FelineStatusType.FORTIFIED, 1, 100);

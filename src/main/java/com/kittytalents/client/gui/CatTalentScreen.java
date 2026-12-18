@@ -12,7 +12,7 @@ import com.kittytalents.network.PacketRenameCat;
 import com.kittytalents.network.PacketSetCatLoadout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.Renderable;
@@ -100,13 +100,12 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     }
 
     /** The live cat model, following the mouse, sized to fill and clipped to the given box. */
-    public void drawCat(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
+    public void drawCat(GuiGraphicsExtractor g, int x, int y, int w, int h, int mouseX, int mouseY) {
         // Scale is pixels per block; a cat is ~0.7 tall and ~1 long side-on.
         int scale = (int) Math.min(h * 1.1F, w * 0.8F);
         int footX = x + w / 2, footY = y + h - Math.max(6, h / 7);
         g.enableScissor(x, y, x + w, y + h);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, footX, footY, scale,
-                (float) footX - mouseX, (float) (footY - scale) - mouseY, cat);
+        com.kittytalents.client.gui.theme.KTTheme.entityPreview(g, footX, footY, scale, mouseX, mouseY, cat);
         g.disableScissor();
     }
 
@@ -148,11 +147,10 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
 
     @Override
     protected void init() {
-        this.imageWidth = this.width;
-        this.imageHeight = this.height;
+        super.init();
+        // Full-screen companion UI: the container origin is the screen corner (26.x keeps imageWidth fixed).
         this.leftPos = 0;
         this.topPos = 0;
-        super.init();
         pw = Math.min(420, width - 20);
         ph = Math.min(244, height - 36);
         px = (width - pw) / 2;
@@ -164,13 +162,14 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(GuiGraphics g) {
-        // Keep the world visible behind the companion screen.
-        g.fillGradient(0, 0, width, height, 0x6005050C, 0x900A0A14);
+    protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
+        return false;
     }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        // Keep the world visible behind the companion screen (no blur).
+        g.fillGradient(0, 0, width, height, 0x6005050C, 0x900A0A14);
         if (cat == null) return;
         // Inactive tabs sit behind the frame; the active tab is drawn after it so it joins the frame.
         for (int i = 0; i < tabs.length; i++) {
@@ -184,22 +183,21 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         // The frame's title strip replaces the container's default "title / Inventory" labels.
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
-        super.render(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
         if (cat != null) tabs[currentTab].renderOverlay(this, g, mouseX, mouseY);
-        renderTooltip(g, mouseX, mouseY);
+        extractTooltip(g, mouseX, mouseY);
     }
 
     private int tabW() { return Math.min(58, (pw - 16) / tabs.length - 2); }
     private int tabX(int i) { return px + 8 + i * (tabW() + 2); }
 
-    private void drawTab(GuiGraphics g, int i, int mouseX, int mouseY) {
+    private void drawTab(GuiGraphicsExtractor g, int i, int mouseX, int mouseY) {
         int x = tabX(i), w = tabW();
         boolean active = i == currentTab;
         int y = active ? py - TAB_H : py - TAB_H + 2;
@@ -210,7 +208,9 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     // ------------------------------------------------------------------ input
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         if (button == 0 && mouseY >= py - TAB_H && mouseY < py) {
             for (int i = 0; i < tabs.length; i++) {
                 int x = tabX(i);
@@ -224,49 +224,52 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
                 }
             }
         }
-        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        boolean handled = super.mouseClicked(event, doubleClick);
         if (nameEditBox != null && !nameEditBox.isMouseOver(mouseX, mouseY)) nameEditBox.setFocused(false);
         if (trustEditBox != null && !trustEditBox.isMouseOver(mouseX, mouseY)) trustEditBox.setFocused(false);
         return handled;
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         if (cat != null && tabs[currentTab].mouseScrolled(this, mouseX, mouseY, delta)) return true;
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int keyCode = event.key(), scanCode = event.keycode(), modifiers = event.modifiers();
         if (nameEditBox != null && nameEditBox.isFocused()) {
             if (keyCode == 257 || keyCode == 335) submitName();
             if (keyCode == 256 || keyCode == 257 || keyCode == 335) { nameEditBox.setFocused(false); return true; }
-            nameEditBox.keyPressed(keyCode, scanCode, modifiers);
+            nameEditBox.keyPressed(event);
             return true; // swallow everything else (don't close the screen or swap hotbar slots while typing)
         }
         if (trustEditBox != null && trustEditBox.isFocused()) {
             if (keyCode == 257 || keyCode == 335) submitTrust();
             if (keyCode == 256 || keyCode == 257 || keyCode == 335) { trustEditBox.setFocused(false); return true; }
-            trustEditBox.keyPressed(keyCode, scanCode, modifiers);
+            trustEditBox.keyPressed(event);
             return true;
         }
         // Keyboard tab switching: Ctrl+Tab / Ctrl+Shift+Tab, or 1-7.
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB && hasControlDown()) {
-            showTab((currentTab + (hasShiftDown() ? tabs.length - 1 : 1)) % tabs.length);
+        if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_TAB && net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
+            showTab((currentTab + (net.minecraft.client.Minecraft.getInstance().hasShiftDown() ? tabs.length - 1 : 1)) % tabs.length);
             return true;
         }
-        if (keyCode >= org.lwjgl.glfw.GLFW.GLFW_KEY_1 && keyCode < org.lwjgl.glfw.GLFW.GLFW_KEY_1 + tabs.length && modifiers == 0) {
-            showTab(keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1);
+        if (keyCode >= com.mojang.blaze3d.platform.InputConstants.KEY_1 && keyCode < com.mojang.blaze3d.platform.InputConstants.KEY_1 + tabs.length && modifiers == 0) {
+            showTab(keyCode - com.mojang.blaze3d.platform.InputConstants.KEY_1);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean charTyped(char codePoint, int modifiers) {
-        if (nameEditBox != null && nameEditBox.isFocused()) { nameEditBox.charTyped(codePoint, modifiers); return true; }
-        if (trustEditBox != null && trustEditBox.isFocused()) { trustEditBox.charTyped(codePoint, modifiers); return true; }
-        return super.charTyped(codePoint, modifiers);
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        char codePoint = (char) event.codepoint();
+        int modifiers = 0;
+        if (nameEditBox != null && nameEditBox.isFocused()) { nameEditBox.charTyped(event); return true; }
+        if (trustEditBox != null && trustEditBox.isFocused()) { trustEditBox.charTyped(event); return true; }
+        return super.charTyped(event);
     }
 
     public void submitName() {

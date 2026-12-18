@@ -11,7 +11,7 @@ public class PlayerReviveCompat {
 
     public static boolean isLoaded() {
         if (loaded == null) {
-            loaded = ModList.get().isLoaded("playerrevive");
+            loaded = ModList.isLoaded("playerrevive");
             if (loaded) {
                 try {
                     Class<?> clazz = Class.forName("team.creative.playerrevive.server.PlayerReviveServer");
@@ -28,12 +28,12 @@ public class PlayerReviveCompat {
     public static boolean isBleeding(Player player) {
         if (player == null) return false;
         if (!isLoaded()) {
-            return player.getPersistentData().getBoolean("playerrevive:bleeding");
+            return player.getPersistentData().getBooleanOr("playerrevive:bleeding", false);
         }
         try {
             return (boolean) isBleedingMethod.invoke(null, player);
         } catch (Exception e) {
-            return player.getPersistentData().getBoolean("playerrevive:bleeding");
+            return player.getPersistentData().getBooleanOr("playerrevive:bleeding", false);
         }
     }
 

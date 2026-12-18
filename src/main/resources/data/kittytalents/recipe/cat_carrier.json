@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "PBP",
+    "PPP"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "P": "#minecraft:planks",
+    "B": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "kittytalents:cat_carrier"
+  }
+}

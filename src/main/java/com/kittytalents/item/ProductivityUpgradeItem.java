@@ -45,7 +45,9 @@ public class ProductivityUpgradeItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Tier: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(tier.name).withStyle(tier.color)));
         tooltip.add(Component.literal("Increases Kitty Habitat production speed & resource yield.").withStyle(ChatFormatting.DARK_GRAY));

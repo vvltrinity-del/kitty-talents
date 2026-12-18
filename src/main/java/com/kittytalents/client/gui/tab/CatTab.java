@@ -1,7 +1,7 @@
 package com.kittytalents.client.gui.tab;
 
 import com.kittytalents.client.gui.CatTalentScreen;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -16,10 +16,10 @@ public interface CatTab {
     void init(CatTalentScreen s);
 
     /** Panels, text and models drawn behind the widgets. */
-    void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick);
+    void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick);
 
     /** Drawn after the widgets (pips on top of buttons, tooltips). */
-    default void renderOverlay(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY) {}
+    default void renderOverlay(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY) {}
 
     default boolean mouseScrolled(CatTalentScreen s, double mouseX, double mouseY, double delta) { return false; }
 }

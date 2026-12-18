@@ -64,7 +64,7 @@ public class CatCreeperWardenGoal extends Goal {
         }
 
         if ((!creepers.isEmpty() || !phantoms.isEmpty()) && hissTimer <= 0) {
-            cat.playSound(SoundEvents.CAT_HISS, 1.0F, 1.0F);
+            cat.playSound(com.kittytalents.util.CatSounds.hiss(), 1.0F, 1.0F);
             hissTimer = 60;
             if (!creepers.isEmpty()) {
                 for (int i = 0; i < creepers.size(); i++) {
@@ -75,7 +75,7 @@ public class CatCreeperWardenGoal extends Goal {
         }
 
         // Night vision to owner at night (400 ticks: under 200 it blinks, which made Night Prowler flicker)
-        if (cat.level().isNight() && cat.isTame() && cat.getOwner() instanceof Player player) {
+        if (cat.level().isDarkOutside() && cat.isTame() && cat.getOwner() instanceof Player player) {
             if (cat.distanceToSqr(player) < (radius * radius)) {
                 player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false, true));
             }

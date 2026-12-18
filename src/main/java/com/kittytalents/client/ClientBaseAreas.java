@@ -15,20 +15,20 @@ public final class ClientBaseAreas {
     private ClientBaseAreas() {}
 
     private static List<PacketSyncBaseAreas.Entry> entries = List.of();
-    private static final DustParticleOptions BORDER = new DustParticleOptions(new Vector3f(1.0F, 0.75F, 0.3F), 1.0F);
+    private static final DustParticleOptions BORDER = new DustParticleOptions(net.minecraft.util.ARGB.colorFromFloat(1.0F, 1.0F, 0.75F, 0.3F), 1.0F);
 
     public static List<PacketSyncBaseAreas.Entry> entries() { return entries; }
 
     public static void receive(List<PacketSyncBaseAreas.Entry> list, boolean open) {
         entries = List.copyOf(list);
         Minecraft mc = Minecraft.getInstance();
-        if (open) mc.setScreen(new BasePinScreen());
-        else if (mc.screen instanceof BasePinScreen s) s.refresh();
+        if (open) mc.gui.setScreen(new BasePinScreen());
+        else if (mc.gui.screen() instanceof BasePinScreen s) s.refresh();
     }
 
     /** Dust along the edges of the areas in this dimension near the player. */
     public static void drawBorders(Level level, Player player) {
-        String dim = level.dimension().location().toString();
+        String dim = level.dimension().identifier().toString();
         for (PacketSyncBaseAreas.Entry e : entries) {
             var a = e.area();
             if (!a.dimension().equals(dim)) continue;

@@ -94,7 +94,7 @@ public class FelineEnergyEngine {
      * Called every server tick from LivingEvent.LivingTickEvent to regenerate energy.
      */
     public static void tick(TalentedCat cat) {
-        if (cat == null || cat.level().isClientSide || !cat.isAlive() || cat.isIncapacitated()) {
+        if (cat == null || cat.level().isClientSide() || !cat.isAlive() || cat.isIncapacitated()) {
             return;
         }
 

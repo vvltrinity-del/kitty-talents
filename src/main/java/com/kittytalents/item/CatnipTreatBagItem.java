@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -24,14 +24,14 @@ public class CatnipTreatBagItem extends Item {
     }
 
     public int getStoredTreats(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("StoredTreats")) {
-            return stack.getTag().getInt("StoredTreats");
+        if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("StoredTreats")) {
+            return com.kittytalents.util.ItemNbt.get(stack).getIntOr("StoredTreats", 0);
         }
         return 0;
     }
 
     public void setStoredTreats(ItemStack stack, int count) {
-        stack.getOrCreateTag().putInt("StoredTreats", Math.max(0, Math.min(64 * 9, count)));
+        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("StoredTreats", Math.max(0, Math.min(64 * 9, count))));
     }
 
     @Override
@@ -42,16 +42,16 @@ public class CatnipTreatBagItem extends Item {
                 setStoredTreats(stack, treats - 1);
                 cat.increaseHunger(25);
                 cat.heal(4.0F);
-                cat.playSound(SoundEvents.CAT_EAT, 1.0F, 1.0F);
-                player.displayClientMessage(Component.literal("Fed " + cat.getName().getString() + " from treat bag! (" + (treats - 1) + " left)").withStyle(ChatFormatting.GREEN), true);
-                return InteractionResult.sidedSuccess(player.level().isClientSide);
+                cat.playSound(com.kittytalents.util.CatSounds.eat(), 1.0F, 1.0F);
+                player.sendOverlayMessage(Component.literal("Fed " + cat.getName().getString() + " from treat bag! (" + (treats - 1) + " left)").withStyle(ChatFormatting.GREEN));
+                return InteractionResult.SUCCESS;
             }
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         // Deposit treats from inventory into bag
         int count = 0;
@@ -64,15 +64,17 @@ public class CatnipTreatBagItem extends Item {
         }
         if (count > 0) {
             setStoredTreats(held, getStoredTreats(held) + count);
-            player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.0F);
-            player.displayClientMessage(Component.literal("Stored " + count + " treats in bag! Total: " + getStoredTreats(held)).withStyle(ChatFormatting.GOLD), true);
-            return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+            player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.0F);
+            player.sendOverlayMessage(Component.literal("Stored " + count + " treats in bag! Total: " + getStoredTreats(held)).withStyle(ChatFormatting.GOLD));
+            return InteractionResult.SUCCESS;
         }
         return super.use(level, player, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         int treats = getStoredTreats(stack);
         tooltip.add(Component.literal("Stored Treats: " + treats + " / " + (64 * 9)).withStyle(ChatFormatting.YELLOW));
         tooltip.add(Component.literal("Right-Click air: Deposit treats from inventory").withStyle(ChatFormatting.GRAY));

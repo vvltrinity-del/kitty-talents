@@ -14,7 +14,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.Input;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -27,11 +26,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Twine input: key mappings, and each client tick while twined, reading movement/combat keys, predicting the cat's
@@ -62,23 +59,28 @@ public final class TwineInput {
         pounceCooldown = 0;
     }
 
-    public static void registerKeys(RegisterKeyMappingsEvent event) {
-        KEY_TWINE = key("twine", GLFW.GLFW_KEY_Z);
-        KEY_UNTWINE = key("untwine", GLFW.GLFW_KEY_U);
-        KEY_DODGE = key("dodge", GLFW.GLFW_KEY_LEFT_ALT);
-        KEY_SYNERGY = key("synergy", GLFW.GLFW_KEY_X);
-        KEY_ABILITY_1 = key("ability_1", GLFW.GLFW_KEY_V);
-        KEY_ABILITY_2 = key("ability_2", GLFW.GLFW_KEY_G);
-        KEY_ABILITY_3 = key("ability_3", GLFW.GLFW_KEY_B);
-        KEY_ULTIMATE = key("ultimate", GLFW.GLFW_KEY_R);
+    /** Called from ClientModEvents with the key-mapping event's register method (not a listener itself). */
+    public static void registerKeys(java.util.function.Consumer<KeyMapping> register) {
+        KEY_TWINE = key("twine", com.mojang.blaze3d.platform.InputConstants.KEY_Z);
+        KEY_UNTWINE = key("untwine", com.mojang.blaze3d.platform.InputConstants.KEY_U);
+        KEY_DODGE = key("dodge", com.mojang.blaze3d.platform.InputConstants.KEY_LALT);
+        KEY_SYNERGY = key("synergy", com.mojang.blaze3d.platform.InputConstants.KEY_X);
+        KEY_ABILITY_1 = key("ability_1", com.mojang.blaze3d.platform.InputConstants.KEY_V);
+        KEY_ABILITY_2 = key("ability_2", com.mojang.blaze3d.platform.InputConstants.KEY_G);
+        KEY_ABILITY_3 = key("ability_3", com.mojang.blaze3d.platform.InputConstants.KEY_B);
+        KEY_ULTIMATE = key("ultimate", com.mojang.blaze3d.platform.InputConstants.KEY_R);
         for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
-            event.register(k);
+            register.accept(k);
         }
         TwineCamera.registerFirstPersonModelGuard();
     }
 
-    private static KeyMapping key(String name, int glfw) {
-        return new KeyMapping("key.kittytalents." + name, InputConstants.Type.KEYSYM, glfw, "key.categories.kittytalents");
+    /** Key category "Kitty Talents" (lang key key.category.kittytalents.main). */
+    private static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("kittytalents", "main"));
+
+    private static KeyMapping key(String name, int key) {
+        return new KeyMapping("key.kittytalents." + name, InputConstants.Type.KEYBOARD, key, CATEGORY);
     }
 
     private static boolean pressed(KeyMapping key) {
@@ -94,20 +96,14 @@ public final class TwineInput {
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
         if (!ClientTwineState.isTwined()) return;
-        Input input = event.getInput();
-        input.forwardImpulse = 0.0F;
-        input.leftImpulse = 0.0F;
-        input.up = false;
-        input.down = false;
-        input.left = false;
-        input.right = false;
-        input.jumping = false;
-        input.shiftKeyDown = false;
+        // The sleeping body stays still while the player drives the cat.
+        net.minecraft.client.player.ClientInput input = event.getInput();
+        input.keyPresses = net.minecraft.world.entity.player.Input.EMPTY;
+        input.moveVector = net.minecraft.world.phys.Vec2.ZERO;
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
@@ -119,7 +115,7 @@ public final class TwineInput {
                 if (mc.crosshairPickEntity instanceof TalentedCat targetCat) {
                     PacketHandler.sendToServer(new PacketTwineAction(targetCat.getId(), PacketTwineAction.ActionType.TWINE_START, 0.0F));
                 } else {
-                    mc.player.displayClientMessage(Component.literal("Look directly at an owned or trusted Talented Cat to Twine!").withStyle(ChatFormatting.YELLOW), true);
+                    mc.player.sendOverlayMessage(Component.literal("Look directly at an owned or trusted Talented Cat to Twine!").withStyle(ChatFormatting.YELLOW));
                 }
             }
             return;
@@ -205,7 +201,7 @@ public final class TwineInput {
         if (cat.getTalentLevel(Talents.FELINE_AGILITY) >= 3 && !cat.onGround() && cat.horizontalCollision) {
             Vec3 motion = cat.getDeltaMovement();
             cat.setDeltaMovement(-motion.x * 0.5D, 0.45D, -motion.z * 0.5D);
-            cat.hasImpulse = true;
+            cat.needsSync = true;
         } else if (cat.onGround()) {
             cat.doJump();
         }
@@ -218,7 +214,7 @@ public final class TwineInput {
         Vec3 look = cat.getLookAngle();
         double speed = 1.25D + cat.getTalentLevel(Talents.POUNCE) * 0.10D;
         cat.setDeltaMovement(look.x * speed, 0.48D, look.z * speed);
-        cat.hasImpulse = true;
+        cat.needsSync = true;
         cat.playSound(SoundEvents.FOX_BITE, 1.0F, 1.2F);
     }
 
@@ -226,7 +222,7 @@ public final class TwineInput {
     private static void handleDodge(Minecraft mc, TalentedCat cat, float forward, float strafe) {
         if (!pressed(KEY_DODGE) || dodgeCooldown > 0) return;
         if (cat.getEnergy() < 15) {
-            mc.player.displayClientMessage(Component.literal("Not enough Energy to dodge! (Need 15⚡)").withStyle(ChatFormatting.RED), true);
+            mc.player.sendOverlayMessage(Component.literal("Not enough Energy to dodge! (Need 15⚡)").withStyle(ChatFormatting.RED));
             return;
         }
         dodgeCooldown = 15;
@@ -248,7 +244,7 @@ public final class TwineInput {
         };
         double speed = 1.15D + (cat.getTalentLevel(Talents.FELINE_AGILITY) * 0.05D);
         cat.setDeltaMovement(dirVec.x * speed, 0.22D, dirVec.z * speed);
-        cat.hasImpulse = true;
+        cat.needsSync = true;
         PacketHandler.sendToServer(new PacketTwineAction(cat.getId(), PacketTwineAction.ActionType.DODGE, dir));
         cat.playSound(ModSounds.CAT_DODGE.get(), 0.9F, 1.4F);
     }
@@ -287,11 +283,11 @@ public final class TwineInput {
             double vertSpeed = 0.52D + (pounceTalent * 0.04D);
             Vec3 horizNorm = new Vec3(dir.x, 0.0D, dir.z).normalize();
             cat.setDeltaMovement(horizNorm.x * horizSpeed, vertSpeed, horizNorm.z * horizSpeed);
-            cat.hasImpulse = true;
+            cat.needsSync = true;
         } else if ("feline_dash".equalsIgnoreCase(abil.getId()) || "volt_dash".equalsIgnoreCase(abil.getId())) {
             Vec3 look = cat.getLookAngle();
             cat.setDeltaMovement(look.x * 1.45D, 0.25D, look.z * 1.45D);
-            cat.hasImpulse = true;
+            cat.needsSync = true;
         }
     }
 
@@ -302,15 +298,22 @@ public final class TwineInput {
      * PacketTwineInput, so vanilla entity attacks are dropped entirely, and clicks on the body or the cat are ignored.
      */
     @SubscribeEvent
-    public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!ClientTwineState.isTwined()) return;
+    public static boolean onAttackKey(InputEvent.InteractionKeyMappingTriggered.Attack event) {
+        if (!ClientTwineState.isTwined()) return false;
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.hitResult instanceof EntityHitResult hit)) return;
+        if (!(mc.hitResult instanceof EntityHitResult)) return false;
+        event.setSwingHand(false);
+        return true;
+    }
+
+    @SubscribeEvent
+    public static boolean onUseKey(InputEvent.InteractionKeyMappingTriggered.UseItem event) {
+        if (!ClientTwineState.isTwined()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.hitResult instanceof EntityHitResult hit)) return false;
         Entity target = hit.getEntity();
         boolean self = target == mc.player || ClientTwineState.isTwinedWith(target.getId());
-        if (self || event.isAttack()) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
-        }
+        if (self) event.setSwingHand(false);
+        return self;
     }
 }

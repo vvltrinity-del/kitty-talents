@@ -56,7 +56,7 @@ public class CatPerchGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (cat.level().isClientSide || !allowed()) return false;
+        if (cat.level().isClientSide() || !allowed()) return false;
         BlockPos postTree = postTree();
         if (postTree != null) { // 5.0 guard post on a Cat Tree: always perch there
             treeUpper = postTree;
@@ -145,7 +145,7 @@ public class CatPerchGoal extends Goal {
         }
         // Stay put on the perch.
         cat.getNavigation().stop();
-        if (cat.distanceToSqr(perch) > 0.09D) cat.moveTo(perch.x, perch.y, perch.z, perchYaw, 0.0F);
+        if (cat.distanceToSqr(perch) > 0.09D) cat.snapTo(perch.x, perch.y, perch.z, perchYaw, 0.0F);
         cat.setYRot(perchYaw);
         cat.yBodyRot = perchYaw;
         cat.setYHeadRot(perchYaw);
@@ -163,9 +163,9 @@ public class CatPerchGoal extends Goal {
         perchYaw = cat.getYRot();
         if (cat.isCaptain()) com.kittytalents.core.living.CaptainRally.set(cat, true); // Captain's Rally (5.0)
         cat.getNavigation().stop();
-        cat.moveTo(perch.x, perch.y, perch.z, perchYaw, 0.0F);
+        cat.snapTo(perch.x, perch.y, perch.z, perchYaw, 0.0F);
         cat.setInSittingPose(true);
-        cat.playSound(SoundEvents.CAT_PURR, 0.6F, 1.0F);
+        cat.playSound(com.kittytalents.util.CatSounds.purr(), 0.6F, 1.0F);
     }
 
     /** "Watching over the base": hostiles nearby glow for a few seconds. */

@@ -24,7 +24,7 @@ public class CatFoodItem extends Item {
     private final String foodDesc;
 
     public CatFoodItem(Properties properties, int catHunger, float catHealth, String desc) {
-        super(properties.food(new FoodProperties.Builder().nutrition(catHunger / 5).saturationMod(0.6F).build()));
+        super(properties.food(new FoodProperties.Builder().nutrition(catHunger / 5).saturationModifier(0.6F).build()));
         this.catHungerRestore = catHunger;
         this.catHealthRestore = catHealth;
         this.foodDesc = desc;
@@ -47,16 +47,18 @@ public class CatFoodItem extends Item {
                 }
                 cat.increaseHunger(catHungerRestore);
                 cat.heal(catHealthRestore);
-                cat.playSound(SoundEvents.CAT_EAT, 1.0F, 1.0F);
+                cat.playSound(com.kittytalents.util.CatSounds.eat(), 1.0F, 1.0F);
                 cat.level().addParticle(ParticleTypes.HAPPY_VILLAGER, cat.getX(), cat.getY() + 0.5D, cat.getZ(), 0, 0.1D, 0);
-                return InteractionResult.sidedSuccess(player.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Restores +" + catHungerRestore + " Cat Hunger | +" + (int) catHealthRestore + " HP").withStyle(ChatFormatting.GREEN));
         if (foodDesc != null && !foodDesc.isEmpty()) {
             tooltip.add(Component.literal(foodDesc).withStyle(ChatFormatting.GRAY));

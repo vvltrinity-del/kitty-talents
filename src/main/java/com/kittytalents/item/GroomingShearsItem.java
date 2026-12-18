@@ -25,29 +25,31 @@ public class GroomingShearsItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof TalentedCat cat && cat.isOwnedBy(player)) {
-            if (!player.level().isClientSide) {
+            if (!player.level().isClientSide()) {
                 // Safely return removed items to owner
                 // Collars are consumed on use like dyes, so they are not refunded.
                 // Safely return removed accessories to owner
                 ItemStack droppedAcc = cat.getEquippedAccessory();
                 if (!droppedAcc.isEmpty()) {
                     if (!player.getInventory().add(droppedAcc.copy())) {
-                        player.drop(droppedAcc.copy(), false);
+                        player.drop(droppedAcc.copy(), false, net.minecraft.util.Prediction.SERVER_ONLY);
                     }
                 }
 
-                cat.setCollarColor(DyeColor.RED);
+                cat.setComponent(net.minecraft.core.component.DataComponents.CAT_COLLAR, DyeColor.RED);
                 cat.setEquippedAccessory(ItemStack.EMPTY);
                 cat.playSound(SoundEvents.SHEEP_SHEAR, 1.0F, 1.0F);
-                player.displayClientMessage(Component.literal("Groomed " + cat.getName().getString() + " and retrieved equipment.").withStyle(ChatFormatting.YELLOW), true);
+                player.sendOverlayMessage(Component.literal("Groomed " + cat.getName().getString() + " and retrieved equipment.").withStyle(ChatFormatting.YELLOW));
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Used to safely unequip accessories and groom cats.").withStyle(ChatFormatting.GRAY));
     }
 }

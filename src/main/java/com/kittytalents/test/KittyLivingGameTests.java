@@ -20,7 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.common.util.FakePlayer;
@@ -119,7 +119,7 @@ public class KittyLivingGameTests {
     public static void testOldSaveGetsTraitAndZeroBond(GameTestHelper h) {
         TalentedCat source = cat(h, new BlockPos(2, 2, 2), CatTrait.NONE);
         var tag = source.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        h.assertTrue("none".equals(tag.getString("Trait")) && tag.contains("Bond"), "4.0 saves carry Trait and Bond");
+        h.assertTrue("none".equals(tag.getStringOr("Trait", "")) && tag.contains("Bond"), "4.0 saves carry Trait and Bond");
         tag.remove("Trait");
         tag.remove("Bond");
         tag.remove("UUID");
@@ -149,7 +149,7 @@ public class KittyLivingGameTests {
         TalentedCat brave = cat(h, new BlockPos(2, 2, 1), CatTrait.BRAVE);
         h.assertTrue(Math.abs(brave.getAttributeValue(Attributes.ATTACK_DAMAGE) - dmg * 1.10) < 1e-6, "Brave: +10% damage");
         // Brave never retreats; an ordinary cat in the same spot does.
-        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(4, 2, 4));
         z.setNoAi(true);
         for (TalentedCat c : new TalentedCat[]{plain, brave}) {
             c.setHealth(c.getMaxHealth() * 0.1F);
@@ -245,7 +245,7 @@ public class KittyLivingGameTests {
         TalentedCat c = cat(h, new BlockPos(4, 2, 8), CatTrait.BRAVE);
         c.setCatMode(CatMode.DOCILE); // will not fight: only the habit can make it face the zombie
         c.setOrderedToSit(false);
-        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(10, 2, 8));
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(10, 2, 8));
         z.setNoAi(true);
         CatTraitGoal g = habit(c);
         h.succeedWhen(() -> h.assertTrue(g.acting() == CatTrait.BRAVE, "the Brave cat should stand and stare at the monster"));
@@ -354,13 +354,13 @@ public class KittyLivingGameTests {
         FakePlayer owner = joinFakeOwner(h, new BlockPos(4, 2, 4));
         FakePlayer away = joinFakeOwner(h, new BlockPos(4, 2, 4));
         BlockPos far = h.absolutePos(new BlockPos(4, 2, 4)).offset(200, 0, 0);
-        away.moveTo(far.getX(), far.getY(), far.getZ());
+        away.snapTo(far.getX(), far.getY(), far.getZ());
         TalentedCat near = cat(h, new BlockPos(5, 2, 5), CatTrait.NONE);
         TalentedCat lonely = cat(h, new BlockPos(7, 2, 7), CatTrait.NONE);
         near.tame(owner);
         lonely.tame(away);
         for (TalentedCat c : new TalentedCat[]{near, lonely}) c.setCatMode(CatMode.STAY);
-        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 5));
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(8, 2, 5));
         z.setNoAi(true);
         z.hurt(h.getLevel().damageSources().mobAttack(near), 1000.0F);
         h.assertTrue(!z.isAlive() && near.getBondPoints() == 2, "a kill next to the owner gives 2 bond, got " + near.getBondPoints());

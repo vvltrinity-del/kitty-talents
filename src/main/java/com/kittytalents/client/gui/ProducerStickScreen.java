@@ -7,11 +7,10 @@ import com.kittytalents.network.PacketConductCat;
 import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketSyncConductList;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,30 +98,31 @@ public class ProducerStickScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int keyCode = event.key(), scanCode = event.keycode(), modifiers = event.modifiers();
+        if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
             conductSelected();
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_UP) {
+        if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_UP) {
             if (selectedIndex > 0) {
                 selectedIndex--;
                 if (selectedIndex < scrollOffset) scrollOffset = selectedIndex;
             }
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_DOWN) {
+        if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN) {
             if (selectedIndex < filtered.size() - 1) {
                 selectedIndex++;
                 if (selectedIndex >= scrollOffset + VISIBLE_ROWS) scrollOffset = selectedIndex - VISIBLE_ROWS + 1;
             }
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         if (delta > 0 && scrollOffset > 0) {
             scrollOffset--;
             return true;
@@ -130,11 +130,13 @@ public class ProducerStickScreen extends Screen {
             scrollOffset++;
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         int listY = py + 74;
         if (mouseX >= px + 16 && mouseX <= px + pw - 16 && mouseY >= listY && mouseY <= listY + (VISIBLE_ROWS * ROW_HEIGHT)) {
             int clickedRow = (int) ((mouseY - listY) / ROW_HEIGHT);
@@ -144,22 +146,21 @@ public class ProducerStickScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-        renderBackground(g);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTicks) {
         KTTheme.frame(g, px, py, pw, ph);
         KTTheme.titleBar(g, font, px, py, pw, 24, Component.literal("PRODUCER STICK"));
 
-        super.render(g, mouseX, mouseY, partialTicks);
+        super.extractRenderState(g, mouseX, mouseY, partialTicks);
 
         int listY = py + 74;
         int listW = pw - 32;
 
         if (filtered.isEmpty()) {
-            g.drawCenteredString(font, Component.literal("No cats registered in this dimension"), px + pw / 2, listY + 30, 0xFFA0A0A0);
+            g.centeredText(font, Component.literal("No cats registered in this dimension"), px + pw / 2, listY + 30, com.kittytalents.client.gui.theme.KTColor.argb(0xFFA0A0A0));
         } else {
             for (int i = 0; i < VISIBLE_ROWS; i++) {
                 int catIdx = scrollOffset + i;
@@ -171,11 +172,11 @@ public class ProducerStickScreen extends Screen {
 
                 int bg = isSelected ? 0x55818CF8 : 0x22FFFFFF;
                 int border = isSelected ? 0xFF818CF8 : 0x33FFFFFF;
-                g.fill(px + 16, rowY, px + 16 + listW, rowY + ROW_HEIGHT - 2, bg);
-                g.renderOutline(px + 16, rowY, listW, ROW_HEIGHT - 2, border);
+                g.fill(px + 16, rowY, px + 16 + listW, rowY + ROW_HEIGHT - 2, com.kittytalents.client.gui.theme.KTColor.argb(bg));
+                g.outline(px + 16, rowY, listW, ROW_HEIGHT - 2, border);
 
                 int textCol = isSelected ? 0xFFFFFFFF : 0xFFE0E0E0;
-                g.drawString(font, cat.name, px + 22, rowY + 3, textCol);
+                g.text(font, cat.name, px + 22, rowY + 3, com.kittytalents.client.gui.theme.KTColor.argb(textCol));
 
                 String subText;
                 if (toBedMode) {
@@ -183,7 +184,7 @@ public class ProducerStickScreen extends Screen {
                 } else {
                     subText = cat.pos != null ? "Pos: " + cat.pos.getX() + ", " + cat.pos.getY() + ", " + cat.pos.getZ() : "Dimension: " + cat.dimension;
                 }
-                g.drawString(font, subText, px + 22, rowY + 12, 0xFFAAAAAA);
+                g.text(font, subText, px + 22, rowY + 12, com.kittytalents.client.gui.theme.KTColor.argb(0xFFAAAAAA));
             }
         }
     }

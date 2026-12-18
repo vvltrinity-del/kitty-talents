@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.kittytalents.KittyTalents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -158,12 +158,12 @@ public final class Tuning {
     }
 
     /** Parses tuning files (in pack order) into overrides. Public for GameTests. */
-    public static Map<String, Double> parse(Map<ResourceLocation, JsonElement> files) {
+    public static Map<String, Double> parse(Map<Identifier, JsonElement> files) {
         bootstrap();
         Map<String, Double> out = new LinkedHashMap<>();
-        List<Map.Entry<ResourceLocation, JsonElement>> sorted = new ArrayList<>(files.entrySet());
+        List<Map.Entry<Identifier, JsonElement>> sorted = new ArrayList<>(files.entrySet());
         sorted.sort(Map.Entry.comparingByKey());
-        for (Map.Entry<ResourceLocation, JsonElement> file : sorted) {
+        for (Map.Entry<Identifier, JsonElement> file : sorted) {
             try {
                 JsonObject root = file.getValue().getAsJsonObject();
                 for (String scope : root.keySet()) {
@@ -196,11 +196,11 @@ public final class Tuning {
     }
 
     public static void write(FriendlyByteBuf buf, Map<String, Double> values) {
-        buf.writeMap(values, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeDouble);
+        com.kittytalents.network.PacketBase.writeMap(buf, values, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeDouble);
     }
 
     public static Map<String, Double> read(FriendlyByteBuf buf) {
-        return buf.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readDouble);
+        return com.kittytalents.network.PacketBase.readMap(buf, FriendlyByteBuf::readUtf, FriendlyByteBuf::readDouble);
     }
 
     /** The default of every key, as a tuning file (for /kittytalents tuning export). */
@@ -217,13 +217,13 @@ public final class Tuning {
     }
 
     /** Server loader for data/&lt;ns&gt;/kittytalents/tuning/*.json. */
-    public static final class Loader extends SimpleJsonResourceReloadListener {
+    public static final class Loader extends SimpleJsonResourceReloadListener<JsonElement> {
         public Loader() {
-            super(new Gson(), "kittytalents/tuning");
+            super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("kittytalents/tuning"));
         }
 
         @Override
-        protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+        protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
             Map<String, Double> parsed = parse(files);
             setOverrides(parsed);
             KittyTalents.LOGGER.info("[Tuning] {} values changed by datapacks", parsed.size());

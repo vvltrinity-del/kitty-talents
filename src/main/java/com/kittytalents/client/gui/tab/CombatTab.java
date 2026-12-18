@@ -13,9 +13,9 @@ import com.kittytalents.combat.FelineElement;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.HashMap;
@@ -35,7 +35,7 @@ public class CombatTab implements CatTab {
     private static final int ROLE_ROWS = (ROLES.length + 1 + 3) / 4;
     private static final FelineElement[] ELEMENTS = { FelineElement.PHYSICAL, FelineElement.FIRE, FelineElement.FROST,
             FelineElement.ELECTRIC, FelineElement.POISON, FelineElement.SHADOW, FelineElement.ARCANE };
-    private static final Map<String, ResourceLocation> ICON_CACHE = new HashMap<>();
+    private static final Map<String, Identifier> ICON_CACHE = new HashMap<>();
 
     private record Card(String key, String fallback, Function<TalentedCat, String> get, BiConsumer<TalentedCat, String> set, boolean ultimate) {}
 
@@ -82,9 +82,9 @@ public class CombatTab implements CatTab {
         };
     }
 
-    static ResourceLocation abilityIcon(String id) {
+    static Identifier abilityIcon(String id) {
         return ICON_CACHE.computeIfAbsent(id, k -> {
-            ResourceLocation rl = new ResourceLocation("kittytalents", "textures/ability/" + k + ".png");
+            Identifier rl = Identifier.fromNamespaceAndPath("kittytalents", "textures/ability/" + k + ".png");
             return Minecraft.getInstance().getResourceManager().getResource(rl).isPresent() ? rl : HomeTab.icon("ultimate_star");
         });
     }
@@ -188,34 +188,34 @@ public class CombatTab implements CatTab {
         c.set().accept(cat, list.get((idx + 1) % list.size()).getId());
     }
 
-    private static void paintCard(CatTalentScreen s, GuiGraphics g, Card c, int x, int y, int w, int h, boolean hover) {
+    private static void paintCard(CatTalentScreen s, GuiGraphicsExtractor g, Card c, int x, int y, int w, int h, boolean hover) {
         Font font = s.font();
         String id = abilityId(s.cat(), c);
         CatAbility ab = CatAbilities.get(id);
         int border = c.ultimate() ? KTTheme.GOLD_EDGE : (hover ? 0xFFD8D4CC : 0xFF6B6760);
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, KTTheme.OUTLINE);
-        g.fill(x, y, x + w, y + h, hover ? 0xCC2A2018 : 0xCC1A140F);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.OUTLINE));
+        g.fill(x, y, x + w, y + h, com.kittytalents.client.gui.theme.KTColor.argb(hover ? 0xCC2A2018 : 0xCC1A140F));
         KTTheme.outline(g, x, y, w, h, border);
-        g.blit(abilityIcon(id), x + 3, y + 3, 0, 0, 16, 16, 16, 16);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, abilityIcon(id), x + 3, y + 3, 0, 0, 16, 16, 16, 16);
         // Key badge
         int kx = x + 22;
-        g.fill(kx, y + 6, kx + 10, y + 16, KTTheme.OUTLINE);
+        g.fill(kx, y + 6, kx + 10, y + 16, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.OUTLINE));
         g.fill(kx + 1, y + 7, kx + 9, y + 15, c.ultimate() ? 0xFFB7791F : 0xFF3F3B36);
-        g.drawCenteredString(font, c.key(), kx + 5, y + 7, KTTheme.TEXT);
+        g.centeredText(font, c.key(), kx + 5, y + 7, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT));
         int cost = ab != null ? ab.getEnergyCost() : 0;
         int cd = ab != null ? ab.getCooldownTicks() / 20 : 0;
         String stats = cost + "⚡ " + cd + "s";
         int statsX = x + w - 5 - font.width(stats);
-        g.drawString(font, stats, statsX, y + 7, 0xFF7DD3FC, false);
+        g.text(font, stats, statsX, y + 7, com.kittytalents.client.gui.theme.KTColor.argb(0xFF7DD3FC), false);
         String name = ab != null ? ab.getDisplayName() : id.replace('_', ' ');
         int avail = statsX - 6 - (kx + 14);
         if (font.width(name) > avail) name = font.plainSubstrByWidth(name, avail - font.width("…")) + "…";
-        g.drawString(font, name, kx + 14, y + 7, c.ultimate() ? KTTheme.TEXT_GOLD : KTTheme.TEXT, false);
+        g.text(font, name, kx + 14, y + 7, com.kittytalents.client.gui.theme.KTColor.argb(c.ultimate() ? KTTheme.TEXT_GOLD : KTTheme.TEXT), false);
         if (ab != null) g.fill(x + 3, y + h - 3, x + 19, y + h - 2, elementColor(ab.getElement()));
     }
 
     @Override
-    public void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         TalentedCat cat = s.cat();
         Font font = s.font();
         int x = s.cx(), y = s.cy(), h = s.ch();
@@ -227,28 +227,28 @@ public class CombatTab implements CatTab {
         CatRole role = cat.getCatRole();
         List<FormattedCharSequence> rd = font.split(Component.literal(role.getDescription()), LEFT_W - 16);
         int ty = y + 22 + ROLE_ROWS * 18;
-        g.drawString(font, role.getDisplayName(), x + 8, ty, KTTheme.TEXT_GOLD, true);
+        g.text(font, role.getDisplayName(), x + 8, ty, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_GOLD), true);
         if (cat.isPromoted()) { // 5.0 promotion name after the role
             String promo = "★ " + Component.translatable(com.kittytalents.combat.RolePromotions.key(role)).getString();
-            g.drawString(font, promo, x + 8 + font.width(role.getDisplayName()) + 6, ty, 0xFFF0C75E, true);
+            g.text(font, promo, x + 8 + font.width(role.getDisplayName()) + 6, ty, com.kittytalents.client.gui.theme.KTColor.argb(0xFFF0C75E), true);
         }
-        for (int i = 0; i < Math.min(roleDescLines(s), rd.size()); i++) g.drawString(font, rd.get(i), x + 8, ty + 11 + i * 10, KTTheme.TEXT_DIM, false);
+        for (int i = 0; i < Math.min(roleDescLines(s), rd.size()); i++) g.text(font, rd.get(i), x + 8, ty + 11 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         int sy = statsY(s);
         int sx = stat(g, font, x + 8, sy, "HP", role.getHpMultiplier(), 0xFF86EFAC);
         sx = stat(g, font, sx, sy, "DMG", role.getDamageMultiplier(), 0xFFFCA5A5);
         stat(g, font, sx, sy, "SPD", role.getSpeedMultiplier(), 0xFF7DD3FC);
         sx = stat(g, font, x + 8, sy + 10, "NRG", role.getEnergyRegenMultiplier(), 0xFFFDE047);
-        g.drawString(font, "CRIT", sx, sy + 10, KTTheme.TEXT_DIM, false);
-        g.drawString(font, String.format("+%.0f%%", role.getCritChanceBonus() * 100), sx + font.width("CRIT "), sy + 10, 0xFFF0ABFC, false);
+        g.text(font, "CRIT", sx, sy + 10, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
+        g.text(font, String.format("+%.0f%%", role.getCritChanceBonus() * 100), sx + font.width("CRIT "), sy + 10, com.kittytalents.client.gui.theme.KTColor.argb(0xFFF0ABFC), false);
 
         int ey = elementHeaderY(s);
         KTTheme.header(g, font, x + 7, ey, LEFT_W - 14, KTText.t("combat.element", "Element"));
         FelineElement el = cat.getPrimaryElement();
         List<FormattedCharSequence> ed = font.split(Component.literal(elementDesc(el)), LEFT_W - 16);
         // The element name only where it fits (all twelve roles take two more chip rows; 5.0).
-        if (ey + 59 <= y + h - 3) g.drawString(font, cap(el.name()), x + 8, ey + 50, elementColor(el), true);
+        if (ey + 59 <= y + h - 3) g.text(font, cap(el.name()), x + 8, ey + 50, com.kittytalents.client.gui.theme.KTColor.argb(elementColor(el)), true);
         int edLines = Math.max(0, (y + h - 4 - (ey + 61)) / 10);
-        for (int i = 0; i < Math.min(edLines, ed.size()); i++) g.drawString(font, ed.get(i), x + 8, ey + 61 + i * 10, KTTheme.TEXT_DIM, false);
+        for (int i = 0; i < Math.min(edLines, ed.size()); i++) g.text(font, ed.get(i), x + 8, ey + 61 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
 
         // ---- Right: loadout
         int rx = rx(s), rw = rw(s);
@@ -257,16 +257,16 @@ public class CombatTab implements CatTab {
         KTTheme.header(g, font, rx + 7, presetHeaderY(s), rw - 14, KTText.t("combat.presets", "Presets"));
     }
 
-    private static int stat(GuiGraphics g, Font font, int x, int y, String label, float mult, int color) {
-        g.drawString(font, label, x, y, KTTheme.TEXT_DIM, false);
+    private static int stat(GuiGraphicsExtractor g, Font font, int x, int y, String label, float mult, int color) {
+        g.text(font, label, x, y, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         String v = String.format("%.0f%%", mult * 100);
         int vx = x + font.width(label + " ");
-        g.drawString(font, v, vx, y, color, false);
+        g.text(font, v, vx, y, com.kittytalents.client.gui.theme.KTColor.argb(color), false);
         return vx + font.width(v) + 8;
     }
 
     @Override
-    public void renderOverlay(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY) {
+    public void renderOverlay(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         // Description of the hovered card (or a hint) under the presets
         Font font = s.font();
         int rx = rx(s) + 7, rw = rw(s) - 14;
@@ -288,7 +288,7 @@ public class CombatTab implements CatTab {
         }
         List<FormattedCharSequence> lines = font.split(text, rw);
         for (int i = 0; i < Math.min(maxLines, lines.size()); i++) {
-            g.drawString(font, lines.get(i), rx, y + i * 10, hoveredCard >= 0 ? KTTheme.TEXT : KTTheme.TEXT_DIM, false);
+            g.text(font, lines.get(i), rx, y + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(hoveredCard >= 0 ? KTTheme.TEXT : KTTheme.TEXT_DIM), false);
         }
     }
 }

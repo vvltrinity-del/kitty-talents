@@ -22,8 +22,8 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.Priority;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
@@ -57,7 +57,7 @@ public class FelineCombatEngine {
 
     /** @param payEnergy false when the caller already pays (Feline Dash costs its own ability Energy). */
     public static boolean performDodge(TalentedCat cat, DodgeDirection direction, boolean payEnergy) {
-        if (cat == null || cat.level().isClientSide || !cat.isAlive() || cat.isIncapacitated()) {
+        if (cat == null || cat.level().isClientSide() || !cat.isAlive() || cat.isIncapacitated()) {
             return false;
         }
 
@@ -86,7 +86,7 @@ public class FelineCombatEngine {
         double my = cat.onGround() ? 0.18 : 0.05;
 
         cat.setDeltaMovement(mx, my, mz);
-        cat.hasImpulse = true;
+        cat.needsSync = true;
         cat.playAnimation(TalentedCat.ANIM_DODGE);
 
         cat.level().playSound(null, cat.getX(), cat.getY(), cat.getZ(),
@@ -107,7 +107,7 @@ public class FelineCombatEngine {
     }
 
     public static boolean launchPounce(TalentedCat cat, Vec3 targetPos, boolean deductEnergy) {
-        if (cat == null || cat.level().isClientSide || !cat.isAlive() || cat.isIncapacitated()) {
+        if (cat == null || cat.level().isClientSide() || !cat.isAlive() || cat.isIncapacitated()) {
             return false;
         }
 
@@ -136,7 +136,7 @@ public class FelineCombatEngine {
         Vec3 flat = horizDist > 1.0E-3 ? new Vec3(dir.x, 0, dir.z) : new Vec3(cat.getLookAngle().x, 0, cat.getLookAngle().z);
         Vec3 horizNorm = flat.lengthSqr() > 1.0E-6 ? flat.normalize() : new Vec3(0, 0, 1);
         cat.setDeltaMovement(horizNorm.x * horizSpeed, vertSpeed, horizNorm.z * horizSpeed);
-        cat.hasImpulse = true;
+        cat.needsSync = true;
 
         cat.combat().pounceActive = true;
         cat.combat().pounceStart = cat.level().getGameTime();
@@ -172,13 +172,13 @@ public class FelineCombatEngine {
 
             for (LivingEntity enemy : enemies) {
                 enemy.hurt(cat.damageSources().mobAttack(cat), baseDamage);
-                enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+                enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2));
 
                 // Apply cat's primary element
                 FelineStatusEffects.applyElementStatus(enemy, cat.getPrimaryElement(), 1, 80);
                 if (com.kittytalents.talent.effect.TalentEngine.isMastered(cat, Talents.POUNCE)) {
                     // Pounce Training mastery "Apex Pounce": landings stun.
-                    enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 4));
+                    enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 4));
                     enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 1));
                 }
 
@@ -198,17 +198,18 @@ public class FelineCombatEngine {
     /**
      * Intercepts attacks on cats to evaluate Dodge and Perfect Dodge (R6).
      */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLivingAttack(LivingAttackEvent event) {
+    @SubscribeEvent(priority = Priority.HIGHEST)
+    public static boolean onLivingAttack(LivingAttackEvent event) {
+        boolean cancel = false;
         // Void / kill damage can never be dodged (a dodging cat below the world would fall forever).
-        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return cancel;
         if (event.getEntity() instanceof TalentedCat cat) {
             long gameTime = cat.level().getGameTime();
 
             long dodgeEnd = cat.combat().dodgeEnd;
             if (gameTime <= dodgeEnd) {
                 // Dodged!
-                event.setCanceled(true);
+                cancel = true;
 
                 long perfectDodgeEnd = cat.combat().perfectDodgeEnd;
                 if (gameTime <= perfectDodgeEnd) {
@@ -217,16 +218,16 @@ public class FelineCombatEngine {
                 } else {
                     cat.playSound(ModSounds.CAT_DODGE.get(), 0.8F, 1.2F);
                 }
-                return;
+                return cancel;
             }
 
             // Passive dodge from Feline Reflexes talent (R8)
             // 5.0: Reflexes parries melee only; projectiles are Feline Agility's job.
-            int reflexesLvl = event.getSource().isIndirect() ? 0 : cat.getTalentLevel(Talents.FELINE_REFLEXES);
+            int reflexesLvl = event.getSource().isDirect() == false ? 0 : cat.getTalentLevel(Talents.FELINE_REFLEXES);
             if (reflexesLvl > 0) {
                 float passiveDodgeChance = reflexesLvl * com.kittytalents.talent.TalentTuning.REFLEX_DODGE_PER_RANK.f(); // up to 35%
                 if (cat.getRandom().nextFloat() < passiveDodgeChance) {
-                    event.setCanceled(true);
+                    cancel = true;
                     cat.playSound(ModSounds.CAT_DODGE.get(), 0.7F, 1.4F);
                     if (cat.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.POOF, cat.getX(), cat.getY() + 0.3, cat.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
@@ -234,12 +235,13 @@ public class FelineCombatEngine {
                 }
             }
         }
+        return cancel;
     }
 
     private static void handlePerfectDodge(TalentedCat cat, Entity attacker) {
         // Slowdown and weaken attacker
         if (attacker instanceof LivingEntity livingAttacker) {
-            livingAttacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
+            livingAttacker.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 3));
             livingAttacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 1));
         }
 
@@ -252,11 +254,11 @@ public class FelineCombatEngine {
 
         if (cat.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, cat.getX(), cat.getY() + 0.4, cat.getZ(), 12, 0.3, 0.3, 0.3, 0.1);
-            sl.sendParticles(ParticleTypes.FLASH, cat.getX(), cat.getY() + 0.4, cat.getZ(), 1, 0, 0, 0, 0);
+            sl.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, -1), cat.getX(), cat.getY() + 0.4, cat.getZ(), 1, 0, 0, 0, 0);
         }
 
         if (cat.getOwner() instanceof Player owner) {
-            owner.displayClientMessage(Component.translatable("combat.kittytalents.perfect_dodge", cat.getName()), true);
+            owner.sendOverlayMessage(Component.translatable("combat.kittytalents.perfect_dodge", cat.getName()));
         }
     }
 
@@ -264,16 +266,18 @@ public class FelineCombatEngine {
      * Intercepts incoming damage for Cushion Paws (fall damage negation - R8).
      */
     @SubscribeEvent
-    public static void onLivingFall(LivingFallEvent event) {
+    public static boolean onLivingFall(LivingFallEvent event) {
+        boolean cancel = false;
         if (event.getEntity() instanceof TalentedCat cat) {
             int cushionLvl = cat.getTalentLevel(Talents.CUSHION_PAWS);
             if (cushionLvl > 0) {
-                event.setCanceled(true);
+                cancel = true;
                 if (cushionLvl >= 3) {
                     cat.playSound(SoundEvents.SLIME_SQUISH, 0.6F, 1.5F);
                 }
             }
         }
+        return cancel;
     }
 
     /**
@@ -309,7 +313,7 @@ public class FelineCombatEngine {
         // 3. Cat Attacker Combat Logic
         // Only the cat's own hits (claws, bites, its direct strikes). Ability damage is credited to the cat for kills
         // and XP (CatDamage) but is not a claw: no combo, crit, role or element bonus on top of the ability's numbers.
-        if (attackerEntity instanceof TalentedCat cat && source.getDirectEntity() == cat && !cat.level().isClientSide) {
+        if (attackerEntity instanceof TalentedCat cat && source.getDirectEntity() == cat && !cat.level().isClientSide()) {
             float damage = event.getAmount();
             long gameTime = cat.level().getGameTime();
 
@@ -406,7 +410,7 @@ public class FelineCombatEngine {
                 cat.playSound(SoundEvents.ARROW_HIT_PLAYER, 0.8F, 1.5F);
                 FelineStatusEffects.applyElementStatus(victim, catElem, 2, 100);
             } else if (elemMult < 1.0F) {
-                cat.playSound(SoundEvents.SHIELD_BLOCK, 0.6F, 1.8F);
+                cat.playSound(SoundEvents.SHIELD_BLOCK.value(), 0.6F, 1.8F);
             } else if (catElem != FelineElement.PHYSICAL) {
                 FelineStatusEffects.applyElementStatus(victim, catElem, 1, 60);
             }
@@ -457,7 +461,7 @@ public class FelineCombatEngine {
      */
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity() instanceof TalentedCat cat && !cat.level().isClientSide) {
+        if (event.getEntity() instanceof TalentedCat cat && !cat.level().isClientSide()) {
             FelineEnergyEngine.tick(cat);
             checkPounceLanding(cat);
         }

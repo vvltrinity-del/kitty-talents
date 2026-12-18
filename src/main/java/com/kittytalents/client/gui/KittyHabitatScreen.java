@@ -10,7 +10,7 @@ import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.inventory.KittyHabitatMenu;
 import com.kittytalents.registry.ModEntities;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -87,11 +87,11 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         if (stored != null && !stored.isEmpty()) {
             if (portraitCat == null || portraitSource != stored) {
                 portraitSource = stored;
-                portraitCat = ModEntities.TALENTED_CAT.get().create(minecraft.level);
+                portraitCat = ModEntities.TALENTED_CAT.get().create(minecraft.level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
                 if (portraitCat != null) {
                     CompoundTag copy = stored.copy();
                     copy.remove("UUID");
-                    portraitCat.load(copy);
+                    com.kittytalents.util.NbtCompat.loadEntity(portraitCat, copy);
                     portraitCat.setOrderedToSit(false);
                 }
             }
@@ -106,7 +106,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
     }
 
     @Override
-    protected void drawPanels(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void drawPanels(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         Font font = this.font;
         int lx = leftPos + 8, ly = topPos + 26;
 
@@ -115,15 +115,14 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         int textW = 64;
         if (hasWorker()) {
             int tierColor = habitat.getAssignedCatResourceTier().getColorValue() | 0xFF000000;
-            g.drawString(font, fit(font, habitat.getAssignedCatName(), textW), lx + 6, ly + 6, KTTheme.TEXT_GOLD, true);
-            g.drawString(font, fit(font, habitat.getAssignedCatVariant().getDisplayName(), textW), lx + 6, ly + 16, KTTheme.TEXT, false);
-            g.drawString(font, "Lv. " + habitat.getAssignedCatLevel() + (habitat.isAssignedCatFemale() ? " ♀" : " ♂"),
-                    lx + 6, ly + 26, habitat.isAssignedCatFemale() ? 0xFFF9A8D4 : 0xFF93C5FD, false);
-            g.drawString(font, fit(font, habitat.getAssignedCatResourceTier().getDisplayName() + " tier", textW), lx + 6, ly + 36, tierColor, false);
+            g.text(font, fit(font, habitat.getAssignedCatName(), textW), lx + 6, ly + 6, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_GOLD), true);
+            g.text(font, fit(font, habitat.getAssignedCatVariant().getDisplayName(), textW), lx + 6, ly + 16, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT), false);
+            g.text(font, "Lv. " + habitat.getAssignedCatLevel() + (habitat.isAssignedCatFemale() ? " ♀" : " ♂"), lx + 6, ly + 26, com.kittytalents.client.gui.theme.KTColor.argb(habitat.isAssignedCatFemale() ? 0xFFF9A8D4 : 0xFF93C5FD), false);
+            g.text(font, fit(font, habitat.getAssignedCatResourceTier().getDisplayName() + " tier", textW), lx + 6, ly + 36, com.kittytalents.client.gui.theme.KTColor.argb(tierColor), false);
         } else {
-            g.drawString(font, KTText.s("habitat.no_worker", "No worker"), lx + 6, ly + 6, 0xFFF87171, true);
+            g.text(font, KTText.s("habitat.no_worker", "No worker"), lx + 6, ly + 6, com.kittytalents.client.gui.theme.KTColor.argb(0xFFF87171), true);
             List<FormattedCharSequence> hint = font.split(KTText.t("habitat.no_worker.hint", "Use a Work Clipboard on the cat, then on the habitat."), textW);
-            for (int i = 0; i < Math.min(3, hint.size()); i++) g.drawString(font, hint.get(i), lx + 6, ly + 18 + i * 10, KTTheme.TEXT_DIM, false);
+            for (int i = 0; i < Math.min(3, hint.size()); i++) g.text(font, hint.get(i), lx + 6, ly + 18 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         }
         int px = lx + 72, py = ly + 5, pw = 34, ph = 39;
         KTTheme.portrait(g, px, py, pw, ph);
@@ -131,13 +130,13 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         if (cat != null) {
             g.enableScissor(px + 4, py + 4, px + pw - 4, py + ph - 4);
             int footX = px + pw / 2, footY = py + ph - 7;
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, footX, footY, 30, (float) footX - mouseX, (float) (footY - 20) - mouseY, cat);
+            com.kittytalents.client.gui.theme.KTTheme.entityPreview(g, footX, footY, 30, mouseX, mouseY, cat);
             g.disableScissor();
         } else {
-            g.drawCenteredString(font, "?", px + pw / 2, py + ph / 2 - 4, KTTheme.TEXT_DIM);
+            g.centeredText(font, "?", px + pw / 2, py + ph / 2 - 4, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         }
         KTTheme.header(g, font, lx + 6, ly + 47, LW - 12, KTText.t("habitat.upgrades", "Upgrades"));
-        g.drawString(font, KTText.s("habitat.supplies", "Supplies"), lx + 48, ly + 84, KTTheme.TEXT_DIM, false);
+        g.text(font, KTText.s("habitat.supplies", "Supplies"), lx + 48, ly + 84, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
 
         // ---- Status card
         int rx = rx(), ry = ry();
@@ -149,23 +148,23 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
             default -> 0xFFF87171;
         };
         String label = KTText.s("habitat.status", "Status:") + " ";
-        g.drawString(font, label, rx + 6, ry + 6, KTTheme.TEXT_DIM, false);
+        g.text(font, label, rx + 6, ry + 6, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         List<FormattedCharSequence> stLines = font.split(Component.literal(
                 KTText.s("habitat.status." + st.name().toLowerCase(), KittyHabitatBlockEntity.statusText(st, habitat.getAssignedCatResourceTier()))),
                 RW - 12 - font.width(label));
         for (int i = 0; i < Math.min(2, stLines.size()); i++) {
-            g.drawString(font, stLines.get(i), rx + 6 + font.width(label), ry + 6 + i * 10, stColor, false);
+            g.text(font, stLines.get(i), rx + 6 + font.width(label), ry + 6 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(stColor), false);
         }
-        g.drawString(font, KTText.s("habitat.cycles", "Cycles: %s", menu.getTotalCycles()), rx + 6, ry + 27, KTTheme.TEXT_DIM, false);
+        g.text(font, KTText.s("habitat.cycles", "Cycles: %s", menu.getTotalCycles()), rx + 6, ry + 27, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         float frac = menu.getProgress() / (float) menu.getMaxProgress();
         KTTheme.bar(g, rx + 6, ry + 39, RW - 28, 5, frac, st == Status.WORKING ? 0xFF22C55E : 0xFF6B6760);
         ItemStack product = hasWorker() ? habitat.getAssignedCatResourceTier().getProductionResult() : ItemStack.EMPTY;
         if (!product.isEmpty()) {
-            g.pose().pushPose();
-            g.pose().translate(rx + RW - 19, ry + 35, 0);
-            g.pose().scale(0.75F, 0.75F, 1F);
-            g.renderItem(product, 0, 0);
-            g.pose().popPose();
+            g.pose().pushMatrix();
+            g.pose().translate(rx + RW - 19, ry + 35);
+            g.pose().scale(0.75F, 0.75F);
+            g.item(product, 0, 0);
+            g.pose().popMatrix();
         }
         // 5.0: trait, bond and neighbour modifiers. The combined speed sits after the cycle count; hover it (or the
         // worker card) for the list ("Shy: alone, +20%").
@@ -174,27 +173,27 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
             int pct = Math.round((habitat.getSyncedSpeed() - 1.0F) * 100);
             String tag = (pct >= 0 ? "+" : "") + pct + "%";
             String cycles = KTText.s("habitat.cycles", "Cycles: %s", menu.getTotalCycles());
-            g.drawString(font, tag, rx + 6 + font.width(cycles) + 6, ry + 27, pct >= 0 ? 0xFF86EFAC : 0xFFF87171, false);
+            g.text(font, tag, rx + 6 + font.width(cycles) + 6, ry + 27, com.kittytalents.client.gui.theme.KTColor.argb(pct >= 0 ? 0xFF86EFAC : 0xFFF87171), false);
             boolean overCycles = mouseX >= rx + 6 && mouseX < rx + RW - 6 && mouseY >= ry + 25 && mouseY < ry + 36;
             boolean overWorker = mouseX >= lx && mouseX < lx + LW && mouseY >= ly && mouseY < ly + 45;
             if (overCycles || overWorker) {
                 java.util.List<Component> tip = new java.util.ArrayList<>();
                 tip.add(KTText.t("habitat.mods", "Personality and bond").copy().withStyle(net.minecraft.ChatFormatting.GOLD));
                 for (String m : mods) tip.add(Component.literal(m));
-                g.renderComponentTooltip(font, tip, mouseX, mouseY);
+                g.setComponentTooltipForNextFrame(font, tip, mouseX, mouseY);
             }
         }
         KTTheme.header(g, font, rx + 6, ry + 66, RW - 12, KTText.t("habitat.outputs", "Outputs"));
     }
 
     @Override
-    protected void drawOverlay(GuiGraphics g, int mouseX, int mouseY) {
+    protected void drawOverlay(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         // Faint placeholder in the empty food slot.
         var food = menu.slots.get(8);
         if (!food.hasItem()) {
             int fx = leftPos + food.x, fy = topPos + food.y;
-            g.renderItem(new ItemStack(Items.COOKED_COD), fx, fy);
-            g.fill(fx, fy, fx + 16, fy + 16, 0xB02A2A2E);
+            g.item(new ItemStack(Items.COOKED_COD), fx, fy);
+            g.fill(fx, fy, fx + 16, fy + 16, com.kittytalents.client.gui.theme.KTColor.argb(0xB02A2A2E));
         }
     }
 

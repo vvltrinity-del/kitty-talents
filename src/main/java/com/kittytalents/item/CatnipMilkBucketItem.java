@@ -27,7 +27,7 @@ public class CatnipMilkBucketItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity interactionTarget, InteractionHand hand) {
         if (interactionTarget instanceof TalentedCat cat && cat.isOwnedBy(player)) {
             Level level = cat.level();
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 if (!cat.canConsumeFrenzyMilk()) {
                     player.sendSystemMessage(Component.translatable("message.kittytalents.frenzy_cooldown"));
                     return InteractionResult.FAIL;
@@ -36,29 +36,29 @@ public class CatnipMilkBucketItem extends Item {
                 int frenzyLevel = cat.getTalentLevel(Talents.FRENZY_FOCUS);
                 int durationTicks = 3600 + (frenzyLevel * 1200); // 3 to 6 minutes!
 
-                cat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, durationTicks, 2));
-                cat.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, durationTicks, 3));
+                cat.addEffect(new MobEffectInstance(MobEffects.SPEED, durationTicks, 2));
+                cat.addEffect(new MobEffectInstance(MobEffects.STRENGTH, durationTicks, 3));
                 cat.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, durationTicks, 4)); // +20 absorption hearts!
-                cat.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, durationTicks, 2)); // Haste
+                cat.addEffect(new MobEffectInstance(MobEffects.HASTE, durationTicks, 2)); // Haste
                 cat.addEffect(new MobEffectInstance(MobEffects.REGENERATION, durationTicks, 2));
-                cat.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, durationTicks, 2));
-                cat.addEffect(new MobEffectInstance(MobEffects.JUMP, durationTicks, 2));
+                cat.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, durationTicks, 2));
+                cat.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, durationTicks, 2));
                 cat.addEffect(new MobEffectInstance(MobEffects.GLOWING, durationTicks, 0));
 
                 cat.triggerFrenzy(durationTicks);
                 cat.heal(20.0F);
                 cat.increaseHunger(120);
 
-                level.playSound(null, cat.blockPosition(), SoundEvents.CAT_PURREOW, SoundSource.PLAYERS, 1.2F, 1.5F);
+                level.playSound(null, cat.blockPosition(), com.kittytalents.util.CatSounds.purreow(), SoundSource.PLAYERS, 1.2F, 1.5F);
                 level.playSound(null, cat.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.6F);
 
                 if (level instanceof ServerLevel serverLevel) {
                     for (int i = 0; i < 28; i++) {
                         serverLevel.sendParticles(
                                 ParticleTypes.SOUL_FIRE_FLAME,
-                                cat.getX() + (serverLevel.random.nextDouble() - 0.5D),
-                                cat.getY() + 0.3D + (serverLevel.random.nextDouble() - 0.5D),
-                                cat.getZ() + (serverLevel.random.nextDouble() - 0.5D),
+                                cat.getX() + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                cat.getY() + 0.3D + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                cat.getZ() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                 1, 0, 0.1D, 0, 0.05D
                         );
                     }
@@ -70,11 +70,11 @@ public class CatnipMilkBucketItem extends Item {
                     stack.shrink(1);
                     ItemStack emptyBucket = new ItemStack(ModItems.CATNIP_BUCKET.get());
                     if (!player.getInventory().add(emptyBucket)) {
-                        player.drop(emptyBucket, false);
+                        player.drop(emptyBucket, false, net.minecraft.util.Prediction.SERVER_ONLY);
                     }
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, interactionTarget, hand);
     }

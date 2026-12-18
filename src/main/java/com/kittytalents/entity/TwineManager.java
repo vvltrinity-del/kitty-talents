@@ -94,12 +94,12 @@ public final class TwineManager {
         register(player.getUUID(), cat.getUUID());
         DORMANT_POSITIONS.put(player.getUUID(), player.position());
         hideDormantBody(player);
-        cat.setMaxUpStep(1.0F);
+        cat.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).setBaseValue(1.0F);
 
-        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new PacketSyncTwine(cat.getId(), true));
-        player.playNotifySound(ModSounds.TWINE_ENTER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        PacketHandler.INSTANCE.send(new PacketSyncTwine(cat.getId(), true), PacketDistributor.PLAYER.with(player));
+        com.kittytalents.util.Sided.notifySound(player, ModSounds.TWINE_ENTER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         com.kittytalents.core.KittyGuide.award(player, com.kittytalents.core.KittyGuide.TWINE);
-        player.displayClientMessage(Component.literal("✦ Twined with " + cat.getName().getString() + "! Controlling companion. ✦").withStyle(ChatFormatting.GREEN), true);
+        player.sendOverlayMessage(Component.literal("✦ Twined with " + cat.getName().getString() + "! Controlling companion. ✦").withStyle(ChatFormatting.GREEN));
         return true;
     }
 
@@ -114,11 +114,11 @@ public final class TwineManager {
                 player.isInvisible(), player.isInvulnerable(), player.isNoGravity(), player.noPhysics));
         player.getPersistentData().put(BODY_TAG, state.toTag());
         player.setInvisible(true);
-        player.setInvulnerable(true);
+        player.setPermanentlyInvulnerable(true);
         player.setNoGravity(true);
         player.noPhysics = true;
         player.setDeltaMovement(Vec3.ZERO);
-        broadcastBodies(player.getServer());
+        broadcastBodies(player.level().getServer());
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 0.9D, player.getZ(), 24, 0.25D, 0.45D, 0.25D, 0.08D);
         }
@@ -131,7 +131,7 @@ public final class TwineManager {
         for (UUID body : DORMANT_BODY_STATES.keySet()) sessions.put(body, SESSIONS.getOrDefault(body, new UUID(0L, 0L)));
         var packet = new com.kittytalents.network.PacketSyncTwineBodies(sessions);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p instanceof net.minecraftforge.common.util.FakePlayer) continue;
+            
             com.kittytalents.network.PacketHandler.sendToPlayer(packet, p);
         }
     }
@@ -139,10 +139,10 @@ public final class TwineManager {
     private static void restoreDormantBody(ServerPlayer player) {
         DormantBodyState state = DORMANT_BODY_STATES.remove(player.getUUID());
         if (state == null && player.getPersistentData().contains(BODY_TAG)) {
-            state = DormantBodyState.fromTag(player.getPersistentData().getCompound(BODY_TAG));
+            state = DormantBodyState.fromTag(player.getPersistentData().getCompoundOrEmpty(BODY_TAG));
         }
         player.getPersistentData().remove(BODY_TAG);
-        broadcastBodies(player.getServer());
+        broadcastBodies(player.level().getServer());
         if (state == null) return;
         state.applyTo(player);
         player.fallDistance = 0.0F;
@@ -158,9 +158,9 @@ public final class TwineManager {
     public static void restoreOnLogin(ServerPlayer player) {
         if (isPlayerTwined(player.getUUID())) return;
         if (player.getPersistentData().contains(BODY_TAG)) {
-            KittyTalents.LOGGER.info("[Twine] restoring {}'s body flags left over from an unfinished Twine session", player.getGameProfile().getName());
+            KittyTalents.LOGGER.info("[Twine] restoring {}'s body flags left over from an unfinished Twine session", player.getGameProfile().name());
             DORMANT_BODY_STATES.remove(player.getUUID());
-            DormantBodyState.fromTag(player.getPersistentData().getCompound(BODY_TAG)).applyTo(player);
+            DormantBodyState.fromTag(player.getPersistentData().getCompoundOrEmpty(BODY_TAG)).applyTo(player);
             player.getPersistentData().remove(BODY_TAG);
         }
     }
@@ -181,7 +181,7 @@ public final class TwineManager {
                 catId = cat.getId();
                 if (cat.isTwinedWith(player)) {
                     cat.clearTwineState();
-                    cat.setMaxUpStep(0.6F);
+                    cat.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).setBaseValue(0.6F);
                 }
             }
         }
@@ -190,19 +190,19 @@ public final class TwineManager {
 
     /** Ends the session of a cat (death, removal, incapacitation, unload). Safe to call when not twined. */
     public static void endForCat(TalentedCat cat, @Nullable String reason) {
-        if (cat.level().isClientSide) return;
+        if (cat.level().isClientSide()) return;
         UUID playerUuid = cat.getTwinedPlayerUUID();
         UUID mapped = REVERSE_SESSIONS.remove(cat.getUUID());
         if (playerUuid == null) playerUuid = mapped;
         cat.clearTwineState();
-        cat.setMaxUpStep(0.6F);
+        cat.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).setBaseValue(0.6F);
         if (playerUuid == null) return;
 
         // Only end the player's session if it is still this cat's (they may have moved on to another cat).
         if (!SESSIONS.remove(playerUuid, cat.getUUID())) return;
         DORMANT_POSITIONS.remove(playerUuid);
 
-        ServerPlayer player = cat.getServer() != null ? cat.getServer().getPlayerList().getPlayer(playerUuid) : null;
+        ServerPlayer player = cat.level().getServer() != null ? cat.level().getServer().getPlayerList().getPlayer(playerUuid) : null;
         if (player == null && cat.level().getPlayerByUUID(playerUuid) instanceof ServerPlayer inLevel) player = inLevel;
         if (player != null) {
             restoreDormantBody(player);
@@ -224,7 +224,7 @@ public final class TwineManager {
     @Nullable
     private static TalentedCat findCat(ServerPlayer player, UUID catUuid) {
         if (player.level() instanceof ServerLevel own && own.getEntity(catUuid) instanceof TalentedCat cat) return cat;
-        for (ServerLevel level : player.server.getAllLevels()) {
+        for (ServerLevel level : player.level().getServer().getAllLevels()) {
             Entity e = level.getEntity(catUuid);
             if (e instanceof TalentedCat cat) return cat;
         }
@@ -232,10 +232,10 @@ public final class TwineManager {
     }
 
     private static void finish(ServerPlayer player, int catId, @Nullable String reason) {
-        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new PacketSyncTwine(catId, false));
-        player.playNotifySound(ModSounds.TWINE_EXIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        PacketHandler.INSTANCE.send(new PacketSyncTwine(catId, false), PacketDistributor.PLAYER.with(player));
+        com.kittytalents.util.Sided.notifySound(player, ModSounds.TWINE_EXIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         if (reason != null && !reason.isEmpty()) {
-            player.displayClientMessage(Component.literal(reason).withStyle(ChatFormatting.YELLOW), true);
+            player.sendOverlayMessage(Component.literal(reason).withStyle(ChatFormatting.YELLOW));
         }
     }
 
@@ -249,12 +249,12 @@ public final class TwineManager {
         }
 
         static DormantBodyState fromTag(CompoundTag t) {
-            return new DormantBodyState(t.getBoolean("Invisible"), t.getBoolean("Invulnerable"), t.getBoolean("NoGravity"), false);
+            return new DormantBodyState(t.getBooleanOr("Invisible", false), t.getBooleanOr("Invulnerable", false), t.getBooleanOr("NoGravity", false), false);
         }
 
         void applyTo(ServerPlayer player) {
             player.setInvisible(invisible);
-            player.setInvulnerable(invulnerable);
+            player.setPermanentlyInvulnerable(invulnerable);
             player.setNoGravity(noGravity);
             player.noPhysics = noPhysics;
         }

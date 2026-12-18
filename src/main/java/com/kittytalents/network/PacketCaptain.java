@@ -41,11 +41,11 @@ public class PacketCaptain extends PacketBase {
             return true;
         }
         if (!cat.promoteToCaptain()) {
-            sender.displayClientMessage(Component.translatable("message.kittytalents.captain_bond", cat.getName(), TalentedCat.CAPTAIN_BOND)
-                    .withStyle(ChatFormatting.RED), true);
+            sender.sendOverlayMessage(Component.translatable("message.kittytalents.captain_bond", cat.getName(), TalentedCat.CAPTAIN_BOND)
+                    .withStyle(ChatFormatting.RED));
             return false;
         }
-        sender.displayClientMessage(Component.translatable("message.kittytalents.captain_promoted", cat.getName()).withStyle(ChatFormatting.GOLD), true);
+        sender.sendOverlayMessage(Component.translatable("message.kittytalents.captain_promoted", cat.getName()).withStyle(ChatFormatting.GOLD));
         return true;
     }
 }

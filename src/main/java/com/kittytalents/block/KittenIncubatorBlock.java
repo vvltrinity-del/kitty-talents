@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import com.kittytalents.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class KittenIncubatorBlock extends BaseEntityBlock {
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{2, 0, 3, 14, 5, 13}, new double[]{2.4, 5, 7.5, 13.6, 13, 8.5}));
 
     public KittenIncubatorBlock(Properties properties) {
@@ -83,47 +83,38 @@ public class KittenIncubatorBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof KittenIncubatorBlockEntity incubator) {
             // Extract output from slot 2
             ItemStack output = incubator.getInventory().getStackInSlot(2);
             if (!output.isEmpty() && held.isEmpty()) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     player.addItem(output.copy());
                     incubator.getInventory().setStackInSlot(2, ItemStack.EMPTY);
                     level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.2F);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
 
             // Insert into slot 0 or slot 1
             if (!held.isEmpty()) {
                 if (incubator.getInventory().getStackInSlot(0).isEmpty()) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         incubator.getInventory().setStackInSlot(0, held.split(1));
                         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.0F);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 } else if (incubator.getInventory().getStackInSlot(1).isEmpty()) {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         incubator.getInventory().setStackInSlot(1, held.split(1));
                         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.0F);
                     }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
         return InteractionResult.PASS;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof KittenIncubatorBlockEntity incubator) {
-                incubator.dropContents();
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
 }

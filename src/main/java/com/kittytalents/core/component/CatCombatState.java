@@ -88,16 +88,16 @@ public final class CatCombatState {
     }
 
     public void load(CompoundTag tag) {
-        if (tag.contains("CatRole")) role = parse(CatRole.class, tag.getString("CatRole"), CatRole.NONE);
-        if (tag.contains("PrimaryElement")) primaryElement = parse(FelineElement.class, tag.getString("PrimaryElement"), FelineElement.PHYSICAL);
-        if (tag.contains("SecondaryElement")) secondaryElement = parse(FelineElement.class, tag.getString("SecondaryElement"), FelineElement.PHYSICAL);
-        if (tag.contains("AbilitySlot1")) setSlot1(tag.getString("AbilitySlot1"));
-        if (tag.contains("AbilitySlot2")) setSlot2(tag.getString("AbilitySlot2"));
-        if (tag.contains("AbilitySlot3")) setSlot3(tag.getString("AbilitySlot3"));
-        if (tag.contains("AbilityUltimate")) setUltimate(tag.getString("AbilityUltimate"));
-        nineLivesReadyAt = tag.getLong("NineLivesReadyAt");
+        if (tag.contains("CatRole")) role = parse(CatRole.class, tag.getStringOr("CatRole", ""), CatRole.NONE);
+        if (tag.contains("PrimaryElement")) primaryElement = parse(FelineElement.class, tag.getStringOr("PrimaryElement", ""), FelineElement.PHYSICAL);
+        if (tag.contains("SecondaryElement")) secondaryElement = parse(FelineElement.class, tag.getStringOr("SecondaryElement", ""), FelineElement.PHYSICAL);
+        if (tag.contains("AbilitySlot1")) setSlot1(tag.getStringOr("AbilitySlot1", ""));
+        if (tag.contains("AbilitySlot2")) setSlot2(tag.getStringOr("AbilitySlot2", ""));
+        if (tag.contains("AbilitySlot3")) setSlot3(tag.getStringOr("AbilitySlot3", ""));
+        if (tag.contains("AbilityUltimate")) setUltimate(tag.getStringOr("AbilityUltimate", ""));
+        nineLivesReadyAt = tag.getLongOr("NineLivesReadyAt", 0L);
         cooldowns.clear();
-        CompoundTag cds = tag.getCompound(CatSchema.KEY_ABILITY_COOLDOWNS);
-        for (String id : cds.getAllKeys()) cooldowns.put(id, cds.getLong(id));
+        CompoundTag cds = tag.getCompoundOrEmpty(CatSchema.KEY_ABILITY_COOLDOWNS);
+        for (String id : cds.keySet()) cooldowns.put(id, cds.getLongOr(id, 0L));
     }
 }

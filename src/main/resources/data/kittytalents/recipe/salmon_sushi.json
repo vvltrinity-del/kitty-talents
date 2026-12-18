@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:salmon",
+    "minecraft:dried_kelp"
+  ],
+  "result": {
+    "id": "kittytalents:salmon_sushi",
+    "count": 2
+  }
+}

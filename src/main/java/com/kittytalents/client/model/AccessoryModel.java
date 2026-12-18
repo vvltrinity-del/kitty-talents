@@ -12,7 +12,7 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 
 import javax.annotation.Nullable;
@@ -34,7 +34,7 @@ public final class AccessoryModel {
 
     public final String id;
     public final Mount mount;
-    public final ResourceLocation texture;
+    public final Identifier texture;
     public final boolean emissive;
     public final ModelPart root;
     /** Every named part, for animation, with its authored pose. */
@@ -44,7 +44,7 @@ public final class AccessoryModel {
     /** Rest-pose bounds in blocks (model space, +Y down): minX, minY, minZ, maxX, maxY, maxZ. Used to centre item icons. */
     public final float[] bounds = new float[6];
 
-    private AccessoryModel(String id, Mount mount, ResourceLocation texture, boolean emissive, ModelPart root) {
+    private AccessoryModel(String id, Mount mount, Identifier texture, boolean emissive, ModelPart root) {
         this.id = id;
         this.mount = mount;
         this.texture = texture;
@@ -55,7 +55,7 @@ public final class AccessoryModel {
     /** Loads an accessory, or null (with a log line) if its file is missing or broken. */
     @Nullable
     public static AccessoryModel load(String id) {
-        ResourceLocation file = new ResourceLocation(KittyTalents.MODID, "models/accessories/" + id + ".json");
+        Identifier file = Identifier.fromNamespaceAndPath(KittyTalents.MODID, "models/accessories/" + id + ".json");
         Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(file);
         if (res.isEmpty()) {
             KittyTalents.LOGGER.warn("[Accessories] missing {}", file);
@@ -69,7 +69,7 @@ public final class AccessoryModel {
             for (JsonElement p : json.getAsJsonArray("parts")) addPart(mesh.getRoot(), p.getAsJsonObject(), names);
             ModelPart baked = mesh.getRoot().bake(size.get(0).getAsInt(), size.get(1).getAsInt());
             AccessoryModel model = new AccessoryModel(id, Mount.valueOf(json.get("anchor").getAsString()),
-                    new ResourceLocation(json.get("texture").getAsString()),
+                    Identifier.parse(json.get("texture").getAsString()),
                     json.has("emissive") && json.get("emissive").getAsBoolean(), baked);
             model.index(baked, json.getAsJsonArray("parts"), 1);
             model.measure();
@@ -143,7 +143,7 @@ public final class AccessoryModel {
      * Cloth ("sway*") lifts behind a walking cat and drifts gently; "bob*" parts float and turn slowly;
      * wings ("flap_l"/"flap_r") rest folded and beat while the cat is in the air.
      */
-    public void render(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
+    public void render(com.mojang.blaze3d.vertex.PoseStack pose, com.kittytalents.client.renderer.KTBuffers buffers, int light,
                        net.minecraft.world.entity.LivingEntity entity, float limbSwingAmount, float age) {
         reset();
         float walk = Math.min(1.0F, limbSwingAmount);
@@ -170,10 +170,10 @@ public final class AccessoryModel {
                 }
             }
         }
-        net.minecraft.client.renderer.RenderType type = emissive
-                ? net.minecraft.client.renderer.RenderType.entityTranslucentEmissive(texture)
-                : net.minecraft.client.renderer.RenderType.entityCutoutNoCull(texture);
+        net.minecraft.client.renderer.rendertype.RenderType type = emissive
+                ? net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentEmissive(texture)
+                : net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(texture);
         root.render(pose, buffers.getBuffer(type), emissive ? 0xF000F0 : light,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
     }
 }

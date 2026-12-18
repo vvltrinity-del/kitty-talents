@@ -19,7 +19,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -84,7 +84,7 @@ public class KittyRegressionGameTests {
             tag.putInt("SkinId", pair[0]);
             com.kittytalents.core.persist.CatSchema.migrate(tag, new net.minecraft.nbt.CompoundTag());
             String want = pair[1] < 0 ? "" : com.kittytalents.core.persist.CatSchema.LEGACY_SKINS.get(pair[1]);
-            h.assertTrue(want.equals(tag.getString("Skin")) && !tag.contains("SkinId"), "SkinId " + pair[0] + " -> '" + tag.getString("Skin") + "'");
+            h.assertTrue(want.equals(tag.getStringOr("Skin", "")) && !tag.contains("SkinId"), "SkinId " + pair[0] + " -> '" + tag.getStringOr("Skin", "") + "'");
         }
 
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
@@ -98,7 +98,7 @@ public class KittyRegressionGameTests {
             com.kittytalents.skin.CatSkins.set(list);
             h.assertTrue(PacketChangeCatSkin.apply(fp, c.getId(), "testpack:sunset") && "testpack:sunset".equals(c.getSkin()), "Pack skin should apply");
             var saved = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-            h.assertTrue("testpack:sunset".equals(saved.getString("Skin")), "Skin should save by name");
+            h.assertTrue("testpack:sunset".equals(saved.getStringOr("Skin", "")), "Skin should save by name");
             h.succeed();
         } finally {
             com.kittytalents.skin.CatSkins.set(before);
@@ -117,7 +117,7 @@ public class KittyRegressionGameTests {
 
             h.assertTrue(PacketChangeCollarColor.apply(fp, c.getId(), DyeColor.LIME.getId()), "Collar packet should apply");
             h.assertTrue(c.getCollarColor() == DyeColor.LIME, "Collar should be lime");
-            hold(fp, new ItemStack(Items.BLUE_DYE));
+            hold(fp, new ItemStack(Items.DYE.pick(net.minecraft.world.item.DyeColor.BLUE)));
             CatInteractions.handle(c, fp, InteractionHand.MAIN_HAND);
             h.assertTrue(c.getCollarColor() == DyeColor.BLUE && fp.getMainHandItem().isEmpty(), "Dye should recolor the collar and be used");
 
@@ -250,7 +250,7 @@ public class KittyRegressionGameTests {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.setTame(true);
         c.setCatMode(CatMode.STAY);
-        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(3, 2, 2));
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 2));
         z.setHealth(1.0F);
         int kills = c.getTotalKills(), hostile = c.getHostileKills();
         c.doHurtTarget(z);
@@ -269,7 +269,7 @@ public class KittyRegressionGameTests {
             var child = a.getBreedOffspring(h.getLevel(), b);
             h.assertTrue(child instanceof TalentedCat, "Offspring should be a Talented Cat");
             TalentedCat kitten = (TalentedCat) child;
-            h.assertTrue(kitten.isTame() && fp.getUUID().equals(kitten.getOwnerUUID()), "Kitten should belong to the parents' owner");
+            h.assertTrue(kitten.isTame() && fp.getUUID().equals(com.kittytalents.util.Owners.uuid(kitten)), "Kitten should belong to the parents' owner");
             h.assertTrue(kitten.getProductionTier() != null && kitten.getCatVariant() != null, "Kitten needs a tier and variant");
             h.succeed();
         } finally {
@@ -322,7 +322,7 @@ public class KittyRegressionGameTests {
         c.setTalentLevel(Talents.INFERNO_CAT, Talents.INFERNO_CAT.getMaxLevel());
         StringBuilder hurtBy = new StringBuilder();
         for (var src : java.util.List.of(ds.onFire(), ds.inFire(), ds.lava(), ds.hotFloor())) {
-            c.invulnerableTime = 0;
+            c.setInvulnerableTime(0);
             float before = c.getHealth();
             c.hurt(src, 3.0F);
             if (c.getHealth() < before) hurtBy.append(src.getMsgId()).append(' ');
@@ -330,7 +330,7 @@ public class KittyRegressionGameTests {
         h.assertTrue(hurtBy.length() == 0, "Phoenix cat was hurt by: " + hurtBy);
         // Truly fire-immune: it doesn't catch fire either.
         h.assertTrue(c.fireImmune(), "Phoenix cat should be fire immune");
-        c.setSecondsOnFire(5);
+        c.igniteForSeconds(5);
         h.runAfterDelay(5, () -> {
             h.assertTrue(!c.isOnFire(), "Phoenix cat should not stay on fire");
             h.succeed();
@@ -370,7 +370,7 @@ public class KittyRegressionGameTests {
             var arrived = moved.get(0);
             h.assertTrue(arrived instanceof TalentedCat && arrived.level() == nether
                     && arrived.distanceToSqr(fp.position()) < 1.0D, "Follower should arrive at the player's position in the Nether: "
-                    + arrived.level().dimension().location() + " " + arrived.position());
+                    + arrived.level().dimension().identifier() + " " + arrived.position());
             arrived.discard();
             h.succeed();
         } finally {
@@ -557,7 +557,7 @@ public class KittyRegressionGameTests {
         TalentedCat c = ownedCat(h, fp, new BlockPos(10, 2, 16));
         c.setOrderedToSit(false);
         c.setCatMode(CatMode.WANDER);
-        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(24, 2, 8));
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(24, 2, 8));
         z.setNoAi(true);
         net.minecraft.world.phys.Vec3 perch = com.kittytalents.block.CatTreeBlock.perchOf(tree, h.absolutePos(lower));
         h.succeedWhen(() -> {

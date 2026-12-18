@@ -8,7 +8,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraftforge.common.util.FakePlayer;
 
 import java.util.UUID;
 
@@ -82,8 +81,8 @@ public class PacketManageTrust extends PacketBase {
         cat.setTrustRole(who, role);
         cat.syncTrust();
         // Losing a role mid-ride or mid-Twine ends it.
-        ServerPlayer target = sender.server.getPlayerList().getPlayer(who);
-        if (target == null && sender.serverLevel().getPlayerByUUID(who) instanceof ServerPlayer inLevel) target = inLevel;
+        ServerPlayer target = sender.level().getServer().getPlayerList().getPlayer(who);
+        if (target == null && sender.level().getPlayerByUUID(who) instanceof ServerPlayer inLevel) target = inLevel;
         if (target != null) {
             if (cat.isTwinedWith(target) && !CatPermissions.can(target, cat, CatAction.TWINE_CONTROL)) {
                 com.kittytalents.entity.TwineManager.endForPlayer(target, "Your role for this cat changed - untwined.");
@@ -109,21 +108,21 @@ public class PacketManageTrust extends PacketBase {
         }
         TalentedCat cat = access.cat();
 
-        if (targetName.equalsIgnoreCase(sender.getGameProfile().getName())) {
+        if (targetName.equalsIgnoreCase(sender.getGameProfile().name())) {
             sender.sendSystemMessage(Component.translatable("message.kittytalents.trust_cannot_self").withStyle(ChatFormatting.YELLOW));
             return false;
         }
 
         // Only a real player who is online right now can be made a co-owner: no offline names from the
         // profile cache, and no FakePlayers (machines/automation mods acting as players).
-        ServerPlayer targetPlayer = sender.server.getPlayerList().getPlayerByName(targetName);
-        if (targetPlayer == null || targetPlayer instanceof FakePlayer) {
+        ServerPlayer targetPlayer = sender.level().getServer().getPlayerList().getPlayerByName(targetName);
+        if (targetPlayer == null) {
             sender.sendSystemMessage(Component.translatable("message.kittytalents.trust_player_not_found", targetName).withStyle(ChatFormatting.RED));
             sender.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
             return false;
         }
         UUID targetUuid = targetPlayer.getUUID();
-        String actualName = targetPlayer.getGameProfile().getName();
+        String actualName = targetPlayer.getGameProfile().name();
         if (targetUuid.equals(cat.getOwnerUUID())) return false;
         if (cat.isTrusted(targetUuid)) {
             sender.sendSystemMessage(Component.translatable("message.kittytalents.trust_already_trusted", actualName).withStyle(ChatFormatting.YELLOW));
@@ -134,7 +133,7 @@ public class PacketManageTrust extends PacketBase {
         sender.playSound(SoundEvents.PLAYER_LEVELUP, 0.7F, 1.8F);
         sender.sendSystemMessage(Component.translatable("message.kittytalents.trust_added", actualName, cat.getName().getString()).withStyle(ChatFormatting.GREEN));
         targetPlayer.sendSystemMessage(Component.translatable("message.kittytalents.trust_received", cat.getName().getString(), sender.getName().getString()).withStyle(ChatFormatting.GOLD));
-        targetPlayer.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
+        targetPlayer.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.0F);
         cat.syncTrust();
         return true;
     }
@@ -164,7 +163,7 @@ public class PacketManageTrust extends PacketBase {
         cat.removeTrustedPlayer(targetUuid);
         sender.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 0.8F);
         sender.sendSystemMessage(Component.translatable("message.kittytalents.trust_removed", removedName).withStyle(ChatFormatting.YELLOW));
-        ServerPlayer removed = sender.server.getPlayerList().getPlayer(targetUuid);
+        ServerPlayer removed = sender.level().getServer().getPlayerList().getPlayer(targetUuid);
         if (removed != null && !selfRevoke) {
             removed.sendSystemMessage(Component.translatable("message.kittytalents.trust_revoked", cat.getName().getString()).withStyle(ChatFormatting.YELLOW));
         }

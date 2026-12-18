@@ -26,7 +26,7 @@ public class GenderRibbonItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof TalentedCat cat && (cat.isOwnedBy(player) || cat.isTrusted(player))) {
-            if (!player.level().isClientSide) {
+            if (!player.level().isClientSide()) {
                 boolean isCurrentlyFemale = cat.isFemale();
                 cat.setFemale(!isCurrentlyFemale);
                 String newGender = !isCurrentlyFemale ? "Female (♀)" : "Male (♂)";
@@ -36,27 +36,29 @@ public class GenderRibbonItem extends Item {
                 if (cat.level() instanceof ServerLevel serverLevel) {
                     for (int i = 0; i < 8; i++) {
                         serverLevel.sendParticles(ParticleTypes.END_ROD,
-                                cat.getX() + (serverLevel.random.nextDouble() - 0.5D),
+                                cat.getX() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                 cat.getY() + 0.4D,
-                                cat.getZ() + (serverLevel.random.nextDouble() - 0.5D),
+                                cat.getZ() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                 1, 0, 0.05D, 0, 0.02D);
                     }
                 }
 
-                player.displayClientMessage(Component.literal("Assigned " + cat.getName().getString() + "'s gender to: ").withStyle(ChatFormatting.GOLD)
-                        .append(Component.literal(newGender).withStyle(color)), true);
+                player.sendOverlayMessage(Component.literal("Assigned " + cat.getName().getString() + "'s gender to: ").withStyle(ChatFormatting.GOLD)
+                        .append(Component.literal(newGender).withStyle(color)));
 
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Silk ribbon of biological identity.").withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.literal("Right-click a Talented Cat to toggle gender (Male ♂ / Female ♀).").withStyle(ChatFormatting.GRAY));
     }

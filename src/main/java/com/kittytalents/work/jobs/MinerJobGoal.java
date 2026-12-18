@@ -103,10 +103,10 @@ public class MinerJobGoal extends AbstractCatJobGoal {
     }
 
     public static boolean isAllowedOre(BlockState state, int rank) {
-        if (rank >= 1 && (state.is(BlockTags.COAL_ORES) || state.is(BlockTags.COPPER_ORES))) return true;
-        if (rank >= 2 && (state.is(BlockTags.IRON_ORES) || state.is(BlockTags.LAPIS_ORES))) return true;
-        if (rank >= 3 && (state.is(BlockTags.GOLD_ORES) || state.is(BlockTags.REDSTONE_ORES) || state.is(Blocks.NETHER_QUARTZ_ORE))) return true;
-        if (rank >= 4 && (state.is(BlockTags.DIAMOND_ORES) || state.is(BlockTags.EMERALD_ORES))) return true;
+        if (rank >= 1 && (state.is(net.minecraft.tags.BlockItemTags.COAL_ORES.block()) || state.is(BlockTags.COPPER_ORES))) return true;
+        if (rank >= 2 && (state.is(BlockTags.IRON_ORES) || state.is(net.minecraft.tags.BlockItemTags.LAPIS_ORES.block()))) return true;
+        if (rank >= 3 && (state.is(BlockTags.GOLD_ORES) || state.is(net.minecraft.tags.BlockItemTags.REDSTONE_ORES.block()) || state.is(Blocks.NETHER_QUARTZ_ORE))) return true;
+        if (rank >= 4 && (state.is(net.minecraft.tags.BlockItemTags.DIAMOND_ORES.block()) || state.is(net.minecraft.tags.BlockItemTags.EMERALD_ORES.block()))) return true;
         if (rank >= 5 && (state.is(Blocks.ANCIENT_DEBRIS) || state.is(Blocks.OBSIDIAN))) return true;
         return false;
     }

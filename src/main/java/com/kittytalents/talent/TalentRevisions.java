@@ -31,10 +31,10 @@ public final class TalentRevisions {
 
     /** Refunds outdated talents on {@code cat}. @return points refunded. */
     public static int apply(TalentedCat cat, CompoundTag tag) {
-        CompoundTag seen = tag.getCompound(TAG);
+        CompoundTag seen = tag.getCompoundOrEmpty(TAG);
         int refunded = 0;
         for (Map.Entry<String, Integer> e : CURRENT.entrySet()) {
-            if (seen.getInt(e.getKey()) >= e.getValue()) continue;
+            if (seen.getIntOr(e.getKey(), 0) >= e.getValue()) continue;
             Talent talent = Talents.get(e.getKey());
             if (talent == null || talent.requiresDireTreat()) continue;
             int level = cat.getTalentLevel(talent);

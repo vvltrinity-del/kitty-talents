@@ -42,23 +42,23 @@ public class PacketBaseAreaAction extends PacketBase {
 
     /** Acts only on the sender's own areas (the id is looked up in their list). */
     public static boolean apply(ServerPlayer sender, int op, int id, String text) {
-        BaseAreas bases = BaseAreas.get(sender.server);
+        BaseAreas bases = BaseAreas.get(sender.level().getServer());
         if (bases.of(sender.getUUID()).stream().noneMatch(a -> a.id() == id)) return false;
         boolean ok = switch (op) {
             case RENAME -> bases.rename(sender.getUUID(), id, cleanText(text, 24));
             case DELETE -> bases.delete(sender.getUUID(), id);
             case MERGE -> {
                 int n = bases.merge(sender.getUUID(), id);
-                sender.displayClientMessage(Component.translatable(n > 0 ? "message.kittytalents.base_pin.merged" : "message.kittytalents.base_pin.nothing_to_merge", n)
-                        .withStyle(n > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
+                sender.sendOverlayMessage(Component.translatable(n > 0 ? "message.kittytalents.base_pin.merged" : "message.kittytalents.base_pin.nothing_to_merge", n)
+                        .withStyle(n > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
                 yield n > 0;
             }
             case RESIZE -> {
                 ItemStack pin = pinIn(sender);
                 if (pin.isEmpty()) yield false;
-                pin.getOrCreateTag().putInt("ResizeId", id);
-                pin.getOrCreateTag().remove("CornerA");
-                sender.displayClientMessage(Component.translatable("message.kittytalents.base_pin.resize_hint").withStyle(ChatFormatting.AQUA), true);
+                com.kittytalents.util.ItemNbt.edit(pin, t -> t.putInt("ResizeId", id));
+                com.kittytalents.util.ItemNbt.edit(pin, t -> t.remove("CornerA"));
+                sender.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.resize_hint").withStyle(ChatFormatting.AQUA));
                 yield true;
             }
             default -> false;

@@ -15,7 +15,7 @@ import java.util.List;
 
 public class KittyRPGCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("kittyrpg").requires(s -> s.hasPermission(2))
+        dispatcher.register(Commands.literal("kittyrpg").requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
             .then(Commands.literal("setrole")
                 .then(Commands.argument("role", StringArgumentType.string())
                     .executes(ctx -> {

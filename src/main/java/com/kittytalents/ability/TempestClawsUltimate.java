@@ -57,9 +57,9 @@ public class TempestClawsUltimate extends CatAbility {
             FelineStatusEffects.applyStatus(target, FelineStatusType.SHOCK, 2, 100);
 
             if (cat.level() instanceof ServerLevel sl) {
-                LightningBolt visualBolt = EntityType.LIGHTNING_BOLT.create(sl);
+                LightningBolt visualBolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(sl, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
                 if (visualBolt != null) {
-                    visualBolt.moveTo(target.position());
+                    visualBolt.snapTo(target.position());
                     visualBolt.setVisualOnly(true);
                     sl.addFreshEntity(visualBolt);
                 }

@@ -9,16 +9,16 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 @JeiPlugin
 public class KittyJeiPlugin implements IModPlugin {
 
-    private static final ResourceLocation UID = new ResourceLocation(KittyTalents.MODID, "jei_plugin");
+    private static final Identifier UID = Identifier.fromNamespaceAndPath(KittyTalents.MODID, "jei_plugin");
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return UID;
     }
 

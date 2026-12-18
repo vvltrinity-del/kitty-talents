@@ -130,7 +130,7 @@ public class JobData {
         CompoundTag tag = new CompoundTag();
         tag.putString("Job", job.getId());
         if (stationPos != null) {
-            tag.put("StationPos", NbtUtils.writeBlockPos(stationPos));
+            tag.put("StationPos", com.kittytalents.util.NbtCompat.writeBlockPos(stationPos));
         }
         if (workArea != null) {
             tag.putIntArray("WorkArea", new int[]{
@@ -139,11 +139,11 @@ public class JobData {
             });
         }
         ListTag inList = new ListTag();
-        for (BlockPos p : linkedInputs) inList.add(NbtUtils.writeBlockPos(p));
+        for (BlockPos p : linkedInputs) inList.add(com.kittytalents.util.NbtCompat.writeBlockPos(p));
         tag.put("LinkedInputs", inList);
 
         ListTag outList = new ListTag();
-        for (BlockPos p : linkedOutputs) outList.add(NbtUtils.writeBlockPos(p));
+        for (BlockPos p : linkedOutputs) outList.add(com.kittytalents.util.NbtCompat.writeBlockPos(p));
         tag.put("LinkedOutputs", outList);
 
         tag.put("Filter", filter.save());
@@ -160,10 +160,10 @@ public class JobData {
 
     public void load(CompoundTag tag) {
         if (tag == null) return;
-        this.job = CatJob.fromId(tag.getString("Job"));
-        this.stationPos = tag.contains("StationPos") ? NbtUtils.readBlockPos(tag.getCompound("StationPos")) : null;
+        this.job = CatJob.fromId(tag.getStringOr("Job", ""));
+        this.stationPos = tag.contains("StationPos") ? com.kittytalents.util.NbtCompat.readBlockPos(tag.getCompoundOrEmpty("StationPos")) : null;
         if (tag.contains("WorkArea")) {
-            int[] arr = tag.getIntArray("WorkArea");
+            int[] arr = tag.getIntArray("WorkArea").orElse(new int[0]);
             if (arr.length == 6) {
                 this.workArea = new BoundingBox(arr[0], arr[1], arr[2], arr[3], arr[4], arr[5]);
             }
@@ -171,30 +171,30 @@ public class JobData {
             this.workArea = null;
         }
         linkedInputs.clear();
-        if (tag.contains("LinkedInputs", Tag.TAG_LIST)) {
-            ListTag inList = tag.getList("LinkedInputs", Tag.TAG_COMPOUND);
+        if (tag.contains("LinkedInputs")) {
+            ListTag inList = tag.getListOrEmpty("LinkedInputs");
             for (int i = 0; i < inList.size(); i++) {
-                linkedInputs.add(NbtUtils.readBlockPos(inList.getCompound(i)));
+                linkedInputs.add(com.kittytalents.util.NbtCompat.readBlockPos(inList.getCompoundOrEmpty(i)));
             }
         }
         linkedOutputs.clear();
-        if (tag.contains("LinkedOutputs", Tag.TAG_LIST)) {
-            ListTag outList = tag.getList("LinkedOutputs", Tag.TAG_COMPOUND);
+        if (tag.contains("LinkedOutputs")) {
+            ListTag outList = tag.getListOrEmpty("LinkedOutputs");
             for (int i = 0; i < outList.size(); i++) {
-                linkedOutputs.add(NbtUtils.readBlockPos(outList.getCompound(i)));
+                linkedOutputs.add(com.kittytalents.util.NbtCompat.readBlockPos(outList.getCompoundOrEmpty(i)));
             }
         }
-        if (tag.contains("Filter", Tag.TAG_COMPOUND)) {
-            filter.load(tag.getCompound("Filter"));
+        if (tag.contains("Filter")) {
+            filter.load(tag.getCompoundOrEmpty("Filter"));
         }
-        this.clockedIn = !tag.contains("ClockedIn") || tag.getBoolean("ClockedIn");
-        this.lastWorkTick = tag.getLong("LastWorkTick");
-        this.jobXp = tag.getInt("JobXp");
-        this.statusMessage = tag.contains("StatusMessage") ? tag.getString("StatusMessage") : "Idle";
-        this.selectedRecipeId = tag.getString("SelectedRecipeId");
-        this.stockTarget = tag.contains("StockTarget") ? Math.max(1, tag.getInt("StockTarget")) : 64;
-        this.minerTunnelMode = tag.getBoolean("MinerTunnelMode");
-        Direction d = Direction.byName(tag.getString("TunnelDirection"));
+        this.clockedIn = !tag.contains("ClockedIn") || tag.getBooleanOr("ClockedIn", false);
+        this.lastWorkTick = tag.getLongOr("LastWorkTick", 0L);
+        this.jobXp = tag.getIntOr("JobXp", 0);
+        this.statusMessage = tag.contains("StatusMessage") ? tag.getStringOr("StatusMessage", "") : "Idle";
+        this.selectedRecipeId = tag.getStringOr("SelectedRecipeId", "");
+        this.stockTarget = tag.contains("StockTarget") ? Math.max(1, tag.getIntOr("StockTarget", 0)) : 64;
+        this.minerTunnelMode = tag.getBooleanOr("MinerTunnelMode", false);
+        Direction d = Direction.byName(tag.getStringOr("TunnelDirection", ""));
         this.tunnelDirection = (d != null && d.getAxis().isHorizontal()) ? d : Direction.NORTH;
     }
 }

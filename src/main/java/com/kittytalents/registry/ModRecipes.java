@@ -25,7 +25,7 @@ public class ModRecipes {
             });
 
     public static final RegistryObject<RecipeSerializer<HabitatProductionRecipe>> HABITAT_PRODUCTION_SERIALIZER =
-            SERIALIZERS.register("habitat_production", HabitatProductionRecipe.Serializer::new);
+            SERIALIZERS.register("habitat_production", HabitatProductionRecipe::serializer);
 
     public static final RegistryObject<RecipeType<TreatBakingRecipe>> TREAT_BAKING_TYPE =
             TYPES.register("treat_baking", () -> new RecipeType<>() {
@@ -36,5 +36,5 @@ public class ModRecipes {
             });
 
     public static final RegistryObject<RecipeSerializer<TreatBakingRecipe>> TREAT_BAKING_SERIALIZER =
-            SERIALIZERS.register("treat_baking", TreatBakingRecipe.Serializer::new);
+            SERIALIZERS.register("treat_baking", TreatBakingRecipe::serializer);
 }

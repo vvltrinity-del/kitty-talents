@@ -34,7 +34,7 @@ public final class SkyFlight {
         if (jumpHeld) {
             double climb = (0.30D + 0.03D * rank) * flightMult();
             cat.setDeltaMovement(m.x, Math.max(m.y, climb), m.z);
-            cat.hasImpulse = true;
+            cat.needsSync = true;
             cat.resetFallDistance();
         } else if (!cat.onGround()) {
             float pitch = cat.getXRot();
@@ -68,7 +68,7 @@ public final class SkyFlight {
         double sink = 0.16D - 0.015D * rank;
         if (m.y < -sink) {
             cat.setDeltaMovement(m.x, -sink, m.z);
-            cat.hasImpulse = true;
+            cat.needsSync = true;
         }
     }
 }

@@ -88,7 +88,7 @@ public class PacketTwineInput extends PacketBase {
         if (!access.allowed()) {
             if (access.denial() == CatPermissions.Denial.NOT_TWINED && !TwineManager.isPlayerTwined(sender.getUUID())) {
                 // Stale client session: tell it to drop out of the cat's view.
-                PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sender), new PacketSyncTwine(catEntityId, false));
+                PacketHandler.INSTANCE.send(new PacketSyncTwine(catEntityId, false), PacketDistributor.PLAYER.with(sender));
             }
             return false;
         }
@@ -111,7 +111,7 @@ public class PacketTwineInput extends PacketBase {
         cat.setSprinting(sprint);
         cat.setShiftKeyDown(sneak);
         if (xxa != 0.0F || zza != 0.0F) {
-            cat.hasImpulse = true;
+            cat.needsSync = true;
         }
         float speed = (float) cat.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         if (cat.isSprinting()) speed *= 1.35F;
@@ -123,7 +123,7 @@ public class PacketTwineInput extends PacketBase {
             if (cat.getTalentLevel(Talents.FELINE_AGILITY) >= 3 && !cat.onGround() && cat.horizontalCollision) {
                 Vec3 motion = cat.getDeltaMovement();
                 cat.setDeltaMovement(-motion.x * 0.5D, 0.45D, -motion.z * 0.5D);
-                cat.hasImpulse = true;
+                cat.needsSync = true;
                 cat.playSound(net.minecraft.sounds.SoundEvents.PLAYER_SMALL_FALL, 0.8F, 1.2F);
             } else if (cat.onGround()) {
                 cat.doJump();
@@ -140,9 +140,9 @@ public class PacketTwineInput extends PacketBase {
                 long now = cat.level().getGameTime();
                 if (now >= cat.getTwineClawReadyAt()) {
                     cat.setTwineClawReadyAt(now + CLAW_TICKS);
-                    cat.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    cat.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT);
                     net.minecraft.world.entity.LivingEntity target = com.kittytalents.combat.CatDamage.twineStrikeTarget(cat, sender, 2.2D, 0.35D);
-                    if (target != null) cat.doHurtTarget(target);
+                    if (target != null) cat.doHurtTarget((net.minecraft.server.level.ServerLevel) cat.level(), target);
                 }
             }
         }
@@ -157,12 +157,12 @@ public class PacketTwineInput extends PacketBase {
                 Vec3 look = cat.getLookAngle();
                 double pounceSpeed = 1.25D + cat.getTalentLevel(Talents.POUNCE) * 0.10D;
                 cat.setDeltaMovement(look.x * pounceSpeed, 0.48D, look.z * pounceSpeed);
-                cat.hasImpulse = true;
+                cat.needsSync = true;
                 cat.playSound(net.minecraft.sounds.SoundEvents.FOX_BITE, 1.0F, 1.2F);
                 net.minecraft.world.entity.LivingEntity pounced = com.kittytalents.combat.CatDamage.twineStrikeTarget(cat, sender, 2.5D, 0.2D);
                 for (net.minecraft.world.entity.LivingEntity target : pounced == null ? java.util.List.<net.minecraft.world.entity.LivingEntity>of() : java.util.List.of(pounced)) {
-                    cat.doHurtTarget(target);
-                    target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+                    cat.doHurtTarget((net.minecraft.server.level.ServerLevel) cat.level(), target);
+                    target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 60, 2));
                     if (cat.level() instanceof net.minecraft.server.level.ServerLevel sl) {
                         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, cat.getX(), cat.getY() + 0.2D, cat.getZ(), 10, 0.3D, 0.2D, 0.3D, 0.1D);
                     }

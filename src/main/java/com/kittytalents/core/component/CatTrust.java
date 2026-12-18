@@ -38,7 +38,7 @@ public final class CatTrust {
         ListTag list = new ListTag();
         trusted.forEach((id, name) -> {
             CompoundTag t = new CompoundTag();
-            t.putUUID("Id", id);
+            com.kittytalents.util.NbtCompat.putUUID(t, "Id", id);
             t.putString("Name", name);
             t.putString("Role", role(id).name());
             list.add(t);
@@ -49,12 +49,12 @@ public final class CatTrust {
     public void load(CompoundTag tag) {
         trusted.clear();
         roles.clear();
-        ListTag list = tag.getList("TrustedPlayers", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("TrustedPlayers");
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag t = list.getCompound(i);
-            if (t.hasUUID("Id")) {
-                trusted.put(t.getUUID("Id"), t.getString("Name"));
-                if (t.contains("Role")) roles.put(t.getUUID("Id"), com.kittytalents.core.perm.TrustRole.byName(t.getString("Role")));
+            CompoundTag t = list.getCompoundOrEmpty(i);
+            if (com.kittytalents.util.NbtCompat.hasUUID(t, "Id")) {
+                trusted.put(com.kittytalents.util.NbtCompat.getUUID(t, "Id"), t.getStringOr("Name", ""));
+                if (t.contains("Role")) roles.put(com.kittytalents.util.NbtCompat.getUUID(t, "Id"), com.kittytalents.core.perm.TrustRole.byName(t.getStringOr("Role", "")));
             }
         }
     }

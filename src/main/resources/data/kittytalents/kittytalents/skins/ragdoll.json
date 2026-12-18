@@ -1,5 +1,5 @@
 {
   "name": "skin.kittytalents.ragdoll",
-  "texture": "minecraft:textures/entity/cat/ragdoll.png",
+  "texture": "minecraft:textures/entity/cat/cat_ragdoll.png",
   "order": 70
 }

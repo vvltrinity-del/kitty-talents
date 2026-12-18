@@ -1,15 +1,19 @@
 package com.kittytalents.client.renderer;
 
-import com.kittytalents.KittyTalents;
+import com.kittytalents.client.model.KTCatModel;
 import com.kittytalents.entity.TalentedCat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.kittytalents.client.model.KTCatModel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
-public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
+public class TalentedCatRenderer extends MobRenderer<TalentedCat, TalentedCatRenderState, KTCatModel> {
     public TalentedCatRenderer(EntityRendererProvider.Context context) {
         super(context, new KTCatModel(context.bakeLayer(KTCatModel.MAIN)), 0.4F);
         this.addLayer(new TalentedCatArmorLayer(this, context.getModelSet()));
@@ -22,49 +26,64 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(TalentedCat cat) {
+    public TalentedCatRenderState createRenderState() {
+        return new TalentedCatRenderState();
+    }
+
+    @Override
+    public void extractRenderState(TalentedCat cat, TalentedCatRenderState state, float partialTicks) {
+        super.extractRenderState(cat, state, partialTicks);
+        state.cat = cat;
+        state.partialTick = partialTicks;
+        Minecraft mc = Minecraft.getInstance();
+        state.hiddenFirstPerson = mc.options.getCameraType().isFirstPerson()
+                && (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()));
+        // 4.0 Phase 7: a cat another player is Twined with says so.
+        state.twiner = com.kittytalents.client.twine.TwineMarkers.enabled() && mc.player != null && mc.player.distanceToSqr(cat) < 48 * 48
+                ? com.kittytalents.client.twine.TwineMarkers.twinerOf(cat.getUUID()) : null;
+    }
+
+    @Override
+    public Identifier getTextureLocation(TalentedCatRenderState state) {
+        TalentedCat cat = state.cat;
+        if (cat == null) return com.kittytalents.skin.CatSkins.texture("", "tabby");
         return com.kittytalents.skin.CatSkins.texture(cat.getSkin(), cat.getCatVariant().getId());
     }
 
     @Override
-    public void render(TalentedCat cat, float entityYaw, float partialTicks, PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        boolean isFirstPersonTwine = mc.options.getCameraType().isFirstPerson() &&
-                (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()));
-        if (isFirstPersonTwine) {
-            return;
-        }
-
-        super.render(cat, entityYaw, partialTicks, poseStack, buffer, packedLight);
-        // 4.0 Phase 7: a cat another player is Twined with says so.
-        if (com.kittytalents.client.twine.TwineMarkers.enabled()) {
-            String twiner = com.kittytalents.client.twine.TwineMarkers.twinerOf(cat.getUUID());
-            if (twiner != null && this.entityRenderDispatcher.distanceToSqr(cat) < 48 * 48) {
-                com.kittytalents.client.twine.TwineMarkers.label(poseStack, buffer,
-                        net.minecraft.network.chat.Component.translatable("hud.kittytalents.twine_cat", twiner),
-                        cat.getBbHeight() + (cat.hasCustomName() ? 0.75F : 0.5F), packedLight);
-            }
+    public void submit(TalentedCatRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.hiddenFirstPerson) return;
+        super.submit(state, poseStack, collector, camera);
+        if (state.twiner != null && state.cat != null) {
+            com.kittytalents.client.twine.TwineMarkers.label(poseStack, collector,
+                    Component.translatable("hud.kittytalents.twine_cat", state.twiner),
+                    state.boundingBoxHeight + (state.cat.hasCustomName() ? 0.75F : 0.5F), state.lightCoords, camera);
         }
     }
 
     @Override
-    protected void scale(TalentedCat cat, PoseStack poseStack, float partialTickTime) {
-        float scale = cat.getCatScale() * cat.getScale(); // steed size x growth stage (kittens are small)
-        poseStack.scale(scale, scale, scale);
-        super.scale(cat, poseStack, partialTickTime);
+    protected void scale(TalentedCatRenderState state, PoseStack poseStack) {
+        TalentedCat cat = state.cat;
+        if (cat != null) {
+            float scale = cat.getCatScale() * cat.getAgeScale(); // steed size x growth stage (kittens are small)
+            poseStack.scale(scale, scale, scale);
+        }
+        super.scale(state, poseStack);
     }
 
     @Override
-    protected void setupRotations(TalentedCat cat, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks) {
-        super.setupRotations(cat, poseStack, ageInTicks, rotationYaw, partialTicks);
+    protected void setupRotations(TalentedCatRenderState state, PoseStack poseStack, float bodyRot, float entityScale) {
+        super.setupRotations(state, poseStack, bodyRot, entityScale);
+        TalentedCat cat = state.cat;
+        if (cat == null) return;
         // Curled up asleep: roll onto the side like the vanilla cat renderer does.
-        float lie = cat.getLieDownAmount(partialTicks);
+        float lie = cat.getLieDownAmount(state.partialTick);
         if (lie > 0.0F && !cat.isIncapacitated()) {
             poseStack.translate(0.4F * lie, 0.15F * lie, 0.1F * lie);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.rotLerp(lie, 0.0F, 90.0F)));
+            poseStack.rotate(Axis.ZP.rotationDegrees(Mth.rotLerp(lie, 0.0F, 90.0F)));
         }
         if (cat.isIncapacitated()) {
-            poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
+            poseStack.rotate(Axis.ZP.rotationDegrees(90.0F));
             poseStack.translate(0.1D, -0.2D, 0.0D);
         }
     }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:cod",
+    "kittytalents:catnip",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "kittytalents:toy_fish"
+  }
+}

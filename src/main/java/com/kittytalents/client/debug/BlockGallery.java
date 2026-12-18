@@ -7,7 +7,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -50,7 +50,7 @@ public class BlockGallery extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, width, height, 0xFF8FA3B8);
         List<Entry> list = entries();
         int cols = 6, cellW = width / cols, cellH = height / 2;
@@ -76,7 +76,7 @@ public class BlockGallery extends Screen {
             }
             pose.popPose();
             buffers.endBatch();
-            g.drawCenteredString(font, e.name() + (back ? " (back)" : ""), cx, (i / cols) * cellH + 6, 0xFFFFFFFF);
+            g.centeredText(font, e.name() + (back ? " (back)" : ""), cx, (i / cols) * cellH + 6, 0xFFFFFFFF);
         }
         Lighting.setupForFlatItems();
     }

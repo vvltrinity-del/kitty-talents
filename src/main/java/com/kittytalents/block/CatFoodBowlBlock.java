@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import com.kittytalents.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -29,12 +29,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 public class CatFoodBowlBlock extends BaseEntityBlock {
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** How full the bowl looks (0 empty .. 3 full), kept in step with the food inside by the block entity. */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty FOOD =
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("food", 0, 3);
@@ -96,11 +95,11 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatFoodBowlBlockEntity bowl) {
             if (!held.isEmpty() && com.kittytalents.util.CatFoodHelper.isEdibleByCat(held, null) && player.isShiftKeyDown()) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     ItemStack remaining = held.copy();
                     for (int i = 0; i < bowl.getInventory().getSlots(); i++) {
                         remaining = bowl.getInventory().insertItem(i, remaining, false);
@@ -111,15 +110,15 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
                             player.setItemInHand(hand, remaining);
                         }
                         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.2F);
-                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("Added food to bowl (" + bowl.getTotalFoodCount() + " items total)").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+                        player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Added food to bowl (" + bowl.getTotalFoodCount() + " items total)").withStyle(net.minecraft.ChatFormatting.GREEN));
                     }
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
 
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 if (player instanceof ServerPlayer serverPlayer) {
-                    NetworkHooks.openScreen(serverPlayer, bowl, pos);
+                    serverPlayer.openMenu(bowl, pos);
                 }
                 return InteractionResult.CONSUME;
             }
@@ -128,19 +127,4 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
         return InteractionResult.PASS;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof CatFoodBowlBlockEntity bowl) {
-                for (int i = 0; i < bowl.getInventory().getSlots(); i++) {
-                    ItemStack stack = bowl.getInventory().getStackInSlot(i);
-                    if (!stack.isEmpty()) {
-                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
-                    }
-                }
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
 }

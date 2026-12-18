@@ -52,7 +52,7 @@ public final class WorkInventoryHelper {
         for (int i = 0; i < pack.getContainerSize(); i++) {
             ItemStack s = pack.getItem(i);
             if (s.isEmpty()) return true;
-            if (!probe.isEmpty() && ItemStack.isSameItemSameTags(s, probe) && s.getCount() < s.getMaxStackSize()) {
+            if (!probe.isEmpty() && ItemStack.isSameItemSameComponents(s, probe) && s.getCount() < s.getMaxStackSize()) {
                 return true;
             }
         }
@@ -86,7 +86,7 @@ public final class WorkInventoryHelper {
             rem = insertIntoPos(cat.level(), outPos, rem, false);
             if (rem.isEmpty()) return;
         }
-        if (!rem.isEmpty() && !cat.level().isClientSide) {
+        if (!rem.isEmpty() && !cat.level().isClientSide()) {
             Containers.dropItemStack(cat.level(), cat.getX(), cat.getY(), cat.getZ(), rem);
         }
     }

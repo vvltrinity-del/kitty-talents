@@ -53,13 +53,13 @@ public final class SpiritFire {
         if (cat.distanceToSqr(t) > RANGE.get() * RANGE.get() || cat.tickCount % Math.max(1, FIRE_TICKS.i()) != 0) return;
         cat.setWisps(cat.getWisps() - 1);
         t.hurt(CatDamage.ability(cat, DamageTypes.MAGIC), DAMAGE.f());
-        t.setSecondsOnFire(2);
+        t.igniteForSeconds(2);
         Vec3 from = cat.position().add(0, 0.6, 0), to = t.position().add(0, t.getBbHeight() * 0.5, 0);
         for (int i = 0; i <= 10; i++) {
             Vec3 p = from.lerp(to, i / 10.0);
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
         }
-        sl.playSound(null, cat.getX(), cat.getY(), cat.getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.NEUTRAL, 1.0F, 1.4F);
+        sl.playSound(null, cat.getX(), cat.getY(), cat.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.NEUTRAL, 1.0F, 1.4F);
     }
 
     /** Client: the wisps circling the cat. */
@@ -84,11 +84,11 @@ public final class SpiritFire {
             Vec3 d = e.position().subtract(c);
             Vec3 push = d.horizontalDistanceSqr() < 1.0E-4 ? new Vec3(0.5, 0, 0) : new Vec3(d.x, 0, d.z).normalize().scale(0.8);
             e.push(push.x, 0.25, push.z);
-            e.hurtMarked = true;
+            e.needsSync = true;
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, e.getX(), e.getY() + 0.5, e.getZ(), 4, 0.2, 0.3, 0.2, 0.01);
         }
-        if (sl.random.nextInt(3) == 0) {
-            double a = sl.random.nextDouble() * Math.PI * 2;
+        if (sl.getRandom().nextInt(3) == 0) {
+            double a = sl.getRandom().nextDouble() * Math.PI * 2;
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, c.x + Math.cos(a) * r * 0.6, c.y, c.z + Math.sin(a) * r * 0.6, 2, 0.1, 0.2, 0.1, 0.0);
         }
     }

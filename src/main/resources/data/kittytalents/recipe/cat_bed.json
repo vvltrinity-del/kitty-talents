@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WSW",
+    "PPP"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "P": "#minecraft:planks",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "kittytalents:cat_bed"
+  }
+}

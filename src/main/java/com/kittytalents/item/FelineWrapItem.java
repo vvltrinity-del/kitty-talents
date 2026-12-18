@@ -28,34 +28,36 @@ public class FelineWrapItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof TalentedCat cat && (cat.isOwnedBy(player) || cat.isTrusted(player))) {
             if (cat.getHealth() < cat.getMaxHealth() || cat.hasEffect(MobEffects.POISON) || cat.hasEffect(MobEffects.WITHER)) {
-                if (!player.level().isClientSide) {
+                if (!player.level().isClientSide()) {
                     cat.heal(10.0F);
                     cat.removeEffect(MobEffects.POISON);
                     cat.removeEffect(MobEffects.WITHER);
-                    cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.2F);
-                    cat.playSound(SoundEvents.CAT_PURREOW, 0.9F, 1.3F);
+                    cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.2F);
+                    cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.9F, 1.3F);
 
                     if (cat.level() instanceof ServerLevel serverLevel) {
                         for (int i = 0; i < 6; i++) {
                             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                                    cat.getX() + (serverLevel.random.nextDouble() - 0.5D),
+                                    cat.getX() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                     cat.getY() + 0.5D,
-                                    cat.getZ() + (serverLevel.random.nextDouble() - 0.5D),
+                                    cat.getZ() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                     1, 0, 0, 0, 0);
                         }
                     }
 
                     if (!player.getAbilities().instabuild) stack.shrink(1);
-                    player.displayClientMessage(Component.literal("Tended wounds on " + cat.getName().getString() + "!").withStyle(ChatFormatting.GREEN), true);
+                    player.sendOverlayMessage(Component.literal("Tended wounds on " + cat.getName().getString() + "!").withStyle(ChatFormatting.GREEN));
                 }
-                return InteractionResult.sidedSuccess(player.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Sterile herbal feline bandage wrap.").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.literal("Heals 10 HP and cleanses Poison & Wither.").withStyle(ChatFormatting.GRAY));
     }

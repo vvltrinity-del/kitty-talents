@@ -159,7 +159,7 @@ public class CatTraitGoal extends Goal {
             case BRAVE -> {
                 cat.getNavigation().stop();
                 cat.getLookControl().setLookAt(focus, 30.0F, 30.0F);
-                if (ticks == 1) cat.playSound(net.minecraft.sounds.SoundEvents.CAT_HISS, 0.6F, 0.9F);
+                if (ticks == 1) cat.playSound(com.kittytalents.util.CatSounds.hiss(), 0.6F, 0.9F);
             }
             case CURIOUS -> {
                 cat.getLookControl().setLookAt(item, 30.0F, 30.0F);
@@ -174,7 +174,7 @@ public class CatTraitGoal extends Goal {
                     cat.getJumpControl().jump();
                     cat.setYRot(cat.getYRot() + 70.0F);
                     cat.yBodyRot = cat.getYRot();
-                    if (ticks == 1) cat.playSound(net.minecraft.sounds.SoundEvents.CAT_AMBIENT, 0.8F, 1.6F);
+                    if (ticks == 1) cat.playSound(com.kittytalents.util.CatSounds.ambient(), 0.8F, 1.6F);
                 }
             }
             case SHY -> {
@@ -190,7 +190,7 @@ public class CatTraitGoal extends Goal {
                     if (ticks % 10 == 1) cat.getNavigation().moveTo(focus, 1.15D);
                 } else {
                     cat.getNavigation().stop();
-                    if (ticks % 40 == 5) cat.playSound(net.minecraft.sounds.SoundEvents.CAT_BEG_FOR_FOOD, 0.8F, 1.0F);
+                    if (ticks % 40 == 5) cat.playSound(com.kittytalents.util.CatSounds.begForFood(), 0.8F, 1.0F);
                 }
             }
             default -> { }

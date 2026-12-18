@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.ItemStack;
@@ -109,7 +109,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         if (block instanceof NetherWartBlock) return state.getValue(NetherWartBlock.AGE) >= 3;
         if (block instanceof CocoaBlock) return state.getValue(CocoaBlock.AGE) >= 2;
         if (block instanceof SweetBerryBushBlock) return state.getValue(SweetBerryBushBlock.AGE) >= 2;
-        if (block instanceof StemGrownBlock) return true;
+        if ((block == net.minecraft.world.level.block.Blocks.PUMPKIN || block == net.minecraft.world.level.block.Blocks.MELON)) return true;
 
         for (net.minecraft.world.level.block.state.properties.Property<?> prop : state.getProperties()) {
             if (prop.getName().toLowerCase().contains("age") && prop instanceof net.minecraft.world.level.block.state.properties.IntegerProperty intProp) {
@@ -208,7 +208,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         int greenPaw = cat.getTalentLevel(Talents.GREEN_PAW);
 
         // Case A: Mature CropBlock, tagged crops, or any age-based mature crop
-        if (isMatureCrop(sl, pos, state) && !(block instanceof NetherWartBlock) && !(block instanceof CocoaBlock) && !(block instanceof SweetBerryBushBlock) && !(block instanceof StemGrownBlock)) {
+        if (isMatureCrop(sl, pos, state) && !(block instanceof NetherWartBlock) && !(block instanceof CocoaBlock) && !(block instanceof SweetBerryBushBlock) && !((block == net.minecraft.world.level.block.Blocks.PUMPKIN || block == net.minecraft.world.level.block.Blocks.MELON))) {
             cat.incrementBlocksMined();
             cat.syncStats();
 
@@ -287,7 +287,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         // Case D: Sweet Berry Bush (gentle harvest back to age 1)
         if (block instanceof SweetBerryBushBlock && state.getValue(SweetBerryBushBlock.AGE) >= 2) {
             int age = state.getValue(SweetBerryBushBlock.AGE);
-            int count = (age == 3 ? 2 : 1) + sl.random.nextInt(2);
+            int count = (age == 3 ? 2 : 1) + sl.getRandom().nextInt(2);
             if (WorkerFakePlayer.placeBlock(sl, pos, state.setValue(SweetBerryBushBlock.AGE, 1), cat.getOwnerUUID())) {
                 ItemStack berries = new ItemStack(Items.SWEET_BERRIES, count);
                 if (cat.getJobData().getFilter().matches(berries)) {
@@ -320,7 +320,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         }
 
         // Case F: Melon / Pumpkin
-        if (block instanceof StemGrownBlock) {
+        if ((block == net.minecraft.world.level.block.Blocks.PUMPKIN || block == net.minecraft.world.level.block.Blocks.MELON)) {
             List<ItemStack> drops = WorkerFakePlayer.breakBlockAndCollectDrops(sl, pos, cat.getOwnerUUID(), new ItemStack(Items.IRON_AXE));
             for (ItemStack d : drops) {
                 if (cat.getJobData().getFilter().matches(d)) {
@@ -358,7 +358,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         // Case I: Till dirt/grass near water (GREEN_PAW >= 5)
         if (greenPaw >= 5 && (state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK)) && sl.getBlockState(pos.above()).isAir() && isNearWater(sl, pos)) {
             if (WorkerFakePlayer.placeBlock(sl, pos, Blocks.FARMLAND.defaultBlockState(), cat.getOwnerUUID())) {
-                cat.playSound(SoundEvents.HOE_TILL, 0.8F, 1.0F);
+                cat.playSound(SoundEvents.HOE_TILL.value(), 0.8F, 1.0F);
                 return true;
             }
         }

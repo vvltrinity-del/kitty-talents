@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GCG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "C": "minecraft:compass"
+  },
+  "result": {
+    "id": "kittytalents:empty_locator_orb"
+  }
+}

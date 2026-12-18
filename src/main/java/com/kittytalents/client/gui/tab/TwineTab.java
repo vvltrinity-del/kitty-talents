@@ -8,7 +8,7 @@ import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketTwineAction;
 import com.kittytalents.registry.ModItems;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -43,13 +43,13 @@ public class TwineTab implements CatTab {
     }
 
     @Override
-    public void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         Font font = s.font();
         int x = s.cx(), y = s.cy(), w = s.cw(), h = s.ch();
 
         KTTheme.inset(g, x, y, w, BANNER_H);
         String intro = KTText.s("twine.intro", "Control your cat directly. Your body sleeps safely while you're away.");
-        g.drawCenteredString(font, font.plainSubstrByWidth(intro, w - 12), x + w / 2, y + 32, KTTheme.TEXT_DIM);
+        g.centeredText(font, font.plainSubstrByWidth(intro, w - 12), x + w / 2, y + 32, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
 
         int py = y + BANNER_H + 6, ph = h - BANNER_H - 6;
         int colW = (w - 6) / 2;
@@ -64,12 +64,12 @@ public class TwineTab implements CatTab {
             String[] c = CONTROLS[i];
             int ry = py + 19 + i * rowH;
             int kx = x + 8;
-            g.fill(kx - 1, ry - 1, kx + keyW + 1, ry + 11, KTTheme.OUTLINE);
+            g.fill(kx - 1, ry - 1, kx + keyW + 1, ry + 11, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.OUTLINE));
             KTTheme.tile(g, KTTheme.STONE, kx, ry, keyW, 11);
-            g.fill(kx, ry, kx + keyW, ry + 11, 0x55000000);
-            g.drawCenteredString(font, c[1], kx + keyW / 2, ry + 2, KTTheme.TEXT);
+            g.fill(kx, ry, kx + keyW, ry + 11, com.kittytalents.client.gui.theme.KTColor.argb(0x55000000));
+            g.centeredText(font, c[1], kx + keyW / 2, ry + 2, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT));
             String d = KTText.s("twine.control." + c[0], c[2]);
-            g.drawString(font, font.plainSubstrByWidth(d, colW - keyW - 22), kx + keyW + 6, ry + 2, KTTheme.TEXT, false);
+            g.text(font, font.plainSubstrByWidth(d, colW - keyW - 22), kx + keyW + 6, ry + 2, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT), false);
         }
 
         // Capabilities
@@ -87,9 +87,9 @@ public class TwineTab implements CatTab {
         for (int i = 0; i < caps.length; i++) {
             int ry = py + 19 + i * capH;
             int bw = KTTheme.badge(g, font, cx + 8, ry, (String) caps[i][0], (Integer) caps[i][1]);
-            g.drawString(font, font.plainSubstrByWidth((String) caps[i][2], cw - bw - 22), cx + 12 + bw, ry + 1, KTTheme.TEXT, false);
+            g.text(font, font.plainSubstrByWidth((String) caps[i][2], cw - bw - 22), cx + 12 + bw, ry + 1, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT), false);
             List<FormattedCharSequence> d = font.split(Component.literal((String) caps[i][3]), cw - 18);
-            if (!d.isEmpty()) g.drawString(font, d.get(0), cx + 9, ry + 13, KTTheme.TEXT_DIM, false);
+            if (!d.isEmpty()) g.text(font, d.get(0), cx + 9, ry + 13, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         }
     }
 }

@@ -1,5 +1,5 @@
 {
   "name": "skin.kittytalents.calico",
-  "texture": "minecraft:textures/entity/cat/calico.png",
+  "texture": "minecraft:textures/entity/cat/cat_calico.png",
   "order": 50
 }

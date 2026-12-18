@@ -24,7 +24,7 @@ public class CatnipRespecElixirItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity interactionTarget, InteractionHand hand) {
         if (interactionTarget instanceof TalentedCat cat && cat.isOwnedBy(player)) {
             Level level = cat.level();
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 int refunded = cat.respecTalents();
                 player.sendSystemMessage(Component.translatable("message.kittytalents.respec_success", cat.getName(), refunded));
                 level.playSound(null, cat.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 1.2F);
@@ -32,7 +32,7 @@ public class CatnipRespecElixirItem extends Item {
                 if (level instanceof ServerLevel serverLevel) {
                     for (int i = 0; i < 20; i++) {
                         serverLevel.sendParticles(ParticleTypes.ENCHANT, cat.getX(), cat.getY() + 0.5D, cat.getZ(), 1,
-                                (serverLevel.random.nextDouble() - 0.5D) * 0.8D, 0.5D, (serverLevel.random.nextDouble() - 0.5D) * 0.8D, 0.1D);
+                                (serverLevel.getRandom().nextDouble() - 0.5D) * 0.8D, 0.5D, (serverLevel.getRandom().nextDouble() - 0.5D) * 0.8D, 0.1D);
                     }
                 }
 
@@ -40,7 +40,7 @@ public class CatnipRespecElixirItem extends Item {
                     stack.shrink(1);
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, interactionTarget, hand);
     }

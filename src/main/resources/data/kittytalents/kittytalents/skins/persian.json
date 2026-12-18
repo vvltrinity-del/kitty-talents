@@ -1,5 +1,5 @@
 {
   "name": "skin.kittytalents.persian",
-  "texture": "minecraft:textures/entity/cat/persian.png",
+  "texture": "minecraft:textures/entity/cat/cat_persian.png",
   "order": 60
 }

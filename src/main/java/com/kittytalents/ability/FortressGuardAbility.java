@@ -33,7 +33,7 @@ public class FortressGuardAbility extends CatAbility {
 
     @Override
     protected boolean execute(TalentedCat cat, Player player) {
-        cat.playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 1.0F);
+        cat.playSound(SoundEvents.SHIELD_BLOCK.value(), 1.0F, 1.0F);
         cat.playSound(SoundEvents.ANVIL_LAND, 0.5F, 1.6F);
 
         FelineStatusEffects.applyStatus(cat, FelineStatusType.FORTIFIED, 2, TICKS.i());

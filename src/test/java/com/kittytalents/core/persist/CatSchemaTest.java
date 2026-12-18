@@ -20,7 +20,7 @@ class CatSchemaTest {
         for (int i = 0; i < CatSchema.LEGACY_MODE_ORDER.size(); i++) {
             CompoundTag root = legacyRoot(i);
             CatSchema.migrate(root, new CompoundTag());
-            assertEquals(CatSchema.LEGACY_MODE_ORDER.get(i), root.getString(CatSchema.KEY_MODE_NAME));
+            assertEquals(CatSchema.LEGACY_MODE_ORDER.get(i), root.getStringOr(CatSchema.KEY_MODE_NAME, ""));
         }
     }
 
@@ -37,7 +37,7 @@ class CatSchemaTest {
     void outOfRangeOrdinalFallsBackToDocile() {
         CompoundTag root = legacyRoot(99);
         CatSchema.migrate(root, new CompoundTag());
-        assertEquals("DOCILE", root.getString(CatSchema.KEY_MODE_NAME));
+        assertEquals("DOCILE", root.getStringOr(CatSchema.KEY_MODE_NAME, ""));
     }
 
     @Test
@@ -55,15 +55,15 @@ class CatSchemaTest {
 
         assertEquals(0, CatSchema.migrate(root, forge));
 
-        CompoundTag cds = root.getCompound(CatSchema.KEY_ABILITY_COOLDOWNS);
-        assertEquals(1234L, cds.getLong("pounce"));
-        assertEquals(99L, cds.getLong("feline_hiss"));
-        assertTrue(root.getBoolean(CatSchema.KEY_SPIRIT_PRIMED));
-        assertEquals("NEKOMATA", root.getString(CatSchema.KEY_MUTATION));
-        assertEquals(CatSchema.CURRENT, root.getInt(CatSchema.KEY_SCHEMA));
+        CompoundTag cds = root.getCompoundOrEmpty(CatSchema.KEY_ABILITY_COOLDOWNS);
+        assertEquals(1234L, cds.getLongOr("pounce", 0L));
+        assertEquals(99L, cds.getLongOr("feline_hiss", 0L));
+        assertTrue(root.getBooleanOr(CatSchema.KEY_SPIRIT_PRIMED, false));
+        assertEquals("NEKOMATA", root.getStringOr(CatSchema.KEY_MUTATION, ""));
+        assertEquals(CatSchema.CURRENT, root.getIntOr(CatSchema.KEY_SCHEMA, 0));
 
         assertEquals(1, forge.size(), "only foreign data should remain: " + forge);
-        assertEquals("keep me", forge.getString("SomeOtherModsData"));
+        assertEquals("keep me", forge.getStringOr("SomeOtherModsData", ""));
     }
 
     @Test
@@ -73,7 +73,7 @@ class CatSchemaTest {
         CompoundTag forge = new CompoundTag();
         forge.putString("MutationType", "NEKOMATA");
         CatSchema.migrate(root, forge);
-        assertEquals("NONE", root.getString(CatSchema.KEY_MUTATION));
+        assertEquals("NONE", root.getStringOr(CatSchema.KEY_MUTATION, ""));
     }
 
     @Test
@@ -84,8 +84,8 @@ class CatSchemaTest {
         root.putString("AbilitySlot2", "frost_nova");
         assertEquals(1, CatSchema.migrate(root, new CompoundTag()));
         assertFalse(root.contains("AbilitySlot1"), "pounce slot should be cleared so the default applies");
-        assertEquals("frost_nova", root.getString("AbilitySlot2"));
-        assertEquals(CatSchema.CURRENT, root.getInt(CatSchema.KEY_SCHEMA));
+        assertEquals("frost_nova", root.getStringOr("AbilitySlot2", ""));
+        assertEquals(CatSchema.CURRENT, root.getIntOr(CatSchema.KEY_SCHEMA, 0));
     }
 
     @Test

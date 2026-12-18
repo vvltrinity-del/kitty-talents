@@ -2,7 +2,7 @@ package com.kittytalents.compat.apotheosis;
 
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,7 +18,7 @@ public class ApotheosisCompat {
 
     public static boolean isLoaded() {
         if (loaded == null) {
-            loaded = ModList.get().isLoaded("apotheosis") || ModList.get().isLoaded("attributeslib");
+            loaded = ModList.isLoaded("apotheosis") || ModList.isLoaded("attributeslib");
         }
         return loaded;
     }
@@ -39,7 +39,7 @@ public class ApotheosisCompat {
     public static void registerAttributes(AttributeSupplier.Builder builder) {
         if (!isLoaded()) return;
         for (String name : ATTRIBUTES) {
-            Attribute attr = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("attributeslib", name));
+            var attr = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.get(Identifier.fromNamespaceAndPath("attributeslib", name)).orElse(null);
             if (attr != null) {
                 double base = "crit_damage".equals(name) ? 1.5D : 0.0D;
                 builder.add(attr, base);
@@ -49,7 +49,7 @@ public class ApotheosisCompat {
 
     public static double getAttributeValue(TalentedCat cat, String attributeName) {
         if (!isLoaded()) return 0.0D;
-        Attribute attr = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("attributeslib", attributeName));
+        var attr = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.get(Identifier.fromNamespaceAndPath("attributeslib", attributeName)).orElse(null);
         if (attr != null && cat.getAttributes().hasAttribute(attr)) {
             return cat.getAttributeValue(attr);
         }
@@ -73,7 +73,7 @@ public class ApotheosisCompat {
         // 2. Fire Damage
         double fireDamage = getAttributeValue(cat, "fire_damage");
         if (fireDamage > 0.0D) {
-            living.setSecondsOnFire((int) Math.max(1, fireDamage));
+            living.igniteForSeconds((int) Math.max(1, fireDamage));
             damage += (float) fireDamage;
         }
 
@@ -81,7 +81,7 @@ public class ApotheosisCompat {
         double coldDamage = getAttributeValue(cat, "cold_damage");
         if (coldDamage > 0.0D) {
             living.setTicksFrozen((int) (coldDamage * 40));
-            living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 60, 1));
             damage += (float) coldDamage;
         }
 
@@ -98,7 +98,7 @@ public class ApotheosisCompat {
         // 5. Armor Pierce
         double armorPierce = getAttributeValue(cat, "armor_pierce");
         if (armorPierce > 0.0D) {
-            living.invulnerableTime = 0;
+            living.setInvulnerableTime(0);
             damage += (float) (armorPierce * 2.0D);
         }
 

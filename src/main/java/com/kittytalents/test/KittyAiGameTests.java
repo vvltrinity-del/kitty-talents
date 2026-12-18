@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -29,7 +29,7 @@ import java.util.List;
 public class KittyAiGameTests {
 
     private static Zombie dummy(GameTestHelper h, BlockPos pos) {
-        Zombie z = h.spawn(EntityType.ZOMBIE, pos);
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, pos);
         z.setNoAi(true);
         z.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
         z.setPersistenceRequired();
@@ -119,7 +119,7 @@ public class KittyAiGameTests {
     @GameTest(template = "arena", timeoutTicks = 80)
     public static void testHuntingTargetsPrey(GameTestHelper h) {
         TalentedCat hunter = cat(h, new BlockPos(4, 2, 4), CatMode.HUNTING);
-        Mob chicken = h.spawn(EntityType.CHICKEN, new BlockPos(8, 2, 4));
+        Mob chicken = h.spawn(net.minecraft.world.entity.EntityTypes.CHICKEN, new BlockPos(8, 2, 4));
         chicken.setNoAi(true);
         h.succeedWhen(() -> h.assertTrue(hunter.getTarget() == chicken, "HUNTING cat should go after prey, target=" + hunter.getTarget() + " mode=" + hunter.getCatMode() + " sit=" + hunter.isOrderedToSit()));
     }
@@ -145,9 +145,9 @@ public class KittyAiGameTests {
     public static void testPounceLandingSparesBystanders(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 16), CatMode.AGGRESSIVE);
         dummy(h, new BlockPos(10, 2, 16));
-        Mob villager = h.spawn(EntityType.VILLAGER, new BlockPos(10, 2, 17));
+        Mob villager = h.spawn(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(10, 2, 17));
         villager.setNoAi(true);
-        Mob pig = h.spawn(EntityType.PIG, new BlockPos(11, 2, 16));
+        Mob pig = h.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(11, 2, 16));
         pig.setNoAi(true);
         h.succeedWhen(() -> {
             h.assertTrue(c.getPouncesPerformed() > 0 && !c.combat().pounceActive, "waiting for a completed pounce");
@@ -220,8 +220,8 @@ public class KittyAiGameTests {
         var stranger = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_stranger"));
         BlockPos at = h.absolutePos(new BlockPos(2, 2, 3));
-        owner.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-        stranger.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        owner.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        stranger.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         c.tame(owner);
 
         var fire = com.kittytalents.combat.FelineElement.FIRE;

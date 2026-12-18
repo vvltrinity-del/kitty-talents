@@ -28,30 +28,32 @@ public class BreedingCatnipItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof TalentedCat cat && cat.isOwnedBy(player)) {
             if (!cat.isInLove() && cat.getAge() == 0) {
-                if (!player.level().isClientSide) {
+                if (!player.level().isClientSide()) {
                     cat.setInLove(player);
                     if (!player.getAbilities().instabuild) stack.shrink(1);
-                    cat.playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F);
+                    cat.playSound(com.kittytalents.util.CatSounds.purr(), 1.0F, 1.0F);
 
                     if (cat.level() instanceof ServerLevel serverLevel) {
                         for (int i = 0; i < 7; i++) {
                             serverLevel.sendParticles(ParticleTypes.HEART,
-                                    cat.getX() + (serverLevel.random.nextDouble() - 0.5D),
-                                    cat.getY() + 0.5D + (serverLevel.random.nextDouble() - 0.5D),
-                                    cat.getZ() + (serverLevel.random.nextDouble() - 0.5D),
+                                    cat.getX() + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                    cat.getY() + 0.5D + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                    cat.getZ() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                     1, 0, 0, 0, 0);
                         }
                     }
-                    player.displayClientMessage(Component.literal(cat.getName().getString() + " is ready for breeding!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                    player.sendOverlayMessage(Component.literal(cat.getName().getString() + " is ready for breeding!").withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
-                return InteractionResult.sidedSuccess(player.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Potent feline breeding catnip.").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("Feed two compatible Talented Cats to produce a talented kitten.").withStyle(ChatFormatting.GRAY));
     }

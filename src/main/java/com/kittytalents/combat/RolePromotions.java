@@ -16,8 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.Priority;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.Map;
@@ -100,7 +100,7 @@ public final class RolePromotions {
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, cat.getBoundingBox().inflate(24.0D), e -> e instanceof Enemy && e.isAlive())) {
                     e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, true, false));
                 }
-                if (owner != null && owner.distanceToSqr(cat) < 16 * 16) owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0, true, false, true));
+                if (owner != null && owner.distanceToSqr(cat) < 16 * 16) owner.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, true, false, true));
             }
             case SUPPORT -> {
                 if (cat.getOwnerUUID() == null) break;
@@ -110,7 +110,7 @@ public final class RolePromotions {
                 }
             }
             case MOBILITY -> {
-                if (owner != null && owner.distanceToSqr(cat) < 6 * 6) owner.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0, true, false, true));
+                if (owner != null && owner.distanceToSqr(cat) < 6 * 6) owner.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, true, false, true));
             }
             case HYBRID -> FelineEnergyEngine.restoreEnergy(cat, 1);
             default -> {}
@@ -119,10 +119,10 @@ public final class RolePromotions {
 
     // ---------------------------------------------------------------- events
 
-    @SubscribeEvent(priority = EventPriority.LOW)
+    @SubscribeEvent(priority = Priority.LOW)
     public static void onHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide) return;
+        if (victim.level().isClientSide()) return;
         DamageSource src = event.getSource();
         float amount = event.getAmount();
 
@@ -145,15 +145,18 @@ public final class RolePromotions {
                     }
                     case BREAKER -> {
                         FelineStatusEffects.applyStatus(victim, FelineStatusType.VULNERABLE, 2, 80);
-                        if (victim instanceof Player p && p.isBlocking()) p.disableShield(true);
+                        if (victim instanceof Player p && p.isBlocking() && p.getUseItem().has(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS)
+                && cat.level() instanceof net.minecraft.server.level.ServerLevel shieldLevel) {
+            p.getUseItem().get(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS).disable(shieldLevel, p, 5.0F, p.getUseItem());
+        }
                     }
                     case CONTROLLER -> {
                         for (LivingEntity e : victim.level().getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(3.0D),
                                 e -> e != victim && e.isAlive() && CatTargeting.canHarm(cat, e))) {
-                            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                            e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1));
                         }
                     }
-                    case BRUISER -> victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 2));
+                    case BRUISER -> victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, 2));
                     default -> {}
                 }
             }
@@ -176,14 +179,17 @@ public final class RolePromotions {
     }
 
     @SubscribeEvent
-    public static void onKnockback(LivingKnockBackEvent event) {
-        if (event.getEntity() instanceof TalentedCat cat && cat.isPromoted() && cat.getCatRole() == CatRole.BRUISER) event.setCanceled(true);
+    public static boolean onKnockback(LivingKnockBackEvent event) {
+        boolean cancel = false;
+        if (event.getEntity() instanceof TalentedCat cat && cat.isPromoted() && cat.getCatRole() == CatRole.BRUISER) cancel = true;
+        return cancel;
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onDeath(LivingDeathEvent event) {
+    @SubscribeEvent(priority = Priority.HIGH)
+    public static boolean onDeath(LivingDeathEvent event) {
+        boolean cancel = false;
         LivingEntity dead = event.getEntity();
-        if (dead.level().isClientSide) return;
+        if (dead.level().isClientSide()) return cancel;
         if (event.getSource().getEntity() instanceof TalentedCat cat && cat.isPromoted()) {
             State st = state(cat);
             if (cat.getCatRole() == CatRole.DPS) st.carryStacks = Math.min(10, st.carryStacks + 1);
@@ -198,7 +204,7 @@ public final class RolePromotions {
                 State st = state(cat);
                 if (sl.getGameTime() < st.guardianReadyAt) continue;
                 st.guardianReadyAt = sl.getGameTime() + 6000;
-                event.setCanceled(true);
+                cancel = true;
                 owner.setHealth(owner.getMaxHealth() * 0.4F);
                 owner.removeAllEffects();
                 owner.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
@@ -208,9 +214,10 @@ public final class RolePromotions {
                 }
                 sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, owner.getX(), owner.getY() + 1, owner.getZ(), 40, 0.6, 0.8, 0.6, 0.3);
                 sl.playSound(null, owner.blockPosition(), SoundEvents.TOTEM_USE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.2F);
-                return;
+                return cancel;
             }
         }
+        return cancel;
     }
 
     /** For tests and the HUD. */

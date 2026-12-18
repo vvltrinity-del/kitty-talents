@@ -4,7 +4,6 @@ import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 
 
 public class PacketSyncCatEquipment extends PacketBase {
@@ -41,37 +40,37 @@ public class PacketSyncCatEquipment extends PacketBase {
 
     public PacketSyncCatEquipment(FriendlyByteBuf buf) {
         this.entityId = buf.readInt();
-        this.weapon = buf.readItem();
-        this.tool = buf.readItem();
-        this.helmet = buf.readItem();
-        this.chest = buf.readItem();
-        this.legs = buf.readItem();
-        this.boots = buf.readItem();
-        this.accessory = buf.readItem();
-        this.cosmetic1 = buf.readItem();
-        this.cosmetic2 = buf.readItem();
-        this.cosmetic3 = buf.readItem();
+        this.weapon = com.kittytalents.network.PacketBase.readItem(buf);
+        this.tool = com.kittytalents.network.PacketBase.readItem(buf);
+        this.helmet = com.kittytalents.network.PacketBase.readItem(buf);
+        this.chest = com.kittytalents.network.PacketBase.readItem(buf);
+        this.legs = com.kittytalents.network.PacketBase.readItem(buf);
+        this.boots = com.kittytalents.network.PacketBase.readItem(buf);
+        this.accessory = com.kittytalents.network.PacketBase.readItem(buf);
+        this.cosmetic1 = com.kittytalents.network.PacketBase.readItem(buf);
+        this.cosmetic2 = com.kittytalents.network.PacketBase.readItem(buf);
+        this.cosmetic3 = com.kittytalents.network.PacketBase.readItem(buf);
         this.cosmeticsVisible = buf.readBoolean();
     }
 
     @Override
     public void toBytes(FriendlyByteBuf buf) {
         buf.writeInt(entityId);
-        buf.writeItem(weapon);
-        buf.writeItem(tool);
-        buf.writeItem(helmet);
-        buf.writeItem(chest);
-        buf.writeItem(legs);
-        buf.writeItem(boots);
-        buf.writeItem(accessory);
-        buf.writeItem(cosmetic1);
-        buf.writeItem(cosmetic2);
-        buf.writeItem(cosmetic3);
+        com.kittytalents.network.PacketBase.writeItem(buf, weapon);
+        com.kittytalents.network.PacketBase.writeItem(buf, tool);
+        com.kittytalents.network.PacketBase.writeItem(buf, helmet);
+        com.kittytalents.network.PacketBase.writeItem(buf, chest);
+        com.kittytalents.network.PacketBase.writeItem(buf, legs);
+        com.kittytalents.network.PacketBase.writeItem(buf, boots);
+        com.kittytalents.network.PacketBase.writeItem(buf, accessory);
+        com.kittytalents.network.PacketBase.writeItem(buf, cosmetic1);
+        com.kittytalents.network.PacketBase.writeItem(buf, cosmetic2);
+        com.kittytalents.network.PacketBase.writeItem(buf, cosmetic3);
         buf.writeBoolean(cosmeticsVisible);
     }
 
     @Override
     protected void handleClient() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPacketHandlers.handleSyncCatEquipment(entityId, weapon, tool, helmet, chest, legs, boots, accessory, cosmetic1, cosmetic2, cosmetic3, cosmeticsVisible));
+        com.kittytalents.util.Sided.client(() -> ClientPacketHandlers.handleSyncCatEquipment(entityId, weapon, tool, helmet, chest, legs, boots, accessory, cosmetic1, cosmetic2, cosmetic3, cosmeticsVisible));
     }
 }

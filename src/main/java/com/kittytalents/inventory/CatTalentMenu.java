@@ -185,7 +185,7 @@ public class CatTalentMenu extends AbstractContainerMenu {
         }
         @Override public int getMaxStackSize() { return 1; }
         @Override public void setChanged() {
-            if (cat != null && !cat.level().isClientSide) {
+            if (cat != null && !cat.level().isClientSide()) {
                 cat.updateAttributes();
                 cat.syncEquipment();
             }

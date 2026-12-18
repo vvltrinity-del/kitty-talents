@@ -48,7 +48,7 @@ public class StarfallUltimate extends CatAbility {
                 for (int k = 0; k < 10; k++) {
                     sl.sendParticles(ParticleTypes.END_ROD, t.getX(), t.getY() + 6.0 - k * 0.6, t.getZ(), 2, 0.05, 0.05, 0.05, 0.0);
                 }
-                sl.sendParticles(ParticleTypes.FLASH, t.getX(), t.getY() + 0.5, t.getZ(), 1, 0, 0, 0, 0);
+                sl.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, -1), t.getX(), t.getY() + 0.5, t.getZ(), 1, 0, 0, 0, 0);
             }
         }
         return true;

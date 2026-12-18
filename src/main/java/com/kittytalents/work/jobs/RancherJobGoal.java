@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -129,14 +129,8 @@ public class RancherJobGoal extends AbstractCatJobGoal {
 
         // Shear Sheep
         if (targetAnimal instanceof Sheep sheep && sheep.readyForShearing()) {
-            List<ItemStack> woolDrops = sheep.onSheared(null, new ItemStack(Items.SHEARS), sl, sheep.blockPosition(), 0);
-            sheep.setSheared(true);
-            for (ItemStack w : woolDrops) {
-                if (cat.getJobData().getFilter().matches(w)) {
-                    WorkInventoryHelper.storeProducedItem(cat, w);
-                }
-            }
-            sl.playSound(null, sheep, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
+            // Wool drops next to the sheep; the item pickup above collects it on the next pass.
+            sheep.shear(sl, SoundSource.PLAYERS, new ItemStack(Items.SHEARS));
             targetAnimal = null;
             return true;
         }
@@ -146,7 +140,7 @@ public class RancherJobGoal extends AbstractCatJobGoal {
             ItemStack feed = WorkInventoryHelper.extractMatchingSupply(cat, targetAnimal::isFood, 1);
             if (!feed.isEmpty()) {
                 targetAnimal.setInLove(null);
-                sl.playSound(null, targetAnimal, SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.8F, 1.0F);
+                sl.playSound(null, targetAnimal, SoundEvents.GENERIC_EAT.value(), SoundSource.NEUTRAL, 0.8F, 1.0F);
                 targetAnimal = null;
                 return true;
             }

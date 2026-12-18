@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -28,8 +28,8 @@ public class KittyWhistleItem extends Item {
     }
 
     public WhistleCommand getCommand(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("WhistleCmd")) {
-            int idx = stack.getTag().getInt("WhistleCmd");
+        if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("WhistleCmd")) {
+            int idx = com.kittytalents.util.ItemNbt.get(stack).getIntOr("WhistleCmd", 0);
             if (idx >= 0 && idx < WhistleCommand.values().length) {
                 return WhistleCommand.values()[idx];
             }
@@ -38,27 +38,25 @@ public class KittyWhistleItem extends Item {
     }
 
     public void setCommand(ItemStack stack, WhistleCommand cmd) {
-        stack.getOrCreateTag().putInt("WhistleCmd", cmd.ordinal());
+        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("WhistleCmd", cmd.ordinal()));
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
 
         if (player.isShiftKeyDown()) {
-            if (level.isClientSide) {
-                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
-                        net.minecraftforge.api.distmarker.Dist.CLIENT,
-                        () -> () -> com.kittytalents.client.ClientModEvents.openWhistleScreen()
+            if (level.isClientSide()) {
+                com.kittytalents.util.Sided.client(() -> com.kittytalents.client.ClientModEvents.openWhistleScreen()
                 );
             }
-            return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         // Blow Whistle!
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.get(), SoundSource.PLAYERS, 1.0F, 1.8F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.0F, 1.8F);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             int radius = KittyTalentsConfig.COMMON.whistleRadius.get();
             List<TalentedCat> cats = level.getEntitiesOfClass(
                     TalentedCat.class,
@@ -122,14 +120,16 @@ public class KittyWhistleItem extends Item {
                 count++;
             }
 
-            player.displayClientMessage(Component.literal("Whistle: " + cmd.getTitle() + " (" + count + " cats commanded)").withStyle(ChatFormatting.GREEN), true);
+            player.sendOverlayMessage(Component.literal("Whistle: " + cmd.getTitle() + " (" + count + " cats commanded)").withStyle(ChatFormatting.GREEN));
         }
 
-        return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         WhistleCommand cmd = getCommand(stack);
         tooltip.add(Component.literal("Mode: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(cmd.getTitle()).withStyle(ChatFormatting.YELLOW)));

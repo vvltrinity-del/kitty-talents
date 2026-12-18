@@ -71,7 +71,7 @@ public final class CatSchema {
     private CatSchema() {}
 
     public static int versionOf(CompoundTag root) {
-        return root.contains(KEY_SCHEMA) ? root.getInt(KEY_SCHEMA) : 0;
+        return root.contains(KEY_SCHEMA) ? root.getIntOr(KEY_SCHEMA, 0) : 0;
     }
 
     /**
@@ -93,31 +93,31 @@ public final class CatSchema {
 
     private static void migrate2to3(CompoundTag root) {
         if (!root.contains(KEY_SKIN) && root.contains(KEY_LEGACY_SKIN_ID)) {
-            root.putString(KEY_SKIN, legacySkin(root.getInt(KEY_LEGACY_SKIN_ID)));
+            root.putString(KEY_SKIN, legacySkin(root.getIntOr(KEY_LEGACY_SKIN_ID, 0)));
         }
         root.remove(KEY_LEGACY_SKIN_ID);
     }
 
     private static void migrate1to2(CompoundTag root) {
         for (String key : ABILITY_SLOT_KEYS) {
-            if ("pounce".equalsIgnoreCase(root.getString(key))) root.remove(key);
+            if ("pounce".equalsIgnoreCase(root.getStringOr(key, ""))) root.remove(key);
         }
     }
 
     private static void migrate0to1(CompoundTag root, CompoundTag forgeData) {
         // 1. CatMode ordinal -> name (prerequisite for the planned mode merge, which reorders the enum).
         if (!root.contains(KEY_MODE_NAME) && root.contains(KEY_LEGACY_MODE_ORDINAL)) {
-            int ordinal = root.getInt(KEY_LEGACY_MODE_ORDINAL);
+            int ordinal = root.getIntOr(KEY_LEGACY_MODE_ORDINAL, 0);
             String name = ordinal >= 0 && ordinal < LEGACY_MODE_ORDER.size() ? LEGACY_MODE_ORDER.get(ordinal) : "DOCILE";
             root.putString(KEY_MODE_NAME, name);
         }
 
         // 2. Ability cooldowns: ForgeData "cooldown_<id>" longs -> root AbilityCooldowns compound.
-        CompoundTag cooldowns = root.getCompound(KEY_ABILITY_COOLDOWNS);
+        CompoundTag cooldowns = root.getCompoundOrEmpty(KEY_ABILITY_COOLDOWNS);
         List<String> moved = new ArrayList<>();
-        for (String key : forgeData.getAllKeys()) {
+        for (String key : forgeData.keySet()) {
             if (key.startsWith(LEGACY_COOLDOWN_PREFIX)) {
-                cooldowns.putLong(key.substring(LEGACY_COOLDOWN_PREFIX.length()), forgeData.getLong(key));
+                cooldowns.putLong(key.substring(LEGACY_COOLDOWN_PREFIX.length()), forgeData.getLongOr(key, 0L));
                 moved.add(key);
             }
         }
@@ -125,12 +125,12 @@ public final class CatSchema {
         if (!cooldowns.isEmpty()) root.put(KEY_ABILITY_COOLDOWNS, cooldowns);
 
         // 3. Spirit Catnip flag (fed but not yet bred) -> root field.
-        if (forgeData.getBoolean("SpiritCatnipUsed")) root.putBoolean(KEY_SPIRIT_PRIMED, true);
+        if (forgeData.getBooleanOr("SpiritCatnipUsed", false)) root.putBoolean(KEY_SPIRIT_PRIMED, true);
         forgeData.remove("SpiritCatnipUsed");
 
         // 4. Mutation was double-written to ForgeData; root is authoritative, ForgeData only fills a gap.
         if (!root.contains(KEY_MUTATION) && forgeData.contains(KEY_MUTATION)) {
-            root.putString(KEY_MUTATION, forgeData.getString(KEY_MUTATION));
+            root.putString(KEY_MUTATION, forgeData.getStringOr(KEY_MUTATION, ""));
         }
         forgeData.remove(KEY_MUTATION);
 

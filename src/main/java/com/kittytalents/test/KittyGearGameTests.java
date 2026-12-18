@@ -11,7 +11,7 @@ import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,8 +50,8 @@ public class KittyGearGameTests {
 
     /** Drag: pick the stack up from the inventory slot, drop it on the gear slot. */
     private static void drag(CatTalentMenu m, FakePlayer p, int inv, int gearSlot) {
-        m.clicked(menuIndex(inv), 0, ClickType.PICKUP, p);
-        m.clicked(gearSlot, 0, ClickType.PICKUP, p);
+        m.clicked(menuIndex(inv), 0, ContainerInput.PICKUP, p);
+        m.clicked(gearSlot, 0, ContainerInput.PICKUP, p);
     }
 
     private static void give(FakePlayer p, int inv, Item item, int count) {
@@ -76,7 +76,7 @@ public class KittyGearGameTests {
                 drag(m, p, 0, slot);
                 h.assertTrue(CatGearRules.get(c, slot).isEmpty(), "slot " + slot + " accepted " + wrong);
                 h.assertTrue(m.getCarried().is(wrong), "a refused item stays on the cursor (slot " + slot + ")");
-                m.clicked(menuIndex(0), 0, ClickType.PICKUP, p); // put it back
+                m.clicked(menuIndex(0), 0, ContainerInput.PICKUP, p); // put it back
                 give(p, 0, right[slot], 1);
                 drag(m, p, 0, slot);
                 h.assertTrue(CatGearRules.get(c, slot).is(right[slot]), "slot " + slot + " should take " + right[slot]);
@@ -103,15 +103,15 @@ public class KittyGearGameTests {
             give(p, 0, Items.DIAMOND_CHESTPLATE, 1);
             drag(m, p, 0, 2);
             h.assertTrue(CatGearRules.get(c, 2).isEmpty(), "drag must refuse diamond armor at rank 0");
-            m.clicked(menuIndex(0), 0, ClickType.PICKUP, p);
-            m.clicked(menuIndex(0), 0, ClickType.QUICK_MOVE, p);
+            m.clicked(menuIndex(0), 0, ContainerInput.PICKUP, p);
+            m.clicked(menuIndex(0), 0, ContainerInput.QUICK_MOVE, p);
             h.assertTrue(CatGearRules.get(c, 2).isEmpty() && p.getInventory().getItem(0).is(Items.DIAMOND_CHESTPLATE), "shift-click must refuse it too");
             give(p, 1, Items.DIAMOND_SWORD, 1);
-            m.clicked(menuIndex(1), 0, ClickType.QUICK_MOVE, p);
+            m.clicked(menuIndex(1), 0, ContainerInput.QUICK_MOVE, p);
             h.assertTrue(CatGearRules.get(c, 0).isEmpty(), "diamond sword needs Cat Armory 1");
             c.setTalentLevel(Talents.CAT_ARMOR, 1);
             h.assertTrue(CatGearRules.refusal(c, 2, new ItemStack(Items.NETHERITE_CHESTPLATE)) != null, "netherite needs rank 3");
-            m.clicked(menuIndex(0), 0, ClickType.QUICK_MOVE, p);
+            m.clicked(menuIndex(0), 0, ContainerInput.QUICK_MOVE, p);
             h.assertTrue(CatGearRules.get(c, 2).is(Items.DIAMOND_CHESTPLATE), "at rank 1 shift-click equips it");
             h.succeed();
         } finally {
@@ -128,7 +128,7 @@ public class KittyGearGameTests {
             c.setTalentLevel(Talents.CAT_ARMORY, 5);
             CatTalentMenu m = open(p, c);
             give(p, 4, ModItems.CAT_COLLAR.get(), 5);
-            m.clicked(menuIndex(4), 0, ClickType.QUICK_MOVE, p);
+            m.clicked(menuIndex(4), 0, ContainerInput.QUICK_MOVE, p);
             h.assertTrue(c.getCosmeticSlot(0).is(ModItems.CAT_COLLAR.get()) && c.getCosmeticSlot(0).getCount() == 1, "one collar into the first cosmetic slot");
             h.assertTrue(p.getInventory().getItem(4).getCount() == 4, "four collars stay, got " + p.getInventory().getItem(4).getCount());
 
@@ -137,9 +137,9 @@ public class KittyGearGameTests {
             give(p, 0, Items.GOLDEN_SWORD, 1);
             drag(m, p, 0, 0);
             h.assertTrue(c.getEquippedWeapon().is(Items.GOLDEN_SWORD) && m.getCarried().is(Items.IRON_SWORD), "swap puts the old sword on the cursor");
-            m.clicked(menuIndex(0), 0, ClickType.PICKUP, p);
+            m.clicked(menuIndex(0), 0, ContainerInput.PICKUP, p);
 
-            m.clicked(0, 0, ClickType.QUICK_MOVE, p);
+            m.clicked(0, 0, ContainerInput.QUICK_MOVE, p);
             h.assertTrue(c.getEquippedWeapon().isEmpty(), "shift-click on a gear slot unequips");
             h.assertTrue(p.getInventory().countItem(Items.GOLDEN_SWORD) == 1, "the sword goes to the player's inventory");
             h.succeed();
@@ -157,12 +157,12 @@ public class KittyGearGameTests {
             TalentedCat c = ownedCat(h, owner);
             c.setEquippedWeapon(new ItemStack(Items.WOODEN_SWORD));
             CatTalentMenu m = open(stranger, c);
-            m.clicked(0, 0, ClickType.PICKUP, stranger);
+            m.clicked(0, 0, ContainerInput.PICKUP, stranger);
             h.assertTrue(c.getEquippedWeapon().is(Items.WOODEN_SWORD) && m.getCarried().isEmpty(), "a stranger took the weapon");
-            m.clicked(0, 0, ClickType.QUICK_MOVE, stranger);
+            m.clicked(0, 0, ContainerInput.QUICK_MOVE, stranger);
             h.assertTrue(c.getEquippedWeapon().is(Items.WOODEN_SWORD), "a stranger shift-clicked the weapon away");
             give(stranger, 0, Items.IRON_HELMET, 1);
-            m.clicked(menuIndex(0), 0, ClickType.QUICK_MOVE, stranger);
+            m.clicked(menuIndex(0), 0, ContainerInput.QUICK_MOVE, stranger);
             h.assertTrue(c.getArmorSlotItem(1).isEmpty(), "a stranger equipped a helmet");
             h.succeed();
         } finally {

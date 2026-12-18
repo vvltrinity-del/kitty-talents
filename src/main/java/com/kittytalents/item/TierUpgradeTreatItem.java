@@ -48,7 +48,7 @@ public class TierUpgradeTreatItem extends Item {
         if (target instanceof TalentedCat cat && (cat.isOwnedBy(player) || cat.isTrusted(player.getUUID()))) {
             if (!cat.isIncapacitated()) {
                 if (cat.getProductionTier() == this.prerequisiteTier) {
-                    if (!player.level().isClientSide) {
+                    if (!player.level().isClientSide()) {
                         cat.setProductionTier(this.targetTier);
                         if (!player.getAbilities().instabuild) {
                             stack.shrink(1);
@@ -61,32 +61,23 @@ public class TierUpgradeTreatItem extends Item {
                             spawnTierParticles(serverLevel, cat, targetTier);
                         }
 
-                        player.displayClientMessage(
-                                Component.literal("✦ Upgraded ").withStyle(ChatFormatting.GOLD)
+                        player.sendOverlayMessage(Component.literal("✦ Upgraded ").withStyle(ChatFormatting.GOLD)
                                         .append(Component.literal(cat.getName().getString()).withStyle(ChatFormatting.WHITE))
                                         .append(Component.literal(" to ").withStyle(ChatFormatting.GOLD))
                                         .append(Component.literal(targetTier.getDisplayName() + " Production Tier!").withStyle(targetTier.getFormatting()))
-                                        .append(Component.literal(" ✦").withStyle(ChatFormatting.GOLD)),
-                                true
-                        );
+                                        .append(Component.literal(" ✦").withStyle(ChatFormatting.GOLD)));
                     }
-                    return InteractionResult.sidedSuccess(player.level().isClientSide);
+                    return InteractionResult.SUCCESS;
                 } else if (cat.getProductionTier().ordinal() >= this.targetTier.ordinal()) {
-                    if (!player.level().isClientSide) {
-                        player.displayClientMessage(
-                                Component.literal(cat.getName().getString() + " is already at " + cat.getProductionTier().getDisplayName() + " Tier or higher!").withStyle(ChatFormatting.YELLOW),
-                                true
-                        );
+                    if (!player.level().isClientSide()) {
+                        player.sendOverlayMessage(Component.literal(cat.getName().getString() + " is already at " + cat.getProductionTier().getDisplayName() + " Tier or higher!").withStyle(ChatFormatting.YELLOW));
                     }
-                    return InteractionResult.sidedSuccess(player.level().isClientSide);
+                    return InteractionResult.SUCCESS;
                 } else {
-                    if (!player.level().isClientSide) {
-                        player.displayClientMessage(
-                                Component.literal(cat.getName().getString() + " must reach " + prerequisiteTier.getDisplayName() + " Tier before using this treat!").withStyle(ChatFormatting.RED),
-                                true
-                        );
+                    if (!player.level().isClientSide()) {
+                        player.sendOverlayMessage(Component.literal(cat.getName().getString() + " must reach " + prerequisiteTier.getDisplayName() + " Tier before using this treat!").withStyle(ChatFormatting.RED));
                     }
-                    return InteractionResult.sidedSuccess(player.level().isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
@@ -108,15 +99,17 @@ public class TierUpgradeTreatItem extends Item {
         };
 
         for (int i = 0; i < 20; i++) {
-            double ox = (level.random.nextDouble() - 0.5D) * 0.8D;
-            double oy = level.random.nextDouble() * 0.8D;
-            double oz = (level.random.nextDouble() - 0.5D) * 0.8D;
+            double ox = (level.getRandom().nextDouble() - 0.5D) * 0.8D;
+            double oy = level.getRandom().nextDouble() * 0.8D;
+            double oz = (level.getRandom().nextDouble() - 0.5D) * 0.8D;
             level.sendParticles(particle, cat.getX() + ox, cat.getY() + oy, cat.getZ() + oz, 1, 0, 0.05D, 0, 0.02D);
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Production Tier Catalyst").withStyle(targetTier.getFormatting(), ChatFormatting.BOLD));
         tooltip.add(Component.literal("Prerequisite: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(prerequisiteTier.getDisplayName() + " Tier").withStyle(prerequisiteTier.getFormatting())));

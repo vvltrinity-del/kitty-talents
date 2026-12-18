@@ -11,18 +11,17 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public class TalentedCatPackLayer extends RenderLayer<TalentedCat, KTCatModel> {
-    private static final ResourceLocation PACK_TEX = new ResourceLocation("kittytalents", "textures/models/accessories/cat_backpack.png");
+public class TalentedCatPackLayer extends KTCatLayer {
+    private static final Identifier PACK_TEX = Identifier.fromNamespaceAndPath("kittytalents", "textures/models/accessories/cat_backpack.png");
     private final ModelPart packPart;
 
-    public TalentedCatPackLayer(RenderLayerParent<TalentedCat, KTCatModel> parent) {
+    public TalentedCatPackLayer(RenderLayerParent<TalentedCatRenderState, KTCatModel> parent) {
         super(parent);
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
@@ -43,7 +42,7 @@ public class TalentedCatPackLayer extends RenderLayer<TalentedCat, KTCatModel> {
     }
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, TalentedCat cat,
+    protected void render(PoseStack poseStack, KTBuffers buffer, int packedLight, TalentedCat cat,
                        float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
         if (cat.isInvisible()) return;
         Minecraft mc = Minecraft.getInstance();
@@ -53,8 +52,8 @@ public class TalentedCatPackLayer extends RenderLayer<TalentedCat, KTCatModel> {
         if (cat.getTalentLevel(Talents.KITTY_PACK) > 0 || (cat.getCatPack() != null && cat.getPackSlotCount() > 0)) {
             poseStack.pushPose();
             this.getParentModel().translateToAnchor(KTCatModel.Anchor.BACK, poseStack);
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(PACK_TEX));
-            this.packPart.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            VertexConsumer vc = buffer.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(PACK_TEX));
+            this.packPart.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
             poseStack.popPose();
         }
     }

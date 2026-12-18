@@ -99,7 +99,7 @@ public class PacketTwineAction extends PacketBase {
         if (!access.allowed()) {
             if (access.denial() == CatPermissions.Denial.NOT_TWINED && !TwineManager.isPlayerTwined(sender.getUUID())) {
                 // The client thinks it's twined with this cat but the server doesn't: end the client's session.
-                PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> sender), new PacketSyncTwine(catEntityId, false));
+                PacketHandler.INSTANCE.send(new PacketSyncTwine(catEntityId, false), PacketDistributor.PLAYER.with(sender));
             }
             return false;
         }
@@ -132,24 +132,24 @@ public class PacketTwineAction extends PacketBase {
         TalentedCat cat = access.cat();
         if (!access.allowed()) {
             if (access.denial() == CatPermissions.Denial.NOT_ALLOWED) {
-                sender.displayClientMessage(Component.literal("You do not have permission to Twine with this cat!").withStyle(ChatFormatting.RED), true);
+                sender.sendOverlayMessage(Component.literal("You do not have permission to Twine with this cat!").withStyle(ChatFormatting.RED));
             } else if (access.denial() == CatPermissions.Denial.TOO_FAR) {
-                sender.displayClientMessage(Component.literal("Cat is too far away to Twine!").withStyle(ChatFormatting.RED), true);
+                sender.sendOverlayMessage(Component.literal("Cat is too far away to Twine!").withStyle(ChatFormatting.RED));
             }
             return false;
         }
         if (cat.isIncapacitated()) {
-            sender.displayClientMessage(Component.literal("Cannot Twine with an incapacitated cat!").withStyle(ChatFormatting.RED), true);
+            sender.sendOverlayMessage(Component.literal("Cannot Twine with an incapacitated cat!").withStyle(ChatFormatting.RED));
             return false;
         }
         if (cat.isTwined() && !cat.isTwinedWith(sender)) {
-            sender.displayClientMessage(Component.literal("Another player is already controlling this cat!").withStyle(ChatFormatting.RED), true);
+            sender.sendOverlayMessage(Component.literal("Another player is already controlling this cat!").withStyle(ChatFormatting.RED));
             return false;
         }
         // Riding your own cat: hop off and Twine, instead of being told you can't.
         if (sender.getVehicle() == cat) sender.stopRiding();
         if (cat.isVehicle() || cat.isPassenger()) {
-            sender.displayClientMessage(Component.literal("Your cat can't be twined while riding or being ridden.").withStyle(ChatFormatting.RED), true);
+            sender.sendOverlayMessage(Component.literal("Your cat can't be twined while riding or being ridden.").withStyle(ChatFormatting.RED));
             return false;
         }
         if (!sender.isAlive() || sender.isSpectator() || sender.isSleeping()) return false;

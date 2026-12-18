@@ -2,9 +2,9 @@ package com.kittytalents.test;
 
 import com.kittytalents.KittyTalents;
 import net.minecraft.gametest.framework.GameTestServer;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**

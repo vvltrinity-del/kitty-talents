@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "kittytalents:catnip_treat",
+    "minecraft:coal"
+  ],
+  "result": {
+    "id": "kittytalents:coal_cat_treat"
+  }
+}

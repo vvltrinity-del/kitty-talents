@@ -23,35 +23,37 @@ public class CatCollarItem extends Item {
     }
 
     public static DyeColor getColor(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("CollarColor")) {
-            return DyeColor.byName(stack.getTag().getString("CollarColor"), DyeColor.RED);
+        if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("CollarColor")) {
+            return DyeColor.byName(com.kittytalents.util.ItemNbt.get(stack).getStringOr("CollarColor", ""), DyeColor.RED);
         }
         return DyeColor.RED;
     }
 
     public static void setColor(ItemStack stack, DyeColor color) {
-        stack.getOrCreateTag().putString("CollarColor", color.getName());
+        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putString("CollarColor", color.getName()));
     }
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof TalentedCat cat && cat.isOwnedBy(player)) {
             DyeColor color = getColor(stack);
-            cat.setCollarColor(color);
-            cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.2F);
+            cat.setComponent(net.minecraft.core.component.DataComponents.CAT_COLLAR, color);
+            cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.2F);
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
-            if (!player.level().isClientSide) {
-                player.displayClientMessage(Component.literal("Equipped " + color.getName() + " collar on " + cat.getName().getString() + "!").withStyle(ChatFormatting.GOLD), true);
+            if (!player.level().isClientSide()) {
+                player.sendOverlayMessage(Component.literal("Equipped " + color.getName() + " collar on " + cat.getName().getString() + "!").withStyle(ChatFormatting.GOLD));
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         DyeColor color = getColor(stack);
         tooltip.add(Component.literal("Color: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(color.getName().toUpperCase()).withStyle(ChatFormatting.YELLOW)));

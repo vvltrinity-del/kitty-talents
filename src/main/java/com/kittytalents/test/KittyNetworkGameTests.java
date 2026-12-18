@@ -17,7 +17,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.item.DyeColor;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -100,7 +100,7 @@ public class KittyNetworkGameTests {
             h.assertFalse(PacketTrainTalent.apply(stranger, id, Talents.POUNCE.getId()), "train");
             h.assertFalse(PacketRespecTalents.apply(stranger, id), "respec");
             h.assertFalse(PacketOpenCatPack.apply(stranger, id), "open pack");
-            h.assertFalse(PacketManageTrust.apply(stranger, id, PacketManageTrust.ADD, stranger.getGameProfile().getName()), "trust self");
+            h.assertFalse(PacketManageTrust.apply(stranger, id, PacketManageTrust.ADD, stranger.getGameProfile().name()), "trust self");
             h.assertFalse(PacketManageTrust.apply(stranger, id, PacketManageTrust.REMOVE, owner.getUUID().toString()), "trust remove");
             h.assertFalse(PacketTwineAction.apply(stranger, id, PacketTwineAction.ActionType.TWINE_START, 0), "twine start");
             var loadout = new CatLoadout(c.getCatRole(), c.getPrimaryElement(), "feline_dash", "feline_hiss", "healing_purr", "catnip_frenzy");
@@ -135,8 +135,8 @@ public class KittyNetworkGameTests {
         FakePlayer other = join(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
-            c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().getName());
-            c.addTrustedPlayer(other.getUUID(), other.getGameProfile().getName());
+            c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().name());
+            c.addTrustedPlayer(other.getUUID(), other.getGameProfile().name());
             int id = c.getId();
             int points = c.getSkillPoints();
 
@@ -157,7 +157,7 @@ public class KittyNetworkGameTests {
             h.assertFalse(PacketChangeCatMode.apply(trusted, id, CatMode.GUARD.ordinal()), "ex-co-owner still has access");
 
             // Co-owners must be online real players: a FakePlayer name is never accepted.
-            h.assertFalse(PacketManageTrust.apply(owner, id, PacketManageTrust.ADD, trusted.getGameProfile().getName()), "FakePlayer added as co-owner");
+            h.assertFalse(PacketManageTrust.apply(owner, id, PacketManageTrust.ADD, trusted.getGameProfile().name()), "FakePlayer added as co-owner");
             h.assertTrue(PacketManageTrust.apply(owner, id, PacketManageTrust.REMOVE, other.getUUID().toString()) && !c.isTrusted(other), "owner remove");
             h.succeed();
         } finally {
@@ -219,7 +219,7 @@ public class KittyNetworkGameTests {
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
             int id = c.getId();
-            owner.moveTo(c.getX() + 100.0D, c.getY(), c.getZ());
+            owner.snapTo(c.getX() + 100.0D, c.getY(), c.getZ());
             CatMode mode = c.getCatMode();
 
             h.assertTrue(CatPermissions.check(owner, id, CatAction.STYLE).denial() == CatPermissions.Denial.TOO_FAR, "expected TOO_FAR");
@@ -233,7 +233,7 @@ public class KittyNetworkGameTests {
             h.assertTrue(PacketWhistleCommand.apply(owner, com.kittytalents.entity.WhistleCommand.GUARD.ordinal()) == 0, "whistle beyond 64 blocks");
             h.assertTrue(c.getCatMode() == mode && !c.isTwined(), "A far-away request changed the cat");
 
-            owner.moveTo(c.getX() + 20.0D, c.getY(), c.getZ()); // inside the 32-block screen range, outside Twine's 16
+            owner.snapTo(c.getX() + 20.0D, c.getY(), c.getZ()); // inside the 32-block screen range, outside Twine's 16
             h.assertTrue(PacketChangeCatSkin.apply(owner, id, "kittytalents:red"), "skin from 20 blocks should work");
             h.assertFalse(PacketTwineAction.apply(owner, id, PacketTwineAction.ActionType.TWINE_START, 0), "twine from 20 blocks");
             h.succeed();
@@ -248,7 +248,7 @@ public class KittyNetworkGameTests {
     public static void testNonCatEntityIdIsRefused(GameTestHelper h) {
         FakePlayer owner = join(h, new BlockPos(3, 2, 2));
         try {
-            Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 2, 2));
+            Pig pig = h.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 2, 2));
             pig.setNoAi(true);
             int pigId = pig.getId();
             int missing = Integer.MAX_VALUE;
@@ -281,7 +281,7 @@ public class KittyNetworkGameTests {
         FakePlayer trusted = join(h, new BlockPos(2, 2, 3));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
-            c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().getName());
+            c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().name());
             int id = c.getId();
 
             h.assertFalse(input(id, 0.0F).apply(owner), "input without a session");
@@ -413,7 +413,7 @@ public class KittyNetworkGameTests {
         FakePlayer trusted = join(h, new BlockPos(2, 2, 3));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
-            c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().getName());
+            c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().name());
             h.assertTrue(PacketTwineAction.apply(trusted, c.getId(), PacketTwineAction.ActionType.TWINE_START, 0), "co-owner twine");
             h.assertTrue(PacketManageTrust.apply(owner, c.getId(), PacketManageTrust.REMOVE, trusted.getUUID().toString()), "remove co-owner");
             assertRestored(h, trusted, c, "after the co-owner was removed");

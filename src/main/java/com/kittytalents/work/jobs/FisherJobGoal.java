@@ -62,13 +62,13 @@ public class FisherJobGoal extends AbstractCatJobGoal {
         int fisherRank = Math.max(1, cat.getTalentLevel(Talents.FISHER_CAT));
 
         LootParams params = new LootParams.Builder(sl)
-                .withParameter(LootContextParams.ORIGIN, pos.getCenter())
+                .withParameter(LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(pos))
                 .withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD))
                 .withParameter(LootContextParams.THIS_ENTITY, cat)
                 .withLuck(fisherRank)
                 .create(LootContextParamSets.FISHING);
 
-        LootTable table = sl.getServer().getLootData().getLootTable(BuiltInLootTables.FISHING);
+        LootTable table = sl.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> catches = table.getRandomItems(params);
         if (catches.isEmpty()) {
             catches = List.of(new ItemStack(Items.COD));

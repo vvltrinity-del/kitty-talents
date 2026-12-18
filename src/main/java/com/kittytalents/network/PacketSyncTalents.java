@@ -3,7 +3,6 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -44,6 +43,6 @@ public class PacketSyncTalents extends PacketBase {
 
     @Override
     protected void handleClient() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPacketHandlers.handleSyncTalents(entityId, skillPoints, talentMap));
+        com.kittytalents.util.Sided.client(() -> ClientPacketHandlers.handleSyncTalents(entityId, skillPoints, talentMap));
     }
 }

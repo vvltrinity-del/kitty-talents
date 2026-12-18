@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -42,33 +42,33 @@ public class BasePinItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer sp) PacketSyncBaseAreas.send(sp, true);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(target instanceof TalentedCat cat) || !player.isShiftKeyDown()) return InteractionResult.PASS;
         if (!cat.isOwnedBy(player)) return InteractionResult.PASS;
-        if (player.level().isClientSide) return InteractionResult.SUCCESS;
+        if (player.level().isClientSide()) return InteractionResult.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
-        CompoundTag tag = held.getOrCreateTag();
-        if (tag.hasUUID("Cat") && tag.getUUID("Cat").equals(cat.getUUID())) {
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(held);
+        if (com.kittytalents.util.NbtCompat.hasUUID(tag, "Cat") && com.kittytalents.util.NbtCompat.getUUID(tag, "Cat").equals(cat.getUUID())) {
             tag.remove("Cat");
             if (cat.getGuardPost() != null) {
                 cat.setGuardPost(null);
-                player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.post_cleared", cat.getName()).withStyle(ChatFormatting.YELLOW), true);
+                player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.post_cleared", cat.getName()).withStyle(ChatFormatting.YELLOW));
             } else {
-                player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.unselected", cat.getName()).withStyle(ChatFormatting.GRAY), true);
+                player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.unselected", cat.getName()).withStyle(ChatFormatting.GRAY));
             }
-            return InteractionResult.CONSUME;
+            { com.kittytalents.util.ItemNbt.set(held, tag); return InteractionResult.CONSUME; }
         }
-        tag.putUUID("Cat", cat.getUUID());
+        com.kittytalents.util.NbtCompat.putUUID(tag, "Cat", cat.getUUID());
         tag.putString("CatName", cat.getName().getString());
-        player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.selected", cat.getName()).withStyle(ChatFormatting.AQUA), true);
-        return InteractionResult.CONSUME;
+        player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.selected", cat.getName()).withStyle(ChatFormatting.AQUA));
+        { com.kittytalents.util.ItemNbt.set(held, tag); return InteractionResult.CONSUME; }
     }
 
     @Override
@@ -76,69 +76,70 @@ public class BasePinItem extends Item {
         Player player = context.getPlayer();
         Level level = context.getLevel();
         if (player == null) return InteractionResult.PASS;
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
         ServerPlayer sp = (ServerPlayer) player;
         ItemStack stack = context.getItemInHand();
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
         BlockPos pos = context.getClickedPos();
 
         // Sneak + block with a selected cat: guard post.
-        if (player.isShiftKeyDown() && tag.hasUUID("Cat")) {
-            UUID id = tag.getUUID("Cat");
+        if (player.isShiftKeyDown() && com.kittytalents.util.NbtCompat.hasUUID(tag, "Cat")) {
+            UUID id = com.kittytalents.util.NbtCompat.getUUID(tag, "Cat");
             Entity e = ((ServerLevel) level).getEntity(id);
             if (e instanceof TalentedCat cat && cat.isOwnedBy(player)) {
                 cat.setGuardPost(pos);
-                player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.post_set", cat.getName(), pos.toShortString()).withStyle(ChatFormatting.GREEN), true);
+                player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.post_set", cat.getName(), pos.toShortString()).withStyle(ChatFormatting.GREEN));
             } else {
-                player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.cat_gone", tag.getString("CatName")).withStyle(ChatFormatting.RED), true);
+                player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.cat_gone", tag.getStringOr("CatName", "")).withStyle(ChatFormatting.RED));
             }
             tag.remove("Cat");
-            return InteractionResult.CONSUME;
+            { com.kittytalents.util.ItemNbt.set(stack, tag); return InteractionResult.CONSUME; }
         }
 
         // Corners: first click stores A, second makes (or resizes) the area.
         if (!tag.contains("CornerA")) {
-            tag.put("CornerA", NbtUtils.writeBlockPos(pos));
-            player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.corner_a", pos.toShortString()).withStyle(ChatFormatting.AQUA), true);
-            return InteractionResult.CONSUME;
+            tag.put("CornerA", com.kittytalents.util.NbtCompat.writeBlockPos(pos));
+            player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.corner_a", pos.toShortString()).withStyle(ChatFormatting.AQUA));
+            { com.kittytalents.util.ItemNbt.set(stack, tag); return InteractionResult.CONSUME; }
         }
-        BlockPos a = NbtUtils.readBlockPos(tag.getCompound("CornerA"));
+        BlockPos a = com.kittytalents.util.NbtCompat.readBlockPos(tag.getCompoundOrEmpty("CornerA"));
         tag.remove("CornerA");
-        BaseAreas bases = BaseAreas.get(sp.server);
-        String dim = level.dimension().location().toString();
+        BaseAreas bases = BaseAreas.get(sp.level().getServer());
+        String dim = level.dimension().identifier().toString();
         if (tag.contains("ResizeId")) {
-            int id = tag.getInt("ResizeId");
+            int id = tag.getIntOr("ResizeId", 0);
             tag.remove("ResizeId");
             boolean ok = bases.resize(player.getUUID(), id, dim, a, pos);
-            player.displayClientMessage(Component.translatable(ok ? "message.kittytalents.base_pin.resized" : "message.kittytalents.base_pin.too_big").withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.translatable(ok ? "message.kittytalents.base_pin.resized" : "message.kittytalents.base_pin.too_big").withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED));
         } else {
             BaseAreas.Area area = bases.add(player.getUUID(), dim, a, pos);
             if (area == null) {
-                player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.too_big").withStyle(ChatFormatting.RED), true);
+                player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.too_big").withStyle(ChatFormatting.RED));
             } else {
-                player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.added", area.name(), area.sizeX(), area.sizeZ()).withStyle(ChatFormatting.GREEN), true);
+                player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.added", area.name(), area.sizeX(), area.sizeZ()).withStyle(ChatFormatting.GREEN));
             }
         }
         PacketSyncBaseAreas.send(sp, false);
-        return InteractionResult.CONSUME;
+        { com.kittytalents.util.ItemNbt.set(stack, tag); return InteractionResult.CONSUME; }
     }
 
-    @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (level.isClientSide && selected && entity instanceof Player p && p.tickCount % 8 == 0) {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> com.kittytalents.client.ClientBaseAreas.drawBorders(level, p));
+    /** Client: while a Base Pin is held, outline the player's bases (26.x only ticks inventories on the server). */
+    public static void clientHeldTick(Level level, Player p) {
+        if (p.tickCount % 8 == 0 && p.getMainHandItem().getItem() instanceof BasePinItem) {
+            com.kittytalents.util.Sided.client(() -> com.kittytalents.client.ClientBaseAreas.drawBorders(level, p));
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.translatable("item.kittytalents.base_pin.tip1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.kittytalents.base_pin.tip2").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.kittytalents.base_pin.tip3").withStyle(ChatFormatting.GRAY));
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
         if (tag != null && tag.contains("CatName")) {
-            tooltip.add(Component.translatable("item.kittytalents.base_pin.selected", tag.getString("CatName")).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("item.kittytalents.base_pin.selected", tag.getStringOr("CatName", "")).withStyle(ChatFormatting.AQUA));
         }
     }
 }

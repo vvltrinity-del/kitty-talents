@@ -44,7 +44,7 @@ public class PacketConductCat extends PacketBase {
 
     @Override
     protected void handleServer(ServerPlayer player) {
-        ServerLevel serverLevel = player.serverLevel();
+        ServerLevel serverLevel = player.level();
         CatDirectory dir = CatDirectory.get(serverLevel);
         CatDirectory.Entry entry = dir.getEntry(catUUID);
 
@@ -56,12 +56,12 @@ public class PacketConductCat extends PacketBase {
                 player.sendSystemMessage(Component.literal("§c[Producer Stick] Conduct rejected: Cat not found or loaded in current dimension! (Code: ERR_CAT_NOT_FOUND)"));
                 return;
             }
-            if (!serverLevel.dimension().location().toString().equals(entry.dimension)) {
+            if (!serverLevel.dimension().identifier().toString().equals(entry.dimension)) {
                 player.sendSystemMessage(Component.literal("§c[Producer Stick] Conduct rejected: Cat is in another dimension (" + entry.dimension + ")! (Code: ERR_DIFF_DIM)"));
                 return;
             }
             // Entities load a few ticks after their chunk: load the area and retry for up to 2 seconds.
-            serverLevel.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(entry.pos), 2, entry.pos);
+            serverLevel.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(entry.pos), 2);
             Pending.add(player, catUUID, action, serverLevel.getGameTime() + 40);
             player.sendSystemMessage(Component.literal("§7[Producer Stick] Calling " + entry.name + " from afar..."));
             return;
@@ -75,7 +75,7 @@ public class PacketConductCat extends PacketBase {
 
     /** Teleports a loaded cat after the permission and safety checks. */
     static void conduct(ServerPlayer player, TalentedCat cat, Action action) {
-        ServerLevel serverLevel = player.serverLevel();
+        ServerLevel serverLevel = player.level();
         CatDirectory dir = CatDirectory.get(serverLevel);
         if (!com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.COMMAND)) {
             player.sendSystemMessage(Component.literal("§c[Producer Stick] Conduct rejected: You do not own or have trust with this cat! (Code: ERR_UNAUTHORIZED)"));
@@ -86,8 +86,8 @@ public class PacketConductCat extends PacketBase {
             return;
         }
 
-        String playerDim = serverLevel.dimension().location().toString();
-        String catDim = cat.level().dimension().location().toString();
+        String playerDim = serverLevel.dimension().identifier().toString();
+        String catDim = cat.level().dimension().identifier().toString();
 
         if (!playerDim.equals(catDim)) {
             player.sendSystemMessage(Component.literal("§c[Producer Stick] Conduct rejected: Cat is in another dimension (" + catDim + ")! (Code: ERR_DIFF_DIM)"));
@@ -125,8 +125,8 @@ public class PacketConductCat extends PacketBase {
             }
 
             // Ensure chunk with bed is loaded
-            ChunkPos bedChunk = new ChunkPos(bedPos);
-            serverLevel.getChunkSource().addRegionTicket(TicketType.PORTAL, bedChunk, 2, bedPos);
+            ChunkPos bedChunk = ChunkPos.containing(bedPos);
+            serverLevel.getChunkSource().addTicketWithRadius(TicketType.PORTAL, bedChunk, 2);
 
             BlockState state = serverLevel.getBlockState(bedPos);
             if (!(state.getBlock() instanceof com.kittytalents.block.CatBedBlock) && !state.is(net.minecraft.tags.BlockTags.BEDS)) {
@@ -186,16 +186,16 @@ public class PacketConductCat extends PacketBase {
             QUEUE.add(new Req(player.getUUID(), cat, action, deadline));
         }
 
-        @net.minecraftforge.eventbus.api.SubscribeEvent
-        public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
-            if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || QUEUE.isEmpty()) return;
-            var server = event.getServer();
+        @net.minecraftforge.eventbus.api.listener.SubscribeEvent
+        public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) {
+            if (QUEUE.isEmpty()) return;
+            var server = event.server();
             java.util.Iterator<Req> it = QUEUE.iterator();
             while (it.hasNext()) {
                 Req r = it.next();
                 ServerPlayer player = server.getPlayerList().getPlayer(r.player());
                 if (player == null) { it.remove(); continue; }
-                ServerLevel level = player.serverLevel();
+                ServerLevel level = player.level();
                 if (level.getEntity(r.cat()) instanceof TalentedCat cat) {
                     it.remove();
                     conduct(player, cat, r.action());

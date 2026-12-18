@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    " I ",
+    " I "
+  ],
+  "key": {
+    "R": "minecraft:red_dye",
+    "I": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "kittytalents:base_pin"
+  }
+}

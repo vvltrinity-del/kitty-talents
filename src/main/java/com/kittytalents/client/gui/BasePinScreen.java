@@ -8,7 +8,7 @@ import com.kittytalents.network.PacketBaseAreaAction;
 import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketSyncBaseAreas;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -80,33 +80,31 @@ public class BasePinScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         KTTheme.frame(g, px, py, pw, ph);
         KTTheme.banner(g, font, px + 6, py + 6, pw - 12, 16, title);
-        g.drawCenteredString(font, KTText.t("base_pin.subtitle", "Right-click two corners to add a base. Sneak-click a cat, then a block, for a guard post."),
-                px + pw / 2, py + 25, KTTheme.TEXT_DIM);
+        g.centeredText(font, KTText.t("base_pin.subtitle", "Right-click two corners to add a base. Sneak-click a cat, then a block, for a guard post."), px + pw / 2, py + 25, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         KTTheme.inset(g, px + 8, py + 36, pw - 16, ph - 44);
         List<PacketSyncBaseAreas.Entry> list = ClientBaseAreas.entries();
         if (list.isEmpty()) {
-            g.drawCenteredString(font, KTText.t("base_pin.none", "No bases yet."), px + pw / 2, py + 52, KTTheme.TEXT_DIM);
+            g.centeredText(font, KTText.t("base_pin.none", "No bases yet."), px + pw / 2, py + 52, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         }
         int y = py + 40;
         int textW = pw - 12 - 4 * 52 - 22;
         for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
             var e = list.get(i);
             if (renaming != e.area().id()) {
-                g.drawString(font, font.plainSubstrByWidth(e.area().name(), textW), px + 14, y + 3, KTTheme.TEXT_GOLD, false);
+                g.text(font, font.plainSubstrByWidth(e.area().name(), textW), px + 14, y + 3, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_GOLD), false);
             }
             String info = e.area().sizeX() + "x" + e.area().sizeZ() + " · " + KTText.s("base_pin.guards", "%s guards", e.guards());
-            g.drawString(font, font.plainSubstrByWidth(info, textW), px + 14, y + 12, KTTheme.TEXT_DIM, false);
+            g.text(font, font.plainSubstrByWidth(info, textW), px + 14, y + 12, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
             y += ROW_H;
         }
-        super.render(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double delta) {
+    public boolean mouseScrolled(double mx, double my, double scrollX, double delta) {
         int max = Math.max(0, ClientBaseAreas.entries().size() - visibleRows());
         int next = Math.max(0, Math.min(max, scroll - (int) Math.signum(delta)));
         if (next != scroll) {

@@ -13,7 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
 import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
@@ -63,9 +63,9 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+    public static boolean onEntityInteract(PlayerInteractEvent.EntityInteractSpecific event) {
         // Cow milking with Catnip Bucket
-        if ((event.getTarget() instanceof net.minecraft.world.entity.animal.Cow || event.getTarget() instanceof net.minecraft.world.entity.animal.MushroomCow) &&
+        if ((event.getTarget() instanceof net.minecraft.world.entity.animal.cow.Cow || event.getTarget() instanceof net.minecraft.world.entity.animal.cow.MushroomCow) &&
                 !((net.minecraft.world.entity.animal.Animal) event.getTarget()).isBaby()) {
             Player player = event.getEntity();
             ItemStack held = player.getItemInHand(event.getHand());
@@ -73,9 +73,8 @@ public class ForgeEvents {
                 player.playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
                 ItemStack milk = net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new ItemStack(ModItems.CATNIP_MILK_BUCKET.get()));
                 player.setItemInHand(event.getHand(), milk);
-                event.setCancellationResult(InteractionResult.sidedSuccess(player.level().isClientSide));
-                event.setCanceled(true);
-                return;
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                return true;
             }
         }
 
@@ -86,15 +85,15 @@ public class ForgeEvents {
             if (held.is(ModItems.CATNIP_TREAT.get())) {
                 if (cat.isTame() && cat.isOwnedBy(player)) {
                     Level level = cat.level();
-                    if (!level.isClientSide) {
-                        TalentedCat talentedCat = ModEntities.TALENTED_CAT.get().create(level);
+                    if (!level.isClientSide()) {
+                        TalentedCat talentedCat = ModEntities.TALENTED_CAT.get().create(level, net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
                         if (talentedCat != null) {
-                            talentedCat.moveTo(cat.getX(), cat.getY(), cat.getZ(), cat.getYRot(), cat.getXRot());
+                            talentedCat.snapTo(cat.getX(), cat.getY(), cat.getZ(), cat.getYRot(), cat.getXRot());
                             talentedCat.tame(player);
-                            talentedCat.setVariant(cat.getVariant());
+                            talentedCat.setComponent(net.minecraft.core.component.DataComponents.CAT_VARIANT, cat.getVariant());
                             talentedCat.setCatVariant(com.kittytalents.entity.CatVariant.fromVanillaCatVariant(cat.getVariant()));
                             talentedCat.setFemale(cat.getRandom().nextBoolean());
-                            talentedCat.setCollarColor(cat.getCollarColor());
+                            talentedCat.setComponent(net.minecraft.core.component.DataComponents.CAT_COLLAR, cat.getCollarColor());
                             talentedCat.setHealth(cat.getHealth());
                             if (cat.hasCustomName()) {
                                 talentedCat.setCustomName(cat.getCustomName());
@@ -116,9 +115,9 @@ public class ForgeEvents {
                                 for (int i = 0; i < 12; i++) {
                                     serverLevel.sendParticles(
                                             ParticleTypes.HAPPY_VILLAGER,
-                                            talentedCat.getX() + (serverLevel.random.nextDouble() - 0.5D),
-                                            talentedCat.getY() + 0.5D + (serverLevel.random.nextDouble() - 0.5D),
-                                            talentedCat.getZ() + (serverLevel.random.nextDouble() - 0.5D),
+                                            talentedCat.getX() + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                            talentedCat.getY() + 0.5D + (serverLevel.getRandom().nextDouble() - 0.5D),
+                                            talentedCat.getZ() + (serverLevel.getRandom().nextDouble() - 0.5D),
                                             1, 0, 0.1D, 0, 0.05D
                                     );
                                 }
@@ -126,23 +125,24 @@ public class ForgeEvents {
                         }
                     }
                     event.setCancellationResult(InteractionResult.SUCCESS);
-                    event.setCanceled(true);
+                    return true;
                 } else if (!cat.isTame()) {
-                    if (!cat.level().isClientSide) {
+                    if (!cat.level().isClientSide()) {
                         player.sendSystemMessage(Component.translatable("message.kittytalents.must_tame_first"));
                     }
                     event.setCancellationResult(InteractionResult.SUCCESS);
-                    event.setCanceled(true);
+                    return true;
                 }
             }
         }
+        return false;
     }
 
     @SubscribeEvent
     public static void onPlayerWakeUp(PlayerWakeUpEvent event) {
         Player player = event.getEntity();
         Level level = player.level();
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             List<TalentedCat> cats = level.getEntitiesOfClass(
                     TalentedCat.class,
                     player.getBoundingBox().inflate(12.0D),
@@ -152,11 +152,11 @@ public class ForgeEvents {
             for (TalentedCat cat : cats) {
                 int mouserLevel = cat.getTalentLevel(Talents.MOUSER);
                 ItemStack gift;
-                int roll = level.random.nextInt(100);
+                int roll = level.getRandom().nextInt(100);
                 if (roll < 35) {
-                    gift = new ItemStack(Items.STRING, 1 + level.random.nextInt(2));
+                    gift = new ItemStack(Items.STRING, 1 + level.getRandom().nextInt(2));
                 } else if (roll < 65) {
-                    gift = new ItemStack(Items.FEATHER, 1 + level.random.nextInt(3));
+                    gift = new ItemStack(Items.FEATHER, 1 + level.getRandom().nextInt(3));
                 } else if (roll < 85) {
                     gift = new ItemStack(Items.RAW_COPPER, 1);
                 } else if (roll < 95 && mouserLevel >= 3) {
@@ -169,7 +169,7 @@ public class ForgeEvents {
 
                 // Addons may redirect the gift (e.g. into a backpack); cancelled means it was delivered elsewhere.
                 var reward = new com.kittytalents.api.event.CatRewardEvent(cat, gift);
-                boolean taken = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(reward);
+                boolean taken = com.kittytalents.api.event.CatRewardEvent.BUS.post(reward);
                 gift = reward.getReward();
                 if (!taken && !gift.isEmpty()) {
                     ItemEntity itemEntity = new ItemEntity(level, player.getX(), player.getY() + 0.5D, player.getZ(), gift);
@@ -184,7 +184,7 @@ public class ForgeEvents {
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!event.getLevel().isClientSide()) {
-            if (event.getState().is(Blocks.GRASS) || event.getState().is(Blocks.TALL_GRASS) || event.getState().is(Blocks.FERN)) {
+            if (event.getState().is(Blocks.SHORT_GRASS) || event.getState().is(Blocks.TALL_GRASS) || event.getState().is(Blocks.FERN)) {
                 if (event.getLevel().getRandom().nextFloat() < 0.15F) {
                     BlockPos pos = event.getPos();
                     ItemEntity itemEntity = new ItemEntity(
@@ -208,7 +208,7 @@ public class ForgeEvents {
     public static void onPlayerLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.restoreOnLogin(sp); // body flags left by a crash mid-Twine
-            com.kittytalents.entity.TwineManager.broadcastBodies(sp.getServer()); // who is Twined right now
+            com.kittytalents.entity.TwineManager.broadcastBodies(sp.level().getServer()); // who is Twined right now
         }
     }
 
@@ -258,9 +258,9 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || event.side.isClient()) return;
-        if (!(event.player instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent.Post event) {
+        if (event.side().isClient()) return;
+        if (!(event.player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         java.util.UUID catId = com.kittytalents.entity.TwineManager.getCatOf(sp.getUUID());
         if (catId == null) return;
 
@@ -292,8 +292,9 @@ public class ForgeEvents {
         // Keep the body within chunk-loading range of the cat. Relative X/Y rotation = "leave the client's angles alone".
         if (sp.distanceToSqr(cat) > 1024.0D) { // > 32 blocks
             net.minecraft.world.phys.Vec3 look = cat.getLookAngle();
-            sp.connection.teleport(cat.getX() - look.x * 2.0D, cat.getY(), cat.getZ() - look.z * 2.0D, 0.0F, 0.0F,
-                    java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
+            sp.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(
+                    new net.minecraft.world.phys.Vec3(cat.getX() - look.x * 2.0D, cat.getY(), cat.getZ() - look.z * 2.0D),
+                    net.minecraft.world.phys.Vec3.ZERO, 0.0F, 0.0F), net.minecraft.world.entity.Relative.ROTATION);
         }
     }
 
@@ -353,7 +354,7 @@ public class ForgeEvents {
     @SubscribeEvent
     public static void onPlayerChangedDimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
-        net.minecraft.server.MinecraftServer server = player.getServer();
+        net.minecraft.server.MinecraftServer server = player.level().getServer();
         if (server == null) return;
         ServerLevel fromLevel = server.getLevel(event.getFrom());
         ServerLevel toLevel = server.getLevel(event.getTo());
@@ -380,21 +381,12 @@ public class ForgeEvents {
             }
         }
         net.minecraft.world.phys.Vec3 arrival = player.position();
-        net.minecraftforge.common.util.ITeleporter toPlayer = new net.minecraftforge.common.util.ITeleporter() {
-            @Override
-            public net.minecraft.world.level.portal.PortalInfo getPortalInfo(net.minecraft.world.entity.Entity entity, ServerLevel dest,
-                    java.util.function.Function<ServerLevel, net.minecraft.world.level.portal.PortalInfo> defaultPortalInfo) {
-                return new net.minecraft.world.level.portal.PortalInfo(arrival, net.minecraft.world.phys.Vec3.ZERO, entity.getYRot(), entity.getXRot());
-            }
-
-            @Override
-            public boolean playTeleportSound(net.minecraft.server.level.ServerPlayer p, ServerLevel src, ServerLevel dest) {
-                return false;
-            }
-        };
         List<net.minecraft.world.entity.Entity> moved = new java.util.ArrayList<>();
         for (TalentedCat cat : followers) {
-            net.minecraft.world.entity.Entity copy = cat.changeDimension(toLevel, toPlayer);
+            // An explicit transition: no portal search, no portal sound.
+            net.minecraft.world.entity.Entity copy = cat.teleport(new net.minecraft.world.level.portal.TeleportTransition(
+                    toLevel, arrival, net.minecraft.world.phys.Vec3.ZERO, cat.getYRot(), cat.getXRot(),
+                    net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
             if (copy != null) moved.add(copy);
         }
         return moved;

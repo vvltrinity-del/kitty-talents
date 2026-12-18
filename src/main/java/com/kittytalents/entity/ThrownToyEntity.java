@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -23,11 +23,11 @@ public class ThrownToyEntity extends ThrowableItemProjectile {
     }
 
     public ThrownToyEntity(Level level, LivingEntity shooter) {
-        super(ModEntities.THROWN_TOY.get(), shooter, level);
+        super(ModEntities.THROWN_TOY.get(), shooter, level, new net.minecraft.world.item.ItemStack(ModItems.YARN_BALL.get()));
     }
 
     public ThrownToyEntity(Level level, double x, double y, double z) {
-        super(ModEntities.THROWN_TOY.get(), x, y, z, level);
+        super(ModEntities.THROWN_TOY.get(), x, y, z, level, new net.minecraft.world.item.ItemStack(ModItems.YARN_BALL.get()));
     }
 
     @Override
@@ -38,7 +38,7 @@ public class ThrownToyEntity extends ThrowableItemProjectile {
     @Override
     protected void onHit(HitResult hitResult) {
         super.onHit(hitResult);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.2D, 0.1D, 0.2D));
         }
     }
@@ -49,7 +49,7 @@ public class ThrownToyEntity extends ThrowableItemProjectile {
         if (this.onGround()) {
             groundTicks++;
             // If untouched for 30 seconds (600 ticks), drop as an item entity
-            if (groundTicks > 600 && !this.level().isClientSide) {
+            if (groundTicks > 600 && !this.level().isClientSide()) {
                 this.level().addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), this.getItem()));
                 this.discard();
             }

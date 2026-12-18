@@ -6,15 +6,10 @@ import com.kittytalents.item.CatAccessoryItem;
 import com.kittytalents.item.CatCollarItem;
 import com.kittytalents.talent.Talents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterials;
-import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TridentItem;
 
 import javax.annotation.Nullable;
@@ -50,26 +45,15 @@ public final class CatGearRules {
         }
     }
 
-    @Nullable
-    private static ArmorItem.Type armorType(int slot) {
-        return switch (slot) {
-            case 1 -> ArmorItem.Type.HELMET;
-            case 2 -> ArmorItem.Type.CHESTPLATE;
-            case 3 -> ArmorItem.Type.LEGGINGS;
-            case 4 -> ArmorItem.Type.BOOTS;
-            default -> null;
-        };
-    }
-
     /** Item category only (no talent ranks). */
     public static boolean fitsType(int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
         Item item = stack.getItem();
         return switch (slot) {
-            case 0 -> TacZCompat.isGun(stack) || item instanceof SwordItem || item instanceof TridentItem;
-            case 1, 2, 3, 4 -> item instanceof ArmorItem armor && armor.getType() == armorType(slot);
+            case 0 -> TacZCompat.isGun(stack) || com.kittytalents.util.GearCompat.isSword(stack) || item instanceof TridentItem;
+            case 1, 2, 3, 4 -> com.kittytalents.util.GearCompat.armorSlot(stack) == slot;
             case 5 -> item instanceof CatAccessoryItem;
-            case 6 -> item instanceof DiggerItem || item instanceof ShearsItem || item instanceof FishingRodItem;
+            case 6 -> com.kittytalents.util.GearCompat.isDigger(stack) || item instanceof ShearsItem || item instanceof FishingRodItem;
             case 7, 8, 9 -> item instanceof CatAccessoryItem || item instanceof CatCollarItem;
             default -> false;
         };
@@ -84,15 +68,15 @@ public final class CatGearRules {
         Item item = stack.getItem();
         if (slot == WEAPON) {
             if (TacZCompat.isGun(stack)) return 1;
-            if (item instanceof SwordItem sword) {
-                if (sword.getTier() == Tiers.DIAMOND) return 1;
-                if (sword.getTier() == Tiers.NETHERITE) return 3;
+            if (com.kittytalents.util.GearCompat.isSword(stack)) {
+                if (com.kittytalents.util.GearCompat.isDiamondTier(stack)) return 1;
+                if (com.kittytalents.util.GearCompat.isNetheriteTier(stack)) return 3;
             }
             return 0;
         }
-        if (slot >= 1 && slot <= 4 && item instanceof ArmorItem armor) {
-            if (armor.getMaterial() == ArmorMaterials.DIAMOND) return 1;
-            if (armor.getMaterial() == ArmorMaterials.NETHERITE) return 3;
+        if (slot >= 1 && slot <= 4 && com.kittytalents.util.GearCompat.isArmor(stack)) {
+            if (com.kittytalents.util.GearCompat.isDiamondTier(stack)) return 1;
+            if (com.kittytalents.util.GearCompat.isNetheriteTier(stack)) return 3;
         }
         return 0;
     }

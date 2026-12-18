@@ -98,7 +98,7 @@ public class KittyPassFourGameTests {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
             BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
-            String dim = h.getLevel().dimension().location().toString();
+            String dim = h.getLevel().dimension().identifier().toString();
             BlockPos o = h.absolutePos(BlockPos.ZERO);
             BaseAreas.Area a = bases.add(fp.getUUID(), dim, o, o.offset(4, 0, 4));
             BaseAreas.Area b = bases.add(fp.getUUID(), dim, o.offset(5, 0, 0), o.offset(8, 0, 4));
@@ -124,7 +124,7 @@ public class KittyPassFourGameTests {
         var fp = joinFakeOwner(h, new BlockPos(15, 2, 15));
         try {
             BaseAreas bases = BaseAreas.get(h.getLevel().getServer());
-            String dim = h.getLevel().dimension().location().toString();
+            String dim = h.getLevel().dimension().identifier().toString();
             BaseAreas.Area area = bases.add(fp.getUUID(), dim, h.absolutePos(new BlockPos(2, 1, 2)), h.absolutePos(new BlockPos(20, 3, 20)));
             TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(10, 2, 10));
             c.tame(fp);

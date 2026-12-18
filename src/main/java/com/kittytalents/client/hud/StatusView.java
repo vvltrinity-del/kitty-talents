@@ -4,9 +4,9 @@ import com.kittytalents.client.gui.theme.KTTheme;
 import com.kittytalents.combat.FelineStatusType;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,12 +22,12 @@ public final class StatusView {
         CompoundTag tag = cat.getSyncedStatuses();
         if (tag == null || tag.isEmpty()) return out;
         long now = cat.level().getGameTime();
-        for (String key : tag.getAllKeys()) {
+        for (String key : tag.keySet()) {
             FelineStatusType type = FelineStatusType.fromString(key);
             if (type == null) continue;
-            CompoundTag e = tag.getCompound(key);
-            int left = (int) (e.getLong("End") - now);
-            if (left > 0) out.add(new Entry(type, left, e.getInt("Power")));
+            CompoundTag e = tag.getCompoundOrEmpty(key);
+            int left = (int) (e.getLongOr("End", 0L) - now);
+            if (left > 0) out.add(new Entry(type, left, e.getIntOr("Power", 0)));
         }
         // Debuffs first, then shortest remaining.
         out.sort((a, b) -> a.type().isBeneficial() != b.type().isBeneficial()
@@ -52,36 +52,35 @@ public final class StatusView {
     }
 
     /** Statuses with their own 16px icon in textures/gui/icons; the rest get a lettered swatch. */
-    private static ResourceLocation icon(FelineStatusType t) {
+    private static Identifier icon(FelineStatusType t) {
         return switch (t) {
             case BURN, FREEZE, SHOCK, POISON, BLEED, MARKED, FORTIFIED ->
-                    new ResourceLocation("kittytalents", "textures/gui/icons/status_" + t.name().toLowerCase() + ".png");
+                    Identifier.fromNamespaceAndPath("kittytalents", "textures/gui/icons/status_" + t.name().toLowerCase() + ".png");
             default -> null;
         };
     }
 
     /** One badge: a size x size icon with an outline in the status colour; seconds left underneath when showTime. */
-    public static int drawBadge(GuiGraphics g, Font font, int x, int y, int size, Entry e, boolean showTime) {
+    public static int drawBadge(GuiGraphicsExtractor g, Font font, int x, int y, int size, Entry e, boolean showTime) {
         int c = color(e.type());
         g.fill(x - 1, y - 1, x + size + 1, y + size + 1, e.type().isBeneficial() ? 0xFF14532D : 0xFF450A0A);
-        g.fill(x, y, x + size, y + size, 0xCC000000);
-        ResourceLocation tex = icon(e.type());
+        g.fill(x, y, x + size, y + size, com.kittytalents.client.gui.theme.KTColor.argb(0xCC000000));
+        Identifier tex = icon(e.type());
         if (tex != null) {
-            g.flush(); // the badge background may still be batched (managed HUD drawing)
-            g.blit(tex, x, y, 0, 0, size, size, size, size);
+            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, x, y, 0, 0, size, size, size, size);
         } else {
             g.fill(x + 1, y + 1, x + size - 1, y + size - 1, (c & 0x00FFFFFF) | 0x88000000);
-            g.drawCenteredString(font, e.type().name().substring(0, 1), x + size / 2, y + (size - 8) / 2 + 1, KTTheme.TEXT);
+            g.centeredText(font, e.type().name().substring(0, 1), x + size / 2, y + (size - 8) / 2 + 1, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT));
         }
         // Blink during the last 3 seconds.
-        if (e.remainingTicks() < 60 && (e.remainingTicks() / 5) % 2 == 0) g.fill(x, y, x + size, y + size, 0x66000000);
+        if (e.remainingTicks() < 60 && (e.remainingTicks() / 5) % 2 == 0) g.fill(x, y, x + size, y + size, com.kittytalents.client.gui.theme.KTColor.argb(0x66000000));
         if (showTime) {
             String t = (e.remainingTicks() + 19) / 20 + "s";
-            g.pose().pushPose();
-            g.pose().translate(x + size / 2F, y + size + 1, 0);
-            g.pose().scale(0.5F, 0.5F, 1F);
-            g.drawCenteredString(font, t, 0, 0, c);
-            g.pose().popPose();
+            g.pose().pushMatrix();
+            g.pose().translate(x + size / 2F, y + size + 1);
+            g.pose().scale(0.5F, 0.5F);
+            g.centeredText(font, t, 0, 0, com.kittytalents.client.gui.theme.KTColor.argb(c));
+            g.pose().popMatrix();
         }
         return size + 3;
     }

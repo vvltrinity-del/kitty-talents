@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "GUG",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "U": "kittytalents:upgrade_productivity_1"
+  },
+  "result": {
+    "id": "kittytalents:upgrade_productivity_2"
+  }
+}

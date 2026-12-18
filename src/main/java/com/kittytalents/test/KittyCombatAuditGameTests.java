@@ -28,9 +28,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Wolf;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.common.util.FakePlayer;
@@ -83,7 +83,7 @@ public class KittyCombatAuditGameTests {
     }
 
     private static Mob foe(GameTestHelper h, BlockPos pos) {
-        Mob m = h.spawn(EntityType.VINDICATOR, pos); // hostile, not undead (poison works), not fire or freeze immune
+        Mob m = h.spawn(net.minecraft.world.entity.EntityTypes.VINDICATOR, pos); // hostile, not undead (poison works), not fire or freeze immune
         m.setNoAi(true);
         m.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         m.setPersistenceRequired();
@@ -103,12 +103,12 @@ public class KittyCombatAuditGameTests {
         s.friend = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(6, 2, 9));
         s.cat = ownedCat(h, new BlockPos(8, 2, 8), s.owner, CatMode.AGGRESSIVE);
         s.cat.setCatLevel(50);
-        s.cat.addTrustedPlayer(s.friend.getUUID(), s.friend.getGameProfile().getName());
+        s.cat.addTrustedPlayer(s.friend.getUUID(), s.friend.getGameProfile().name());
         s.cat.setOrderedToSit(false);
         s.buddy = ownedCat(h, new BlockPos(8, 2, 6), s.owner, CatMode.STAY);
-        s.villager = h.spawn(EntityType.VILLAGER, new BlockPos(7, 2, 8));
+        s.villager = h.spawn(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(7, 2, 8));
         s.villager.setNoAi(true);
-        s.wolf = h.spawn(EntityType.WOLF, new BlockPos(9, 2, 6));
+        s.wolf = h.spawn(net.minecraft.world.entity.EntityTypes.WOLF, new BlockPos(9, 2, 6));
         s.wolf.tame(s.owner);
         s.wolf.setNoAi(true);
         s.foe = foe(h, new BlockPos(10, 2, 8));
@@ -140,7 +140,7 @@ public class KittyCombatAuditGameTests {
         if (e.getHealth() < hpBefore - 0.01F) return "lost health " + hpBefore + " -> " + e.getHealth();
         if (e.isOnFire()) return "was set on fire";
         for (MobEffectInstance i : e.getActiveEffects()) {
-            if (i.getEffect().getCategory() == MobEffectCategory.HARMFUL) return "got " + i.getEffect().getDescriptionId();
+            if (i.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) return "got " + i.getEffect().getDescriptionId();
         }
         for (FelineStatusType t : FelineStatusType.values()) {
             if (!t.isBeneficial() && FelineStatusEffects.hasStatus(e, t)) return "got status " + t;
@@ -234,7 +234,7 @@ public class KittyCombatAuditGameTests {
             } else if (heal) {
                 h.assertTrue(c.getHealth() > catHp && s.friend.getHealth() > 6.0F, a.getId() + " should heal the cat and the co-owner");
             } else if (a == CatAbilities.CATNIP_FRENZY) {
-                h.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST), "Catnip Frenzy should give Strength");
+                h.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.STRENGTH), "Catnip Frenzy should give Strength");
             }
             assertFriendsUnharmed(h, s, a.getId());
         });
@@ -298,7 +298,7 @@ public class KittyCombatAuditGameTests {
         }
         c.setEnergy(FelineEnergyEngine.getMaxEnergy(c));
         c.setHealth(c.getMaxHealth() * 0.35F);
-        if (a == CatAbilities.TIDAL_SURGE) c.setSecondsOnFire(30); // Tidal Surge is the cat's fire extinguisher
+        if (a == CatAbilities.TIDAL_SURGE) c.igniteForSeconds(30); // Tidal Surge is the cat's fire extinguisher
         owner.setHealth(6.0F); // the healers also care about a hurt owner
         for (BlockPos p : new BlockPos[]{new BlockPos(14, 2, 8), new BlockPos(14, 2, 10), new BlockPos(15, 2, 9)}) foe(h, p);
         java.util.ArrayDeque<String> trail = new java.util.ArrayDeque<>();
@@ -390,11 +390,11 @@ public class KittyCombatAuditGameTests {
     public static void testDodgeNextToPassiveMobsIsNotPerfect(GameTestHelper h) {
         FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
-            owner.moveTo(h.absolutePos(new BlockPos(18, 2, 20)).getX() + 0.5, h.absolutePos(new BlockPos(18, 2, 20)).getY(), h.absolutePos(new BlockPos(18, 2, 20)).getZ() + 0.5);
+            owner.snapTo(h.absolutePos(new BlockPos(18, 2, 20)).getX() + 0.5, h.absolutePos(new BlockPos(18, 2, 20)).getY(), h.absolutePos(new BlockPos(18, 2, 20)).getZ() + 0.5);
             TalentedCat c = ownedCat(h, new BlockPos(20, 2, 20), owner, CatMode.FOLLOW);
-            Villager v = h.spawn(EntityType.VILLAGER, new BlockPos(21, 2, 20));
+            Villager v = h.spawn(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(21, 2, 20));
             v.setNoAi(true);
-            var cow = h.spawn(EntityType.COW, new BlockPos(20, 2, 21));
+            var cow = h.spawn(net.minecraft.world.entity.EntityTypes.COW, new BlockPos(20, 2, 21));
             cow.setNoAi(true);
             h.assertTrue(PacketTwineAction.apply(owner, c.getId(), PacketTwineAction.ActionType.TWINE_START, 0), "twine");
             c.setEnergy(100);
@@ -450,7 +450,7 @@ public class KittyCombatAuditGameTests {
     @GameTest(template = "arena", timeoutTicks = 400)
     public static void testEveryTalentAtMaxRankInABrawl(GameTestHelper h) {
         FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(15, 2, 15));
-        owner.setInvulnerable(true);
+        owner.setPermanentlyInvulnerable(true);
         List<TalentedCat> cats = new ArrayList<>();
         int i = 0;
         for (Talent t : Talents.getAll()) {
@@ -465,7 +465,7 @@ public class KittyCombatAuditGameTests {
         }
         List<Zombie> zombies = new ArrayList<>();
         for (int z = 0; z < 8; z++) {
-            Zombie zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(3 + z * 3, 2, 26));
+            Zombie zombie = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3 + z * 3, 2, 26));
             zombie.setPersistenceRequired();
             zombies.add(zombie);
         }

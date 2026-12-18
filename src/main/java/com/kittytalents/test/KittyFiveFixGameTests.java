@@ -89,12 +89,12 @@ public class KittyFiveFixGameTests {
             c.tame(fp);
             c.setOrderedToSit(false);
             c.setCatMode(CatMode.HUNTING);
-            h.spawn(net.minecraft.world.entity.EntityType.COD, new BlockPos(4, 2, 3));
+            h.spawn(net.minecraft.world.entity.EntityTypes.COD, new BlockPos(4, 2, 3));
             h.assertTrue(com.kittytalents.ai.CatTargeting.findBestTarget(c) == null, "a cod should not be a target");
-            var bat = h.spawn(net.minecraft.world.entity.EntityType.BAT, new BlockPos(2, 3, 3));
+            var bat = h.spawn(net.minecraft.world.entity.EntityTypes.BAT, new BlockPos(2, 3, 3));
             bat.setNoAi(true);
             h.assertTrue(com.kittytalents.ai.CatTargeting.findBestTarget(c) == null, "a bat should not be a target");
-            var rabbit = h.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(3, 2, 4));
+            var rabbit = h.spawn(net.minecraft.world.entity.EntityTypes.RABBIT, new BlockPos(3, 2, 4));
             h.assertTrue(com.kittytalents.ai.CatTargeting.findBestTarget(c) == rabbit, "the rabbit is still prey");
             h.succeed();
         } finally {
@@ -117,7 +117,7 @@ public class KittyFiveFixGameTests {
         h.assertTrue(c.getSkillPoints() == 6, "2 + 4 refunded points expected, got " + c.getSkillPoints());
         CompoundTag again = c.saveWithoutId(new CompoundTag());
         c.setTalentLevel(Talents.FELINE_REFLEXES, 2);
-        again.put("Talents", c.saveWithoutId(new CompoundTag()).getCompound("Talents"));
+        again.put("Talents", c.saveWithoutId(new CompoundTag()).getCompoundOrEmpty("Talents"));
         c.load(again);
         h.assertTrue(c.getTalentLevel(Talents.FELINE_REFLEXES) == 2, "a 5.0 save must not be refunded again");
         h.succeed();

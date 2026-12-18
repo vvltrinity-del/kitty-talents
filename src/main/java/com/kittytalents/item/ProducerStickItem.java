@@ -5,7 +5,7 @@ import com.kittytalents.network.PacketRequestConductList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,18 +21,20 @@ public class ProducerStickItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             boolean defaultToBed = player.isShiftKeyDown();
             PacketHandler.sendToServer(new PacketRequestConductList(defaultToBed));
         }
-        return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, level, tooltip, flag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
+        super.appendHoverText(stack, context, display, tooltipOut, flag);
         tooltip.add(Component.translatable("item.kittytalents.producer_stick.desc1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.kittytalents.producer_stick.desc2").withStyle(ChatFormatting.DARK_PURPLE));
     }

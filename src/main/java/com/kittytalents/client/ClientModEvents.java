@@ -9,11 +9,11 @@ import com.kittytalents.registry.ModMenus;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.BOTH, value = Dist.CLIENT)
 public class ClientModEvents {
 
     @SubscribeEvent
@@ -51,19 +51,19 @@ public class ClientModEvents {
     }
 
     public static void openWhistleScreen() {
-        net.minecraft.client.Minecraft.getInstance().setScreen(new com.kittytalents.client.gui.KittyWhistleScreen());
+        net.minecraft.client.Minecraft.getInstance().gui.setScreen(new com.kittytalents.client.gui.KittyWhistleScreen());
     }
 
     @SubscribeEvent
-    public static void registerOverlays(net.minecraftforge.client.event.RegisterGuiOverlaysEvent event) {
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "companion_hud",
+    public static void registerOverlays(net.minecraftforge.client.event.AddGuiOverlayLayersEvent event) {
+        event.getLayeredDraw().add(net.minecraft.resources.Identifier.fromNamespaceAndPath(KittyTalents.MODID, "companion_hud"),
                 com.kittytalents.client.hud.CompanionHud.INSTANCE);
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "twine_hud",
+        event.getLayeredDraw().add(net.minecraft.resources.Identifier.fromNamespaceAndPath(KittyTalents.MODID, "twine_hud"),
                 com.kittytalents.client.hud.TwineHud.INSTANCE);
     }
 
     @SubscribeEvent
     public static void registerKeyMappings(net.minecraftforge.client.event.RegisterKeyMappingsEvent event) {
-        com.kittytalents.client.twine.TwineInput.registerKeys(event);
+        com.kittytalents.client.twine.TwineInput.registerKeys(event::register);
     }
 }

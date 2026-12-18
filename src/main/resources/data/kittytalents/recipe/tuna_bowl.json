@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:cooked_cod",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "kittytalents:tuna_bowl"
+  }
+}

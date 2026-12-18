@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " H ",
+    " F "
+  ],
+  "key": {
+    "C": "minecraft:chest",
+    "H": "minecraft:hopper",
+    "F": "kittytalents:cat_food_bowl"
+  },
+  "result": {
+    "id": "kittytalents:feeding_station"
+  }
+}

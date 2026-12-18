@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "kittytalents:emerald_cat_treat",
+    "minecraft:diamond"
+  ],
+  "result": {
+    "id": "kittytalents:diamond_cat_treat"
+  }
+}

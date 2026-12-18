@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:cod"
+    },
+    "title": {
+      "translate": "advancements.kittytalents.guide.tame.title"
+    },
+    "description": {
+      "translate": "advancements.kittytalents.guide.tame.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "tamed": {
+      "trigger": "minecraft:tame_animal",
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "kittytalents:talented_cat"
+          }
+        }
+      }
+    }
+  },
+  "parent": "kittytalents:guide/root"
+}

@@ -1,5 +1,5 @@
 {
   "name": "skin.kittytalents.tabby",
-  "texture": "minecraft:textures/entity/cat/tabby.png",
+  "texture": "minecraft:textures/entity/cat/cat_tabby.png",
   "order": 0
 }

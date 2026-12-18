@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " O ",
+    "OIO",
+    " O "
+  ],
+  "key": {
+    "O": "minecraft:orange_wool",
+    "I": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "kittytalents:frisbee"
+  }
+}

@@ -68,14 +68,14 @@ public enum FelineElement {
     }
 
     public static FelineElement fromEntityType(EntityType<?> type) {
-        if (type == EntityType.BLAZE || type == EntityType.MAGMA_CUBE || type == EntityType.GHAST) return FIRE;
-        if (type == EntityType.STRAY || type == EntityType.SNOW_GOLEM || type == EntityType.POLAR_BEAR) return FROST;
-        if (type == EntityType.DROWNED || type == EntityType.GUARDIAN || type == EntityType.ELDER_GUARDIAN || type == EntityType.DOLPHIN || type == EntityType.SQUID || type == EntityType.GLOW_SQUID) return WATER;
-        if (type == EntityType.CREEPER) return ELECTRIC;
-        if (type == EntityType.CAVE_SPIDER || type == EntityType.PUFFERFISH) return POISON;
-        if (type == EntityType.SPIDER || type == EntityType.SLIME || type == EntityType.SILVERFISH || type == EntityType.BEE) return NATURE;
-        if (type == EntityType.ENDERMAN || type == EntityType.ENDERMITE || type == EntityType.ENDER_DRAGON || type == EntityType.WITHER || type == EntityType.WITHER_SKELETON || type == EntityType.WARDEN) return SHADOW;
-        if (type == EntityType.WITCH || type == EntityType.ILLUSIONER || type == EntityType.EVOKER) return ARCANE;
+        if (type == net.minecraft.world.entity.EntityTypes.BLAZE || type == net.minecraft.world.entity.EntityTypes.MAGMA_CUBE || type == net.minecraft.world.entity.EntityTypes.GHAST) return FIRE;
+        if (type == net.minecraft.world.entity.EntityTypes.STRAY || type == net.minecraft.world.entity.EntityTypes.SNOW_GOLEM || type == net.minecraft.world.entity.EntityTypes.POLAR_BEAR) return FROST;
+        if (type == net.minecraft.world.entity.EntityTypes.DROWNED || type == net.minecraft.world.entity.EntityTypes.GUARDIAN || type == net.minecraft.world.entity.EntityTypes.ELDER_GUARDIAN || type == net.minecraft.world.entity.EntityTypes.DOLPHIN || type == net.minecraft.world.entity.EntityTypes.SQUID || type == net.minecraft.world.entity.EntityTypes.GLOW_SQUID) return WATER;
+        if (type == net.minecraft.world.entity.EntityTypes.CREEPER) return ELECTRIC;
+        if (type == net.minecraft.world.entity.EntityTypes.CAVE_SPIDER || type == net.minecraft.world.entity.EntityTypes.PUFFERFISH) return POISON;
+        if (type == net.minecraft.world.entity.EntityTypes.SPIDER || type == net.minecraft.world.entity.EntityTypes.SLIME || type == net.minecraft.world.entity.EntityTypes.SILVERFISH || type == net.minecraft.world.entity.EntityTypes.BEE) return NATURE;
+        if (type == net.minecraft.world.entity.EntityTypes.ENDERMAN || type == net.minecraft.world.entity.EntityTypes.ENDERMITE || type == net.minecraft.world.entity.EntityTypes.ENDER_DRAGON || type == net.minecraft.world.entity.EntityTypes.WITHER || type == net.minecraft.world.entity.EntityTypes.WITHER_SKELETON || type == net.minecraft.world.entity.EntityTypes.WARDEN) return SHADOW;
+        if (type == net.minecraft.world.entity.EntityTypes.WITCH || type == net.minecraft.world.entity.EntityTypes.ILLUSIONER || type == net.minecraft.world.entity.EntityTypes.EVOKER) return ARCANE;
         return PHYSICAL;
     }
 }

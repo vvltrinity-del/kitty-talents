@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "kittytalents:redstone_cat_treat",
+    "minecraft:emerald"
+  ],
+  "result": {
+    "id": "kittytalents:emerald_cat_treat"
+  }
+}

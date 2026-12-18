@@ -4,7 +4,6 @@ import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 
 public class PacketSyncCatStats extends PacketBase {
     private final int entityId;
@@ -28,6 +27,6 @@ public class PacketSyncCatStats extends PacketBase {
 
     @Override
     protected void handleClient() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPacketHandlers.handleSyncCatStats(entityId, statsTag));
+        com.kittytalents.util.Sided.client(() -> ClientPacketHandlers.handleSyncCatStats(entityId, statsTag));
     }
 }

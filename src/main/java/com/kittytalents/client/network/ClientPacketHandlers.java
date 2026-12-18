@@ -38,7 +38,7 @@ public class ClientPacketHandlers {
                 cat.setCosmeticSlotClient(2, cosmetic3);
                 cat.setCosmeticsVisible(cosmeticsVisible);
 
-                if (mc.screen instanceof CatTalentScreen screen) {
+                if (mc.gui.screen() instanceof CatTalentScreen screen) {
                     screen.refreshEquipmentUi();
                 }
             }
@@ -62,7 +62,7 @@ public class ClientPacketHandlers {
                 cat.setSkillPoints(skillPoints);
                 cat.setAllTalentLevels(talentMap);
                 cat.updateAttributes();
-                if (mc.screen instanceof CatTalentScreen screen && screen.getMenu().getCat() == cat) {
+                if (mc.gui.screen() instanceof CatTalentScreen screen && screen.getMenu().getCat() == cat) {
                     screen.refreshTalentUi();
                 }
             }
@@ -76,7 +76,7 @@ public class ClientPacketHandlers {
         if (e instanceof TalentedCat cat) {
             cat.setTrustedPlayers(players);
             roles.forEach(cat::setTrustRole);
-            if (mc.screen instanceof CatTalentScreen screen) {
+            if (mc.gui.screen() instanceof CatTalentScreen screen) {
                 screen.refreshTrustUi();
             }
         }
@@ -88,7 +88,7 @@ public class ClientPacketHandlers {
         Entity e = mc.level.getEntity(entityId);
         if (e instanceof TalentedCat cat) {
             loadout.applyTo(cat);
-            if (mc.screen instanceof CatTalentScreen screen) {
+            if (mc.gui.screen() instanceof CatTalentScreen screen) {
                 screen.refreshCombatUi();
             }
         }
@@ -99,10 +99,10 @@ public class ClientPacketHandlers {
     }
 
     public static void openVariantChartScreen() {
-        Minecraft.getInstance().setScreen(new VariantChartScreen());
+        Minecraft.getInstance().gui.setScreen(new VariantChartScreen());
     }
     public static void handleOpenProducerStickScreen(java.util.List<com.kittytalents.network.PacketSyncConductList.ConductCatDto> cats, boolean defaultToBed) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(new com.kittytalents.client.gui.ProducerStickScreen(cats, defaultToBed));
+        net.minecraft.client.Minecraft.getInstance().gui.setScreen(new com.kittytalents.client.gui.ProducerStickScreen(cats, defaultToBed));
     }
     public static void handleSyncCatStats(int entityId, net.minecraft.nbt.CompoundTag tag) {
         Minecraft mc = Minecraft.getInstance();

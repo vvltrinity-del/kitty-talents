@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " N",
+    "I "
+  ],
+  "key": {
+    "N": "minecraft:gold_nugget",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "kittytalents:kitty_whistle"
+  }
+}

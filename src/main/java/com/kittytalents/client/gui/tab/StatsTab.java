@@ -6,7 +6,7 @@ import com.kittytalents.client.gui.theme.KTText;
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.registry.ModItems;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -44,16 +44,16 @@ public class StatsTab implements CatTab {
     public void init(CatTalentScreen s) {}
 
     @Override
-    public void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         Font font = s.font();
         int colW = (s.cw() - 6) / 2, h = s.ch() - 14;
         column(s, g, font, s.cx(), s.cy(), colW, h, KTText.t("stats.combat", "Combat"), COMBAT);
         column(s, g, font, s.cx() + colW + 6, s.cy(), colW, h, KTText.t("stats.life", "Life & Work"), LIFE);
         String note = KTText.s("stats.note", "Records are permanent · Sneak + right-click with Coal to cleanse");
-        g.drawCenteredString(font, font.plainSubstrByWidth(note, s.cw()), s.cx() + s.cw() / 2, s.cy() + s.ch() - 9, KTTheme.TEXT_DIM);
+        g.centeredText(font, font.plainSubstrByWidth(note, s.cw()), s.cx() + s.cw() / 2, s.cy() + s.ch() - 9, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
     }
 
-    private static void column(CatTalentScreen s, GuiGraphics g, Font font, int x, int y, int w, int h, Component title, Stat[] stats) {
+    private static void column(CatTalentScreen s, GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, Component title, Stat[] stats) {
         KTTheme.inset(g, x, y, w, h);
         KTTheme.header(g, font, x + 7, y + 6, w - 14, title);
         int rowH = Math.min(24, (h - 22) / stats.length);
@@ -61,12 +61,12 @@ public class StatsTab implements CatTab {
         for (int i = 0; i < stats.length; i++) {
             Stat st = stats[i];
             int yy = ry + i * rowH;
-            if (i % 2 == 0) g.fill(x + 5, yy, x + w - 5, yy + rowH - 1, 0x22000000);
+            if (i % 2 == 0) g.fill(x + 5, yy, x + w - 5, yy + rowH - 1, com.kittytalents.client.gui.theme.KTColor.argb(0x22000000));
             int iy = yy + (rowH - 16) / 2;
-            g.renderItem(st.icon().get(), x + 7, iy);
-            g.drawString(font, KTText.s("stats." + st.key(), st.name()), x + 27, yy + (rowH - 8) / 2, KTTheme.TEXT, false);
+            g.item(st.icon().get(), x + 7, iy);
+            g.text(font, KTText.s("stats." + st.key(), st.name()), x + 27, yy + (rowH - 8) / 2, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT), false);
             String v = st.value().apply(s.cat());
-            g.drawString(font, v, x + w - 9 - font.width(v), yy + (rowH - 8) / 2, st.color(), true);
+            g.text(font, v, x + w - 9 - font.width(v), yy + (rowH - 8) / 2, com.kittytalents.client.gui.theme.KTColor.argb(st.color()), true);
         }
     }
 }

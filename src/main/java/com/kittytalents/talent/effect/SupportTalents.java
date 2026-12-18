@@ -10,8 +10,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Cat;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.SaplingBlock;
@@ -57,13 +57,13 @@ final class SupportTalents {
                         e -> e != o && e.getHealth() < e.getMaxHealth() && (
                                 (e instanceof Player p && ctx.cat.isTrusted(p.getUUID()))
                                 || (e instanceof TamableAnimal pet && pet.isTame() && ctx.cat.getOwnerUUID() != null
-                                    && ctx.cat.getOwnerUUID().equals(pet.getOwnerUUID()))));
+                                    && ctx.cat.getOwnerUUID().equals(com.kittytalents.util.Owners.uuid(pet)))));
                 for (LivingEntity e : patients) {
                     e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 1, false, false, true));
                     purred = true;
                 }
             }
-            if (purred) ctx.cat.playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F);
+            if (purred) ctx.cat.playSound(com.kittytalents.util.CatSounds.purr(), 1.0F, 1.0F);
         }
     }
 
@@ -109,7 +109,7 @@ final class SupportTalents {
             o.heal(HEAL.f() + ctx.rank * HEAL_PER.f());
             o.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
             o.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 1));
-            if (ctx.mastered()) o.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 3));
+            if (ctx.mastered()) o.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 3));
             ctx.cat.playSound(SoundEvents.BEACON_ACTIVATE, 1.0F, 1.6F);
             ctx.cat.addHealingProvided(6 + ctx.rank * 2);
         }
@@ -138,7 +138,7 @@ final class SupportTalents {
         @Override public void onHitDealt(TalentContext ctx, LivingEntity t, float dmg) {
             if (ctx.cat.getRandom().nextFloat() < CHANCE.f() * ctx.rank) {
                 t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, Math.max(0, ctx.rank - 1)));
-                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+                t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
             }
         }
         @Override public int tickInterval() { return 40; }

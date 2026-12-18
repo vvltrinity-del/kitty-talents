@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:slime_ball",
+    "minecraft:red_dye",
+    "minecraft:cyan_dye"
+  ],
+  "result": {
+    "id": "kittytalents:cat_ball"
+  }
+}

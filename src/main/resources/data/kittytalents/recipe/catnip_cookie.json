@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:wheat",
+    "kittytalents:catnip",
+    "minecraft:wheat"
+  ],
+  "result": {
+    "id": "kittytalents:catnip_cookie",
+    "count": 8
+  }
+}

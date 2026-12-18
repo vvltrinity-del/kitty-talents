@@ -109,7 +109,7 @@ final class CombatTalents {
         private static final com.kittytalents.core.tuning.Tuning.Key MULT =
                 com.kittytalents.core.tuning.Tuning.talent("inferno_cat", "mastery_burning_damage_mult", 1.3, "Mastery: damage x vs burning");
         @Override public void onHitDealt(TalentContext ctx, LivingEntity t, float dmg) {
-            t.setSecondsOnFire(ctx.rank * FIRE.i());
+            t.igniteForSeconds(ctx.rank * FIRE.i());
         }
         @Override public float modifyOutgoingDamage(TalentContext ctx, LivingEntity t, float dmg) {
             return ctx.mastered() && t.isOnFire() ? dmg * MULT.f() : dmg;
@@ -159,7 +159,7 @@ final class CombatTalents {
             t.attackDamage += ctx.rank * PER.get();
         }
         @Override public void onHitDealt(TalentContext ctx, LivingEntity t, float dmg) {
-            if (ctx.rank >= 3) t.setSecondsOnFire(FIRE.i() * (ctx.rank - 2));
+            if (ctx.rank >= 3) t.igniteForSeconds(FIRE.i() * (ctx.rank - 2));
         }
         @Override public int tickInterval() { return 40; }
         @Override public void onTick(TalentContext ctx) {
@@ -184,7 +184,7 @@ final class CombatTalents {
             double d = ctx.cat.distanceToSqr(target);
             if (d < 16.0D || d > 256.0D) return;
             ctx.cooldown("shot", Math.max(30, CD.i() - ctx.rank * CD_PER.i()));
-            ctx.cat.playSound(SoundEvents.CAT_HISS, 1.0F, 1.0F);
+            ctx.cat.playSound(com.kittytalents.util.CatSounds.hiss(), 1.0F, 1.0F);
             int shots = ctx.mastered() ? 2 : 1;
             for (int i = 0; i < shots; i++) {
                 FelineHissProjectileEntity p = new FelineHissProjectileEntity(ctx.cat.level(), ctx.cat, DMG.f() + ctx.rank * DMG_PER.f());

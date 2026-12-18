@@ -7,10 +7,9 @@ import com.kittytalents.config.KittyTalentsClientConfig;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraftforge.client.gui.overlay.ForgeLayer;
 
 import java.util.Comparator;
 import java.util.List;
@@ -20,7 +19,7 @@ import java.util.List;
  * downed, within range. Name, level, HP bar and status badges. Hidden while Twined (the Twine HUD takes over) and
  * configurable in kittytalents-client.toml.
  */
-public final class CompanionHud implements IGuiOverlay {
+public final class CompanionHud implements ForgeLayer {
     public static final CompanionHud INSTANCE = new CompanionHud();
     private static final int X = 6, Y = 6, W = 118, H = 28;
 
@@ -62,17 +61,19 @@ public final class CompanionHud implements IGuiOverlay {
     }
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics g, float partialTick, int screenWidth, int screenHeight) {
+    public void extract(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker dt) {
+        render(g, dt.getGameTimeDeltaPartialTick(true), g.guiWidth(), g.guiHeight());
+    }
+
+    public void render(GuiGraphicsExtractor g, float partialTick, int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || mc.options.hideGui || ClientTwineState.isTwined()) return;
+        if (mc.level == null || mc.player == null || mc.gui.hud.isHidden() || ClientTwineState.isTwined()) return;
         if (!KittyTalentsClientConfig.SHOW_COMPANION_HUD.get()) return;
-        // Managed: fills and text batch into a few draws instead of one draw call each.
-        g.drawManaged(() -> {
-            int y = Y;
-            for (TalentedCat cat : shownCats(mc)) {
-                y += card(g, mc.font, X, y, cat) + 4;
-            }
-        });
+        // 26.x batches GUI draws itself (the extractor collects render state for the frame).
+        int y = Y;
+        for (TalentedCat cat : shownCats(mc)) {
+            y += card(g, mc.font, X, y, cat) + 4;
+        }
     }
 
     /** The owner's name when the cat is not yours (a co-owned or a friend's cat), else null. */
@@ -82,29 +83,29 @@ public final class CompanionHud implements IGuiOverlay {
         java.util.UUID owner = cat.getOwnerUUID();
         if (owner == null || mc.player == null || owner.equals(mc.player.getUUID())) return null;
         var info = mc.getConnection() != null ? mc.getConnection().getPlayerInfo(owner) : null;
-        return info != null ? info.getProfile().getName() : KTText.s("hud.someone", "someone");
+        return info != null ? info.getProfile().name() : KTText.s("hud.someone", "someone");
     }
 
     /** Draws one card. @return its height (cats that are not yours get an extra line naming the owner). */
-    public static int card(GuiGraphics g, Font font, int x, int y, TalentedCat cat) {
+    public static int card(GuiGraphicsExtractor g, Font font, int x, int y, TalentedCat cat) {
         String other = otherOwner(cat);
         int h = other != null ? H + 9 : H;
         KTTheme.hudPanel(g, x, y, W, h);
         if (other != null) {
             String line = KTText.s("hud.owned_by", "%s's cat", other);
-            g.drawString(font, font.plainSubstrByWidth(line, W - 10), x + 5, y + H - 3, 0xFF7DD3FC, false);
+            g.text(font, font.plainSubstrByWidth(line, W - 10), x + 5, y + H - 3, com.kittytalents.client.gui.theme.KTColor.argb(0xFF7DD3FC), false);
         }
         String lvl = "Lv" + cat.getCatLevel();
         int lvlW = font.width(lvl);
         String name = cat.getName().getString();
         int nameMax = W - 12 - lvlW - 4;
         if (font.width(name) > nameMax) name = font.plainSubstrByWidth(name, nameMax - font.width("…")) + "…";
-        g.drawString(font, name, x + 5, y + 5, cat.getProductionTier().getColorValue() | 0xFF000000, true);
-        g.drawString(font, lvl, x + W - 5 - lvlW, y + 5, KTTheme.TEXT_DIM, false);
+        g.text(font, name, x + 5, y + 5, com.kittytalents.client.gui.theme.KTColor.argb(cat.getProductionTier().getColorValue() | 0xFF000000), true);
+        g.text(font, lvl, x + W - 5 - lvlW, y + 5, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
 
         int by = y + 17;
         if (cat.isIncapacitated()) {
-            g.drawString(font, KTText.s("hud.downed", "DOWNED"), x + 5, by - 2, 0xFFF87171, true);
+            g.text(font, KTText.s("hud.downed", "DOWNED"), x + 5, by - 2, com.kittytalents.client.gui.theme.KTColor.argb(0xFFF87171), true);
         } else {
             float hp = cat.getHealth() / Math.max(1F, cat.getMaxHealth());
             int color = hp > 0.5F ? 0xFF22C55E : (hp > 0.25F ? 0xFFF59E0B : 0xFFDC2626);

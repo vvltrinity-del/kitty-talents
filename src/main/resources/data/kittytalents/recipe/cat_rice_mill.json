@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "SBS",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:stone_bricks",
+    "P": "minecraft:piston",
+    "B": "minecraft:bowl"
+  },
+  "result": {
+    "id": "kittytalents:cat_rice_mill"
+  }
+}

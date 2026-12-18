@@ -24,9 +24,9 @@ final class TalentHelpers {
     /** Night vision granted by cats lasts at least this long, so it never sits in the vanilla blink window. */
     public static final int NIGHT_VISION_TICKS = 400;
 
-    static void aura(LivingEntity e, MobEffect effect, int duration, int amplifier) {
+    static void aura(LivingEntity e, net.minecraft.core.Holder<MobEffect> effect, int duration, int amplifier) {
         // Night vision blinks in its last 200 ticks: keep a refreshed aura well above that (5.0 flicker fix).
-        if (effect == net.minecraft.world.effect.MobEffects.NIGHT_VISION) duration = Math.max(duration, NIGHT_VISION_TICKS);
+        if (effect.is(net.minecraft.world.effect.MobEffects.NIGHT_VISION)) duration = Math.max(duration, NIGHT_VISION_TICKS);
         e.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, true));
     }
 
@@ -68,7 +68,7 @@ final class TalentHelpers {
                     cat.getRandom().nextInt(radius * 2 + 1) - radius);
             BlockState state = level.getBlockState(p);
             if (which.test(state) && state.getBlock() instanceof BonemealableBlock && state.isRandomlyTicking()) {
-                state.randomTick(level, p, level.random);
+                state.randomTick(level, p, level.getRandom());
             }
         }
     }

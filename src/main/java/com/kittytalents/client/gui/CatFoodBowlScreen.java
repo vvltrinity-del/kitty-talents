@@ -4,7 +4,7 @@ import com.kittytalents.client.gui.theme.KTContainerScreen;
 import com.kittytalents.client.gui.theme.KTTheme;
 import com.kittytalents.client.gui.theme.KTText;
 import com.kittytalents.inventory.CatFoodBowlMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -15,13 +15,13 @@ public class CatFoodBowlScreen extends KTContainerScreen<CatFoodBowlMenu> {
     }
 
     @Override
-    protected void drawPanels(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void drawPanels(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         int x = leftPos + 8, y = topPos + 26, w = 168;
         KTTheme.inset(g, x, y, w, 50);
         int food = menu.getTotalFoodCount(), cats = menu.getNearbyCatsCount(), cd = menu.getFeedCooldown();
-        g.drawString(font, KTText.s("bowl.food", "Food: %s", food), x + 6, y + 5, 0xFFFCD34D, false);
+        g.text(font, KTText.s("bowl.food", "Food: %s", food), x + 6, y + 5, com.kittytalents.client.gui.theme.KTColor.argb(0xFFFCD34D), false);
         String nearby = KTText.s("bowl.cats", "Cats nearby: %s", cats);
-        g.drawString(font, nearby, x + w - 6 - font.width(nearby), y + 5, 0xFF7DD3FC, false);
+        g.text(font, nearby, x + w - 6 - font.width(nearby), y + 5, com.kittytalents.client.gui.theme.KTColor.argb(0xFF7DD3FC), false);
         String state;
         int color;
         if (food <= 0) {
@@ -34,6 +34,6 @@ public class CatFoodBowlScreen extends KTContainerScreen<CatFoodBowlMenu> {
             state = KTText.s("bowl.ready", "Ready to feed");
             color = 0xFF6EE7A0;
         }
-        g.drawCenteredString(font, state, x + w / 2, y + 39, color);
+        g.centeredText(font, state, x + w / 2, y + 39, com.kittytalents.client.gui.theme.KTColor.argb(color));
     }
 }

@@ -44,7 +44,7 @@ public class CatGroomGoal extends Goal {
     public void start() {
         this.groomTicks = 60 + cat.getRandom().nextInt(40);
         cat.getNavigation().stop();
-        cat.playSound(SoundEvents.CAT_PURREOW, 0.6F, 1.3F);
+        cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.6F, 1.3F);
         cat.playAnimation(TalentedCat.ANIM_GROOM);
     }
 
@@ -58,7 +58,7 @@ public class CatGroomGoal extends Goal {
         groomTicks--;
         if (groomTicks % 25 == 0) {
             cat.playSound(ModSounds.CAT_GROOMING.get(), 0.7F, 1.0F);
-            cat.playSound(SoundEvents.CAT_PURR, 0.6F, 1.1F);
+            cat.playSound(com.kittytalents.util.CatSounds.purr(), 0.6F, 1.1F);
             if (cat.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, cat.getX(), cat.getY() + 0.3D, cat.getZ(), 2, 0.15D, 0.1D, 0.15D, 0.02D);
             }
@@ -67,7 +67,7 @@ public class CatGroomGoal extends Goal {
         if (groomTicks == 0) {
             // Cleanse negative status effects (Poison, Slowness, Weakness)
             cat.removeEffect(MobEffects.POISON);
-            cat.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            cat.removeEffect(MobEffects.SLOWNESS);
             cat.removeEffect(MobEffects.WEAKNESS);
             cooldown = 600; // 30 seconds cooldown
         }

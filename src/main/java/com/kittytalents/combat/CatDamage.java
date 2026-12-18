@@ -23,7 +23,7 @@ public final class CatDamage {
      * event's claw rules (combos, crits, role and element multipliers) don't apply and knockback stays as it was.
      */
     public static DamageSource ability(TalentedCat cat, ResourceKey<DamageType> type) {
-        return new DamageSource(cat.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), null, cat);
+        return new DamageSource(cat.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type), null, cat);
     }
 
     /**

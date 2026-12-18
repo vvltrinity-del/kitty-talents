@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  F",
+    " S ",
+    "W  "
+  ],
+  "key": {
+    "W": "minecraft:stick",
+    "S": "minecraft:string",
+    "F": "minecraft:feather"
+  },
+  "result": {
+    "id": "kittytalents:feather_toy"
+  }
+}

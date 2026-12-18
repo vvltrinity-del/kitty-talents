@@ -16,7 +16,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -43,7 +43,7 @@ public class KittyTalentGameTests {
     public static void testKillsGrantXpAndLevelUps(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         int level = c.getCatLevel(), points = c.getSkillPoints();
-        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 2, 2));
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(4, 2, 2));
         int expected = CatProgression.killXp(z);
         z.hurt(c.damageSources().mobAttack(c), 1000.0F); // killed by the cat
         h.assertTrue(!z.isAlive(), "zombie should be dead");
@@ -64,12 +64,12 @@ public class KittyTalentGameTests {
         com.kittytalents.combat.FelineStatusEffects.applyStatus(c, com.kittytalents.combat.FelineStatusType.POISON, 2, 100);
         net.minecraft.nbt.CompoundTag view = c.getSyncedStatuses();
         long now = c.level().getGameTime();
-        h.assertTrue(view.contains("POISON") && view.getCompound("POISON").getLong("End") > now
-                && view.getCompound("POISON").getInt("Power") == 2, "POISON should be in the synced view: " + view);
-        long end = view.getCompound("POISON").getLong("End");
+        h.assertTrue(view.contains("POISON") && view.getCompoundOrEmpty("POISON").getLongOr("End", 0L) > now
+                && view.getCompoundOrEmpty("POISON").getIntOr("Power", 0) == 2, "POISON should be in the synced view: " + view);
+        long end = view.getCompoundOrEmpty("POISON").getLongOr("End", 0L);
         h.runAfterDelay(10, () -> {
             // Counting down must not change the synced value (no per-tick resync).
-            h.assertTrue(c.getSyncedStatuses().getCompound("POISON").getLong("End") == end,
+            h.assertTrue(c.getSyncedStatuses().getCompoundOrEmpty("POISON").getLongOr("End", 0L) == end,
                     "End should stay constant while ticking: " + c.getSyncedStatuses());
             com.kittytalents.combat.FelineStatusEffects.removeStatus(c, com.kittytalents.combat.FelineStatusType.POISON);
             h.assertTrue(c.getSyncedStatuses().isEmpty(), "View should be empty after removal: " + c.getSyncedStatuses());
@@ -130,7 +130,7 @@ public class KittyTalentGameTests {
         c.hurt(h.getLevel().damageSources().generic(), 10_000.0F);
         h.assertTrue(c.isAlive() && !c.isIncapacitated(), "Mastered Nine Lives should revive");
         h.assertTrue(c.getHealth() == c.getMaxHealth(), "Tenth Life revives to full health, got " + c.getHealth());
-        h.assertTrue(c.hasEffect(MobEffects.DAMAGE_RESISTANCE), "Tenth Life grants Resistance");
+        h.assertTrue(c.hasEffect(MobEffects.RESISTANCE), "Tenth Life grants Resistance");
         h.succeed();
     }
 
@@ -163,7 +163,7 @@ public class KittyTalentGameTests {
         c.hurt(h.getLevel().damageSources().onFire(), 4.0F);
         h.assertTrue(c.getHealth() < before, "Without the talent fire hurts");
         c.setTalentLevel(Talents.FIREPROOF_PAWS, 1);
-        c.invulnerableTime = 0;
+        c.setInvulnerableTime(0);
         float beforeProtected = c.getHealth();
         c.hurt(h.getLevel().damageSources().onFire(), 4.0F);
         h.assertTrue(c.getHealth() == beforeProtected, "Fireproof Paws should block fire damage: " + beforeProtected + " -> " + c.getHealth());
@@ -177,7 +177,7 @@ public class KittyTalentGameTests {
         var fp = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_owner_" + System.nanoTime() % 100000));
         BlockPos at = h.absolutePos(rel);
-        fp.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        fp.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         h.getLevel().addNewPlayer(fp);
         return fp;
     }
@@ -196,14 +196,14 @@ public class KittyTalentGameTests {
             h.assertTrue(c.getOwner() == owner, "Owner must resolve for this test");
             max(c, Talents.ALCHEMY_KITTY);
             owner.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200, 1));
-            owner.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 0));
-            owner.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0)); // beneficial: must stay
-            Mob pillager = h.spawn(EntityType.PILLAGER, new BlockPos(5, 2, 5));
+            owner.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOWNESS, 200, 0));
+            owner.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.STRENGTH, 200, 0)); // beneficial: must stay
+            Mob pillager = h.spawn(net.minecraft.world.entity.EntityTypes.PILLAGER, new BlockPos(5, 2, 5));
             pillager.setNoAi(true);
             c.doHurtTarget(pillager);
-            h.assertFalse(owner.hasEffect(MobEffects.POISON) || owner.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Owner debuffs should be gone");
-            h.assertTrue(owner.hasEffect(MobEffects.DAMAGE_BOOST), "Beneficial effects must stay on the owner");
-            h.assertTrue(pillager.hasEffect(MobEffects.POISON) && pillager.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Enemy should receive the debuffs");
+            h.assertFalse(owner.hasEffect(MobEffects.POISON) || owner.hasEffect(MobEffects.SLOWNESS), "Owner debuffs should be gone");
+            h.assertTrue(owner.hasEffect(MobEffects.STRENGTH), "Beneficial effects must stay on the owner");
+            h.assertTrue(pillager.hasEffect(MobEffects.POISON) && pillager.hasEffect(MobEffects.SLOWNESS), "Enemy should receive the debuffs");
             h.assertTrue(pillager.getEffect(MobEffects.POISON).getAmplifier() == 1, "Strength should carry over");
             h.succeed();
         } finally {
@@ -297,10 +297,10 @@ public class KittyTalentGameTests {
     public static void testAbilityAoeSparesVillagers(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8));
         c.setCatMode(CatMode.AGGRESSIVE);
-        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(10, 2, 8));
+        Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(10, 2, 8));
         z.setNoAi(true);
         z.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)); // not leather: leather makes mobs freeze-immune
-        Mob villager = h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 10));
+        Mob villager = h.spawn(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(8, 2, 10));
         villager.setNoAi(true);
         c.setTarget(z);
         c.setEnergy(100);

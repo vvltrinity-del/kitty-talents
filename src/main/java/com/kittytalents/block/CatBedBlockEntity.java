@@ -31,7 +31,7 @@ public class CatBedBlockEntity extends BlockEntity {
     public void setColor(DyeColor color) {
         this.color = color;
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
@@ -57,35 +57,46 @@ public class CatBedBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
         tag.putString("Color", color.getName());
         if (ownerUUID != null) {
-            tag.putUUID("OwnerUUID", ownerUUID);
+            com.kittytalents.util.NbtCompat.putUUID(tag, "OwnerUUID", ownerUUID);
         }
         if (linkedCatUUID != null) {
-            tag.putUUID("LinkedCatUUID", linkedCatUUID);
+            com.kittytalents.util.NbtCompat.putUUID(tag, "LinkedCatUUID", linkedCatUUID);
         }
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         if (tag.contains("Color")) {
-            this.color = DyeColor.byName(tag.getString("Color"), DyeColor.RED);
+            this.color = DyeColor.byName(tag.getStringOr("Color", ""), DyeColor.RED);
         }
-        if (tag.hasUUID("OwnerUUID")) {
-            this.ownerUUID = tag.getUUID("OwnerUUID");
+        if (com.kittytalents.util.NbtCompat.hasUUID(tag, "OwnerUUID")) {
+            this.ownerUUID = com.kittytalents.util.NbtCompat.getUUID(tag, "OwnerUUID");
         }
-        if (tag.hasUUID("LinkedCatUUID")) {
-            this.linkedCatUUID = tag.getUUID("LinkedCatUUID");
+        if (com.kittytalents.util.NbtCompat.hasUUID(tag, "LinkedCatUUID")) {
+            this.linkedCatUUID = com.kittytalents.util.NbtCompat.getUUID(tag, "LinkedCatUUID");
         }
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 

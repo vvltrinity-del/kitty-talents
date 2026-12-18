@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    "PAP"
+  ],
+  "key": {
+    "P": "minecraft:phantom_membrane",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "kittytalents:phantom_mask"
+  }
+}

@@ -39,7 +39,7 @@ public class HealingPurrAbility extends CatAbility {
 
     @Override
     protected boolean execute(TalentedCat cat, Player player) {
-        cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
+        cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.0F);
         cat.heal(cat.getMaxHealth() * SELF.f());
         cat.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
         FelineStatusEffects.applyStatus(cat, FelineStatusType.REGENERATION, 2, 120);

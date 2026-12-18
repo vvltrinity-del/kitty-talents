@@ -16,7 +16,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -81,16 +81,16 @@ public final class KittyJeiCategories {
         }
 
         @Override
-        public void draw(HabitatEntry e, IRecipeSlotsView slots, GuiGraphics g, double mouseX, double mouseY) {
+        public void draw(HabitatEntry e, IRecipeSlotsView slots, GuiGraphicsExtractor g, double mouseX, double mouseY) {
             Font font = Minecraft.getInstance().font;
-            g.drawString(font, e.worker(), 2, 2, 0xFF404040, false);
-            g.drawString(font, "→", 52, 26, 0xFF404040, false);
+            g.text(font, e.worker(), 2, 2, 0xFF404040, false);
+            g.text(font, "→", 52, 26, 0xFF404040, false);
             String time = String.format("%.1fs", e.ticks() / 20.0);
-            g.drawString(font, time, 150 - font.width(time), 2, 0xFF606060, false);
+            g.text(font, time, 150 - font.width(time), 2, 0xFF606060, false);
             int x = 70;
             for (var o : e.outputs()) {
                 if (x > 132) break;
-                if (o.chance() < 1.0F) g.drawString(font, Math.round(o.chance() * 100) + "%", x, 12, 0xFF606060, false);
+                if (o.chance() < 1.0F) g.text(font, Math.round(o.chance() * 100) + "%", x, 12, 0xFF606060, false);
                 x += 20;
             }
         }
@@ -161,13 +161,13 @@ public final class KittyJeiCategories {
         }
 
         @Override
-        public void draw(BreedEntry e, IRecipeSlotsView slots, GuiGraphics g, double mouseX, double mouseY) {
+        public void draw(BreedEntry e, IRecipeSlotsView slots, GuiGraphicsExtractor g, double mouseX, double mouseY) {
             Font font = Minecraft.getInstance().font;
-            g.drawString(font, font.plainSubstrByWidth(e.parentA(), 56), 22, 6, 0xFF404040, false);
-            g.drawString(font, font.plainSubstrByWidth(e.parentB(), 56), 22, 26, 0xFF404040, false);
-            g.drawString(font, "→", 80, 16, 0xFF404040, false);
+            g.text(font, font.plainSubstrByWidth(e.parentA(), 56), 22, 6, 0xFF404040, false);
+            g.text(font, font.plainSubstrByWidth(e.parentB(), 56), 22, 26, 0xFF404040, false);
+            g.text(font, "→", 80, 16, 0xFF404040, false);
             String c = font.plainSubstrByWidth(e.child(), 70);
-            g.drawString(font, c, 126 - font.width(c), 32, 0xFF2F6B2F, false);
+            g.text(font, c, 126 - font.width(c), 32, 0xFF2F6B2F, false);
         }
     }
 }

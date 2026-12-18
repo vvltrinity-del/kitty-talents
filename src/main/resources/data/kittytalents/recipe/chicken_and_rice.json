@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "kittytalents:deep_fried_chicken",
+    "kittytalents:rice_bowl"
+  ],
+  "result": {
+    "id": "kittytalents:chicken_and_rice"
+  }
+}

@@ -66,7 +66,7 @@ public class PacketWhistleCommand extends PacketBase {
         if (commandId < 0 || commandId >= commands.length) return -1;
         WhistleCommand cmd = commands[commandId];
 
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         AABB area = player.getBoundingBox().inflate(64.0D);
         List<TalentedCat> cats = level.getEntitiesOfClass(TalentedCat.class, area,
                 c -> (!mineOnly || c.isPrimaryOwner(player)) && CatPermissions.check(player, c, CatAction.COMMAND).allowed());
@@ -77,7 +77,7 @@ public class PacketWhistleCommand extends PacketBase {
         }
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.NOTE_BLOCK_FLUTE.get(), SoundSource.PLAYERS, 1.2F, 1.8F);
+                SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.2F, 1.8F);
 
         for (TalentedCat cat : cats) {
             switch (cmd) {
@@ -137,10 +137,10 @@ public class PacketWhistleCommand extends PacketBase {
                 }
                 case PURR_BUFF -> {
                     player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 160, 1));
-                    cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
+                    cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.0F);
                 }
                 case ROAR_HISS -> {
-                    cat.playSound(SoundEvents.CAT_HISS, 1.2F, 0.8F);
+                    cat.playSound(com.kittytalents.util.CatSounds.hiss(), 1.2F, 0.8F);
                     List<net.minecraft.world.entity.monster.Monster> monsters = level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, cat.getBoundingBox().inflate(10.0D));
                     for (net.minecraft.world.entity.monster.Monster m : monsters) {
                         m.setTarget(null);
@@ -203,7 +203,7 @@ public class PacketWhistleCommand extends PacketBase {
             }
         }
 
-        player.displayClientMessage(Component.literal("Whistled command: " + cmd.getDisplayName() + " (" + cats.size() + " cats responded)"), true);
+        player.sendOverlayMessage(Component.literal("Whistled command: " + cmd.getDisplayName() + " (" + cats.size() + " cats responded)"));
         return cats.size();
     }
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  N",
+    " S ",
+    "B  "
+  ],
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "S": "minecraft:stick",
+    "B": "minecraft:blaze_rod"
+  },
+  "result": {
+    "id": "kittytalents:producer_stick"
+  }
+}

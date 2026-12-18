@@ -11,15 +11,15 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ambient.Bat;
-import net.minecraft.world.entity.animal.AbstractFish;
-import net.minecraft.world.entity.animal.Chicken;
-import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Endermite;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Silverfish;
-import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
@@ -56,7 +56,7 @@ public final class CatTargeting {
             if (cat.isTrusted(p.getUUID()) || p.isCreative() || p.isSpectator()) return true;
         }
         if (e instanceof TamableAnimal pet && pet.isTame()) {
-            UUID petOwner = pet.getOwnerUUID();
+            UUID petOwner = com.kittytalents.util.Owners.uuid(pet);
             if (petOwner != null && (petOwner.equals(cat.getOwnerUUID()) || cat.isTrusted(petOwner))) return true;
         }
         return cat.isAlliedTo(e);
@@ -89,7 +89,7 @@ public final class CatTargeting {
         LivingEntity owner = cat.getOwner();
         if (isTargeting(e, cat) || isTargeting(e, owner)) return true;
         if (recentlyHurtBy(cat, e) || recentlyHurtBy(owner, e)) return true;
-        if (e instanceof NeutralMob neutral && !neutral.isAngryAt(cat) && (owner == null || !neutral.isAngryAt(owner))) {
+        if (e instanceof NeutralMob neutral && !neutral.isAngryAt(cat, (net.minecraft.server.level.ServerLevel) cat.level()) && (owner == null || !neutral.isAngryAt(owner, (net.minecraft.server.level.ServerLevel) cat.level()))) {
             return false; // don't drag endermen / piglins / golems into a fight
         }
         return e instanceof Enemy;
@@ -187,8 +187,8 @@ public final class CatTargeting {
         }
 
         // --- Proactive targets by policy ---
-        boolean hostile = e instanceof Enemy && !(e instanceof NeutralMob n && !n.isAngryAt(cat)
-                && (owner == null || !n.isAngryAt(owner)));
+        boolean hostile = e instanceof Enemy && !(e instanceof NeutralMob n && !n.isAngryAt(cat, (net.minecraft.server.level.ServerLevel) cat.level())
+                && (owner == null || !n.isAngryAt(owner, (net.minecraft.server.level.ServerLevel) cat.level())));
         switch (policy) {
             case AREA_DEFENSE -> {
                 BlockPos anchor = cat.getModeAnchor();

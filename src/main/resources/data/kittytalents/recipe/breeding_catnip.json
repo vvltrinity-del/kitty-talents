@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kittytalents:catnip",
+    "minecraft:golden_carrot",
+    "minecraft:sweet_berries"
+  ],
+  "result": {
+    "id": "kittytalents:breeding_catnip"
+  }
+}

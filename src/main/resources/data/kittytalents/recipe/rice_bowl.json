@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RRR",
+    " B "
+  ],
+  "key": {
+    "R": "kittytalents:rice_grain",
+    "B": "minecraft:bowl"
+  },
+  "result": {
+    "id": "kittytalents:rice_bowl"
+  }
+}

@@ -78,26 +78,26 @@ public final class CatEquipment {
     public void save(CompoundTag tag) {
         for (Slot s : Slot.values()) {
             ItemStack stack = get(s);
-            if (!stack.isEmpty()) tag.put(s.nbtKey, stack.save(new CompoundTag()));
+            if (!stack.isEmpty()) tag.put(s.nbtKey, com.kittytalents.util.NbtCompat.saveItem(stack));
         }
         for (int i = 0; i < COSMETIC_SLOTS; i++) {
-            if (!cosmetics[i].isEmpty()) tag.put("CosmeticSlot" + i, cosmetics[i].save(new CompoundTag()));
+            if (!cosmetics[i].isEmpty()) tag.put("CosmeticSlot" + i, com.kittytalents.util.NbtCompat.saveItem(cosmetics[i]));
         }
-        if (!carriedToy.isEmpty()) tag.put("CarriedToy", carriedToy.save(new CompoundTag()));
+        if (!carriedToy.isEmpty()) tag.put("CarriedToy", com.kittytalents.util.NbtCompat.saveItem(carriedToy));
         tag.put("CatPack", saveContainer(pack));
         tag.put("AmmoPouch", saveContainer(ammoPouch));
     }
 
     public void load(CompoundTag tag) {
         for (Slot s : Slot.values()) {
-            slots[s.ordinal()] = tag.contains(s.nbtKey) ? ItemStack.of(tag.getCompound(s.nbtKey)) : ItemStack.EMPTY;
+            slots[s.ordinal()] = tag.contains(s.nbtKey) ? com.kittytalents.util.NbtCompat.loadItem(tag.getCompoundOrEmpty(s.nbtKey)) : ItemStack.EMPTY;
         }
         for (int i = 0; i < COSMETIC_SLOTS; i++) {
-            cosmetics[i] = tag.contains("CosmeticSlot" + i) ? ItemStack.of(tag.getCompound("CosmeticSlot" + i)) : ItemStack.EMPTY;
+            cosmetics[i] = tag.contains("CosmeticSlot" + i) ? com.kittytalents.util.NbtCompat.loadItem(tag.getCompoundOrEmpty("CosmeticSlot" + i)) : ItemStack.EMPTY;
         }
-        carriedToy = tag.contains("CarriedToy") ? ItemStack.of(tag.getCompound("CarriedToy")) : ItemStack.EMPTY;
-        if (tag.contains("CatPack", Tag.TAG_LIST)) loadContainer(pack, tag.getList("CatPack", Tag.TAG_COMPOUND));
-        if (tag.contains("AmmoPouch", Tag.TAG_LIST)) loadContainer(ammoPouch, tag.getList("AmmoPouch", Tag.TAG_COMPOUND));
+        carriedToy = tag.contains("CarriedToy") ? com.kittytalents.util.NbtCompat.loadItem(tag.getCompoundOrEmpty("CarriedToy")) : ItemStack.EMPTY;
+        if (tag.contains("CatPack")) loadContainer(pack, tag.getListOrEmpty("CatPack"));
+        if (tag.contains("AmmoPouch")) loadContainer(ammoPouch, tag.getListOrEmpty("AmmoPouch"));
     }
 
     private static ListTag saveContainer(SimpleContainer container) {
@@ -107,7 +107,7 @@ public final class CatEquipment {
             if (!stack.isEmpty()) {
                 CompoundTag itemTag = new CompoundTag();
                 itemTag.putByte("Slot", (byte) i);
-                stack.save(itemTag);
+                itemTag.merge(com.kittytalents.util.NbtCompat.saveItem(stack));
                 list.add(itemTag);
             }
         }
@@ -117,9 +117,9 @@ public final class CatEquipment {
     private static void loadContainer(SimpleContainer container, ListTag list) {
         container.clearContent();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag itemTag = list.getCompound(i);
-            int slot = itemTag.getByte("Slot") & 255;
-            if (slot < container.getContainerSize()) container.setItem(slot, ItemStack.of(itemTag));
+            CompoundTag itemTag = list.getCompoundOrEmpty(i);
+            int slot = itemTag.getByteOr("Slot", (byte) 0) & 255;
+            if (slot < container.getContainerSize()) container.setItem(slot, com.kittytalents.util.NbtCompat.loadItem(itemTag));
         }
     }
 }

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   ",
+    "B B",
+    " B "
+  ],
+  "key": {
+    "B": "minecraft:terracotta"
+  },
+  "result": {
+    "id": "kittytalents:cat_food_bowl"
+  }
+}

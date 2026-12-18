@@ -65,7 +65,7 @@ public final class HabitatModifiers {
     private static final Map<Level, Set<BlockPos>> LOADED = new WeakHashMap<>();
 
     public static void loaded(Level level, BlockPos pos) {
-        if (level != null && !level.isClientSide) LOADED.computeIfAbsent(level, l -> new HashSet<>()).add(pos.immutable());
+        if (level != null && !level.isClientSide()) LOADED.computeIfAbsent(level, l -> new HashSet<>()).add(pos.immutable());
     }
 
     /** Loaded Habitats in a level (a copy). */

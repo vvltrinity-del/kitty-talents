@@ -12,7 +12,7 @@ import com.kittytalents.network.PacketHandler;
 import com.kittytalents.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.inventory.Slot;
@@ -101,7 +101,7 @@ public class GearTab implements CatTab {
     // ---------------------------------------------------------------- drawing
 
     @Override
-    public void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         TalentedCat cat = s.cat();
         Font font = s.font();
         KTTheme.inset(g, s.cx(), s.cy(), s.cw(), s.ch());
@@ -116,8 +116,8 @@ public class GearTab implements CatTab {
             boolean hover = mouseX >= f[0] && mouseX < f[0] + 18 && mouseY >= f[1] && mouseY < f[1] + 18;
             KTTheme.slot(g, f[0], f[1], hover);
             if (CatGearRules.get(cat, i).isEmpty()) {
-                g.renderItem(ghost(i), f[0] + 1, f[1] + 1);
-                g.fill(f[0] + 1, f[1] + 1, f[0] + 17, f[1] + 17, 0xB02A2A2E);
+                g.item(ghost(i), f[0] + 1, f[1] + 1);
+                g.fill(f[0] + 1, f[1] + 1, f[0] + 17, f[1] + 17, com.kittytalents.client.gui.theme.KTColor.argb(0xB02A2A2E));
             }
         }
 
@@ -133,19 +133,19 @@ public class GearTab implements CatTab {
         int ty = iy + 4 * 18 + 10;
         String summary = KTText.s("gear.summary", "Armor %s · Damage %s", cat.getArmorValue(),
                 String.format("%.1f", cat.getAttributeValue(Attributes.ATTACK_DAMAGE)));
-        g.drawString(font, summary, ix, ty, 0xFFCBD5E1, false);
+        g.text(font, summary, ix, ty, com.kittytalents.client.gui.theme.KTColor.argb(0xFFCBD5E1), false);
         String hint = s.getMenu().canEquip()
                 ? KTText.s("gear.hint", "Drag items onto the cat. Shift-click moves them.")
                 : KTText.s("gear.hint_view", "Only the owner can change this cat's gear.");
         List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.literal(hint), INV_W);
         for (int i = 0; i < lines.size() && ty + 12 + i * 10 < s.cy() + s.ch() - 6; i++) {
-            g.drawString(font, lines.get(i), ix, ty + 12 + i * 10, KTTheme.TEXT_DIM, false);
+            g.text(font, lines.get(i), ix, ty + 12 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         }
     }
 
     /** Empty gear slot: what goes there. Holding an item the slot refuses: why, in red. */
     @Override
-    public void renderOverlay(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY) {
+    public void renderOverlay(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         Slot hovered = s.hoveredSlot();
         if (!(hovered instanceof CatTalentMenu.GearSlot gs)) return;
         int id = gs.gearSlot();
@@ -164,6 +164,6 @@ public class GearTab implements CatTab {
         } else {
             return;
         }
-        g.renderComponentTooltip(s.font(), lines, mouseX, mouseY);
+        g.setComponentTooltipForNextFrame(s.font(), lines, mouseX, mouseY);
     }
 }

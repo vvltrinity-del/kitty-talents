@@ -30,7 +30,7 @@ public class PacketRequestConductList extends PacketBase {
 
     @Override
     protected void handleServer(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         CatDirectory dir = CatDirectory.get(level);
         UUID ownerUUID = player.getUUID();
 
@@ -63,7 +63,7 @@ public class PacketRequestConductList extends PacketBase {
                 dtos.add(new PacketSyncConductList.ConductCatDto(
                         cat.getUUID(),
                         cat.getName().getString(),
-                        cat.level().dimension().location().toString(),
+                        cat.level().dimension().identifier().toString(),
                         cat.blockPosition(),
                         cat.getHomeBedPos(),
                         cat.getHomeBedDimension()

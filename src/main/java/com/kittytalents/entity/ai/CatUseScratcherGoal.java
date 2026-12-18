@@ -65,7 +65,7 @@ public class CatUseScratcherGoal extends Goal {
             scratchTicks++;
             if (scratchTicks % 15 == 0) {
                 cat.playSound(SoundEvents.WOOD_HIT, 0.8F, 1.6F);
-                cat.playSound(SoundEvents.CAT_PURREOW, 0.7F, 1.2F);
+                cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.7F, 1.2F);
                 if (cat.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.CRIT, scratcherPos.getX() + 0.5D, scratcherPos.getY() + 0.8D, scratcherPos.getZ() + 0.5D, 5, 0.2D, 0.2D, 0.2D, 0.05D);
                 }
@@ -73,7 +73,7 @@ public class CatUseScratcherGoal extends Goal {
 
             if (scratchTicks >= 60) {
                 // Sharpened claws buff!
-                cat.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 6000, 1, false, false, true));
+                cat.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 6000, 1, false, false, true));
                 cat.playSound(SoundEvents.PLAYER_LEVELUP, 0.5F, 1.8F);
                 if (cat.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, cat.getX(), cat.getY() + 0.5D, cat.getZ(), 6, 0.25D, 0.25D, 0.25D, 0.05D);

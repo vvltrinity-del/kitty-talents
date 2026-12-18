@@ -26,7 +26,7 @@ public class KittyFeedingStationBlockEntity extends BlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (level != null && !level.isClientSide) {
+            if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
@@ -48,7 +48,7 @@ public class KittyFeedingStationBlockEntity extends BlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, KittyFeedingStationBlockEntity station) {
-        if (level.isClientSide || level.getGameTime() % 40 != 0) return;
+        if (level.isClientSide() || level.getGameTime() % 40 != 0) return;
         net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(pos).inflate(10.0D);
         java.util.List<com.kittytalents.entity.TalentedCat> cats = level.getEntitiesOfClass(
                 com.kittytalents.entity.TalentedCat.class, box, c -> c.isAlive() && c.getHunger() < 80);
@@ -91,21 +91,32 @@ public class KittyFeedingStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
+        tag.put("Inventory", inventory.serializeNBT(com.kittytalents.util.NbtCompat.registries(level)));
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        if (tag.contains("Inventory")) inventory.deserializeNBT(tag.getCompound("Inventory"));
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        if (tag.contains("Inventory")) inventory.deserializeNBT(registries, tag.getCompoundOrEmpty("Inventory"));
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 
@@ -113,5 +124,12 @@ public class KittyFeedingStationBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Drops the contents when the block is broken or replaced (1.20.1 did this in Block#onRemove). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        dropContents();
     }
 }

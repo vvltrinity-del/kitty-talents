@@ -50,12 +50,12 @@ public class CatBathBlockEntity extends BlockEntity {
         if (bath.waterLevel <= 0) return;
 
         // Visual water bubbles
-        if (level.isClientSide) {
-            if (level.random.nextInt(4) == 0) {
+        if (level.isClientSide()) {
+            if (level.getRandom().nextInt(4) == 0) {
                 level.addParticle(ParticleTypes.BUBBLE,
-                        pos.getX() + 0.3D + level.random.nextDouble() * 0.4D,
+                        pos.getX() + 0.3D + level.getRandom().nextDouble() * 0.4D,
                         pos.getY() + 0.4D,
-                        pos.getZ() + 0.3D + level.random.nextDouble() * 0.4D,
+                        pos.getZ() + 0.3D + level.getRandom().nextDouble() * 0.4D,
                         0.0D, 0.04D, 0.0D);
             }
             return;
@@ -80,16 +80,16 @@ public class CatBathBlockEntity extends BlockEntity {
 
                     // Cleanse harmful effects
                     cat.removeEffect(MobEffects.POISON);
-                    cat.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                    cat.removeEffect(MobEffects.SLOWNESS);
                     cat.removeEffect(MobEffects.WEAKNESS);
                     cat.removeEffect(MobEffects.WITHER);
 
                     // Add happiness buff: Speed & Regeneration
-                    cat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2400, 1, false, false, true));
+                    cat.addEffect(new MobEffectInstance(MobEffects.SPEED, 2400, 1, false, false, true));
                     cat.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1, false, false, true));
 
                     cat.playSound(SoundEvents.GENERIC_SWIM, 0.7F, 1.2F);
-                    cat.playSound(SoundEvents.CAT_PURREOW, 0.8F, 1.3F);
+                    cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.8F, 1.3F);
 
                     if (level instanceof ServerLevel serverLevel) {
                         serverLevel.sendParticles(ParticleTypes.SPLASH,
@@ -104,7 +104,7 @@ public class CatBathBlockEntity extends BlockEntity {
                 // Fisher Cat interaction: catch bonus fish
                 if (cat.getTalentLevel(Talents.FISHER_CAT) > 0 && bath.fishCooldown <= 0) {
                     bath.fishCooldown = 300; // Every 15 seconds
-                    ItemStack prize = switch (level.random.nextInt(6)) {
+                    ItemStack prize = switch (level.getRandom().nextInt(6)) {
                         case 0 -> new ItemStack(Items.COD);
                         case 1 -> new ItemStack(Items.SALMON);
                         case 2 -> new ItemStack(Items.TROPICAL_FISH);
@@ -122,21 +122,32 @@ public class CatBathBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
         tag.putInt("WaterLevel", waterLevel);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        waterLevel = tag.getInt("WaterLevel");
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        waterLevel = tag.getIntOr("WaterLevel", 0);
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 

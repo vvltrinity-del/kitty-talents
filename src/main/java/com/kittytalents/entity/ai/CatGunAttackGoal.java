@@ -190,7 +190,7 @@ public class CatGunAttackGoal extends Goal {
         for (LivingEntity e : entities) {
             boolean isAlly = (e == cat.getOwner())
                     || (e instanceof Player p && (cat.isOwnedBy(p) || cat.isTrusted(p)))
-                    || (e instanceof TalentedCat other && cat.getOwnerUUID() != null && Objects.equals(cat.getOwnerUUID(), other.getOwnerUUID()))
+                    || (e instanceof TalentedCat other && cat.getOwnerUUID() != null && Objects.equals(cat.getOwnerUUID(), com.kittytalents.util.Owners.uuid(other)))
                     || cat.isAlliedTo(e);
             if (isAlly && e.getBoundingBox().inflate(0.5D).clip(start, end).isPresent()) {
                 return true;

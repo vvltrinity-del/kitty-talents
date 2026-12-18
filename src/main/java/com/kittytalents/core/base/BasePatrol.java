@@ -37,7 +37,7 @@ public final class BasePatrol {
             stopRally(cat);
             return;
         }
-        String dim = sl.dimension().location().toString();
+        String dim = sl.dimension().identifier().toString();
         BaseAreas bases = BaseAreas.get(sl.getServer());
         BlockPos here = cat.getModeAnchor() != null ? cat.getModeAnchor() : cat.blockPosition();
         BaseAreas.Area area = bases.at(cat.getOwnerUUID(), dim, here);
@@ -73,7 +73,7 @@ public final class BasePatrol {
     public static List<TalentedCat> patrollers(ServerLevel level, TalentedCat any, BaseAreas.Area area) {
         AABB box = new AABB(area.min().getX(), area.min().getY() - 8, area.min().getZ(), area.max().getX() + 1, area.max().getY() + 9, area.max().getZ() + 1).inflate(12);
         List<TalentedCat> list = new ArrayList<>(level.getEntities(ModEntities.TALENTED_CAT.get(), box,
-                c -> any.getOwnerUUID().equals(c.getOwnerUUID()) && c.getCatMode() == CatMode.GUARD && c.getGuardPost() == null && !c.isIncapacitated()));
+                c -> com.kittytalents.util.Owners.uuid(any).equals(c.getOwnerUUID()) && c.getCatMode() == CatMode.GUARD && c.getGuardPost() == null && !c.isIncapacitated()));
         list.sort(Comparator.comparing(TalentedCat::getUUID));
         return list;
     }

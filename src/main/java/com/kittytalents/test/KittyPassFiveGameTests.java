@@ -94,7 +94,7 @@ public class KittyPassFiveGameTests {
             worker.setTrait(traits[i % traits.length]);
             be.setWorker(worker);
         }
-        BaseAreas.Area area = BaseAreas.get(h.getLevel().getServer()).add(owner.getUUID(), h.getLevel().dimension().location().toString(),
+        BaseAreas.Area area = BaseAreas.get(h.getLevel().getServer()).add(owner.getUUID(), h.getLevel().dimension().identifier().toString(),
                 h.absolutePos(new BlockPos(1, 1, 1)), h.absolutePos(new BlockPos(28, 3, 20)));
         int n = 0;
         for (int i = 0; i < 24; i++) {
@@ -106,7 +106,7 @@ public class KittyPassFiveGameTests {
             c.tickCostTracked = true;
             n++;
         }
-        for (int z = 0; z < 4; z++) h.spawn(EntityType.ZOMBIE, new BlockPos(4 + z * 6, 2, 18));
+        for (int z = 0; z < 4; z++) h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(4 + z * 6, 2, 18));
         var server = h.getLevel().getServer();
         long[] start = {0};
         h.runAfterDelay(60, () -> {

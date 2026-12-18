@@ -41,9 +41,9 @@ public final class CatTalentLevels {
     }
 
     public void load(CompoundTag tag) {
-        if (!tag.contains("Talents", CompoundTag.TAG_COMPOUND)) return;
+        if (!tag.contains("Talents")) return;
         levels.clear();
-        CompoundTag t = tag.getCompound("Talents");
-        for (String key : t.getAllKeys()) set(key, t.getInt(key));
+        CompoundTag t = tag.getCompoundOrEmpty("Talents");
+        for (String key : t.keySet()) set(key, t.getIntOr(key, 0));
     }
 }

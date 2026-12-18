@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
@@ -67,10 +67,10 @@ public class NekoNightManager {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.BEACON_ACTIVATE, SoundSource.AMBIENT, 1.0F, 1.2F);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.CAT_PURREOW, SoundSource.PLAYERS, 1.2F, 1.2F);
+                    com.kittytalents.util.CatSounds.purreow(), SoundSource.PLAYERS, 1.2F, 1.2F);
         }
 
-        KittyTalents.LOGGER.info("Neko Night started in dimension: {}", level.dimension().location());
+        KittyTalents.LOGGER.info("Neko Night started in dimension: {}", level.dimension().identifier());
     }
 
     /**
@@ -82,7 +82,7 @@ public class NekoNightManager {
             for (ServerPlayer player : level.players()) {
                 player.sendSystemMessage(alert);
             }
-            KittyTalents.LOGGER.info("Neko Night stopped in dimension: {}", level.dimension().location());
+            KittyTalents.LOGGER.info("Neko Night stopped in dimension: {}", level.dimension().identifier());
         }
     }
 
@@ -116,14 +116,14 @@ public class NekoNightManager {
     }
 
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.level.isClientSide()) return;
-        if (!(event.level instanceof ServerLevel level)) return;
+    public static void onLevelTick(TickEvent.LevelTickEvent.Post event) {
+        if (event.level().isClientSide()) return;
+        if (!(event.level() instanceof ServerLevel level)) return;
 
         // Check once per second (every 20 ticks)
         if (level.getGameTime() % 20L != 0L) return;
 
-        long dayTime = level.getDayTime();
+        long dayTime = level.getOverworldClockTime();
         long currentDay = dayTime / 24000L;
         long timeOfDay = dayTime % 24000L;
 
@@ -134,7 +134,7 @@ public class NekoNightManager {
                 LAST_CHECKED_DAY.put(level.dimension(), currentDay);
 
                 // Moon phase 0 is full moon: 35% chance on full moon, 15% on normal nights
-                int moonPhase = level.getMoonPhase();
+                int moonPhase = level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_PHASE, net.minecraft.world.phys.Vec3.ZERO).index();
                 float triggerChance = (moonPhase == 0) ? 0.35F : 0.15F;
 
                 if (level.getRandom().nextFloat() < triggerChance) {
@@ -158,9 +158,9 @@ public class NekoNightManager {
             applyNekoNightBonuses(cat);
         } else if (isNekoNight(level) && event.getEntity() instanceof Monster monster) {
             // Buff hostile monsters during Neko Night
-            monster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 12000, 0, false, true));
-            monster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 12000, 0, false, true));
-            monster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 12000, 0, false, true));
+            monster.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 12000, 0, false, true));
+            monster.addEffect(new MobEffectInstance(MobEffects.SPEED, 12000, 0, false, true));
+            monster.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 0, false, true));
         }
     }
 

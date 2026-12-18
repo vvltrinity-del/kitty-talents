@@ -25,8 +25,8 @@ public class PacketPromoteRole extends PacketBase {
     public static boolean apply(ServerPlayer sender, int entityId) {
         TalentedCat cat = authorize(sender, entityId, CatAction.TRAIN);
         if (cat == null || !cat.promoteRole()) return false;
-        sender.displayClientMessage(Component.translatable("message.kittytalents.promoted", cat.getName(),
-                Component.translatable(RolePromotions.key(cat.getCatRole()))).withStyle(ChatFormatting.GOLD), true);
+        sender.sendOverlayMessage(Component.translatable("message.kittytalents.promoted", cat.getName(),
+                Component.translatable(RolePromotions.key(cat.getCatRole()))).withStyle(ChatFormatting.GOLD));
         return true;
     }
 }

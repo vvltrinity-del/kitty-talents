@@ -52,7 +52,7 @@ public class CatReturnHomeGoal extends Goal {
             cat.setOrderedToSit(false);
             // Home Whiskers rank 3+: a cat far from home (same dimension) finds its way back instantly.
             boolean sameDim = cat.getHomeBedDimension() == null || cat.getHomeBedDimension().isEmpty()
-                    || cat.getHomeBedDimension().equals(cat.level().dimension().location().toString());
+                    || cat.getHomeBedDimension().equals(cat.level().dimension().identifier().toString());
             if (sameDim && cat.getTalentLevel(com.kittytalents.talent.Talents.HOME_WHISKERS) >= 3
                     && cat.distanceToSqr(home.getX() + 0.5D, home.getY(), home.getZ() + 0.5D) > 64.0D * 64.0D) {
                 cat.teleportTo(home.getX() + 0.5D, home.getY() + 1.0D, home.getZ() + 0.5D);

@@ -84,7 +84,7 @@ public abstract class CatAbility {
      * Checks energy and cooldown on the server and executes the ability.
      */
     public boolean tryCast(TalentedCat cat, Player player) {
-        if (cat == null || cat.level().isClientSide || !cat.isAlive() || cat.isIncapacitated()) {
+        if (cat == null || cat.level().isClientSide() || !cat.isAlive() || cat.isIncapacitated()) {
             return false;
         }
 

@@ -29,7 +29,7 @@ public class CatRiceMillBlockEntity extends BlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (level != null && !level.isClientSide) {
+            if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
@@ -59,14 +59,14 @@ public class CatRiceMillBlockEntity extends BlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, CatRiceMillBlockEntity mill) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         ItemStack input = mill.inventory.getStackInSlot(0);
         ItemStack output = mill.inventory.getStackInSlot(1);
 
         if (mill.waterLevel > 0 && !input.isEmpty() && isMillable(input)) {
             ItemStack result = getMillResult(input);
-            if (output.isEmpty() || (ItemStack.isSameItemSameTags(output, result) && output.getCount() + result.getCount() <= output.getMaxStackSize())) {
+            if (output.isEmpty() || (ItemStack.isSameItemSameComponents(output, result) && output.getCount() + result.getCount() <= output.getMaxStackSize())) {
                 mill.progress++;
                 if (mill.progress >= MAX_PROGRESS) {
                     mill.progress = 0;
@@ -78,7 +78,7 @@ public class CatRiceMillBlockEntity extends BlockEntity {
                     }
 
                     // Water usage every 4 items
-                    if (level.random.nextInt(4) == 0) {
+                    if (level.getRandom().nextInt(4) == 0) {
                         mill.waterLevel--;
                     }
 
@@ -136,25 +136,36 @@ public class CatRiceMillBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
+        tag.put("Inventory", inventory.serializeNBT(com.kittytalents.util.NbtCompat.registries(level)));
         tag.putInt("WaterLevel", waterLevel);
         tag.putInt("Progress", progress);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        if (tag.contains("Inventory")) inventory.deserializeNBT(tag.getCompound("Inventory"));
-        waterLevel = tag.getInt("WaterLevel");
-        progress = tag.getInt("Progress");
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        if (tag.contains("Inventory")) inventory.deserializeNBT(registries, tag.getCompoundOrEmpty("Inventory"));
+        waterLevel = tag.getIntOr("WaterLevel", 0);
+        progress = tag.getIntOr("Progress", 0);
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 
@@ -162,5 +173,12 @@ public class CatRiceMillBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Drops the contents when the block is broken or replaced (1.20.1 did this in Block#onRemove). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        dropContents();
     }
 }

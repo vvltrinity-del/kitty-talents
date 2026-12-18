@@ -49,7 +49,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -68,11 +68,10 @@ import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
@@ -81,7 +80,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import com.kittytalents.entity.*;
@@ -123,11 +121,11 @@ public final class CatInteractions {
             boolean screen = held.is(Items.STICK) || held.is(ModItems.CAT_LASER_POINTER.get());
             boolean sit = handler && held.isEmpty() && !player.isShiftKeyDown();
             if (!(ride || food || screen || sit)) {
-                if (!cat.level().isClientSide && hand == InteractionHand.MAIN_HAND) {
-                    player.displayClientMessage(Component.translatable("message.kittytalents.trust_role_denied",
-                            role.title(), cat.getName()).withStyle(ChatFormatting.GRAY), true);
+                if (!cat.level().isClientSide() && hand == InteractionHand.MAIN_HAND) {
+                    player.sendOverlayMessage(Component.translatable("message.kittytalents.trust_role_denied",
+                            role.title(), cat.getName()).withStyle(ChatFormatting.GRAY));
                 }
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -144,20 +142,20 @@ public final class CatInteractions {
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
                 }
-                if (!cat.level().isClientSide) {
+                if (!cat.level().isClientSide()) {
                     cat.tame(player);
                     cat.rollTraitIfNone();
                     cat.setOrderedToSit(true);
                     cat.level().broadcastEntityEvent(cat, (byte) 7); // Heart particles
                     player.sendSystemMessage(Component.literal("You tamed " + cat.getName().getString() + "!").withStyle(ChatFormatting.GREEN));
                 }
-                cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.0F);
+                return InteractionResult.SUCCESS;
             } else if (held.is(Items.COD) || held.is(Items.SALMON)) {
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
                 }
-                if (!cat.level().isClientSide) {
+                if (!cat.level().isClientSide()) {
                     if (cat.getRandom().nextInt(3) == 0) {
                         cat.tame(player);
                     cat.rollTraitIfNone();
@@ -168,13 +166,13 @@ public final class CatInteractions {
                         cat.level().broadcastEntityEvent(cat, (byte) 6); // Smoke particles
                     }
                 }
-                cat.playSound(SoundEvents.CAT_EAT, 0.8F, 1.0F);
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                cat.playSound(com.kittytalents.util.CatSounds.eat(), 0.8F, 1.0F);
+                return InteractionResult.SUCCESS;
             } else if (held.is(ModItems.CATNIP.get())) {
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
                 }
-                if (!cat.level().isClientSide) {
+                if (!cat.level().isClientSide()) {
                     if (cat.getRandom().nextInt(2) == 0) {
                         cat.tame(player);
                     cat.rollTraitIfNone();
@@ -185,8 +183,8 @@ public final class CatInteractions {
                         cat.level().broadcastEntityEvent(cat, (byte) 6); // Smoke particles
                     }
                 }
-                cat.playSound(SoundEvents.CAT_PURREOW, 0.9F, 1.1F);
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.9F, 1.1F);
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -202,17 +200,17 @@ public final class CatInteractions {
                     held.setCount(remaining.getCount());
                 }
                 cat.playSound(SoundEvents.BUNDLE_INSERT, 0.8F, 1.2F);
-                if (!cat.level().isClientSide) {
+                if (!cat.level().isClientSide()) {
                     player.sendSystemMessage(Component.literal("Stored " + added + " ammo in " + cat.getName().getString() + "'s ammo pouch!").withStyle(ChatFormatting.AQUA));
                 }
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
 
         // Direct equip by right-clicking with gun or weapon
-        if ((cat.isOwnedBy(player) || cat.isTrusted(player.getUUID())) && (com.kittytalents.compat.tacz.TacZCompat.isGun(held) || held.getItem() instanceof net.minecraft.world.item.SwordItem)) {
+        if ((cat.isOwnedBy(player) || cat.isTrusted(player.getUUID())) && (com.kittytalents.compat.tacz.TacZCompat.isGun(held) || com.kittytalents.util.GearCompat.isSword(held))) {
             if (cat.tryAutoEquip(held, player)) {
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -221,7 +219,7 @@ public final class CatInteractions {
             if (player instanceof ServerPlayer serverPlayer) {
                 cat.openTalentScreen(serverPlayer);
             }
-            return InteractionResult.sidedSuccess(cat.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         // Coal Stats Reset Protection (Sneak + Right-Click with Coal or Charcoal)
@@ -234,18 +232,18 @@ public final class CatInteractions {
             if (cat.level() instanceof ServerLevel serverLevel) {
                 for (int i = 0; i < 15; i++) {
                     serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, cat.getX(), cat.getY() + 0.3D, cat.getZ(),
-                            1, (serverLevel.random.nextDouble() - 0.5D) * 0.3D, 0.1D, (serverLevel.random.nextDouble() - 0.5D) * 0.3D, 0.02D);
+                            1, (serverLevel.getRandom().nextDouble() - 0.5D) * 0.3D, 0.1D, (serverLevel.getRandom().nextDouble() - 0.5D) * 0.3D, 0.02D);
                 }
             }
-            player.displayClientMessage(Component.literal(cat.getName().getString() + "'s stats and memories have been wiped clean.").withStyle(ChatFormatting.GRAY), false);
-            return InteractionResult.sidedSuccess(cat.level().isClientSide);
+            player.sendSystemMessage(Component.literal(cat.getName().getString() + "'s stats and memories have been wiped clean.").withStyle(ChatFormatting.GRAY));
+            return InteractionResult.SUCCESS;
         }
 
         // Petting with sneak + bare hand!
         if (player.isShiftKeyDown() && cat.isOwnedBy(player) && held.isEmpty()) {
-            cat.playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F);
-            cat.playSound(SoundEvents.CAT_PURREOW, 0.9F, 1.2F);
-            if (cat.level().isClientSide) {
+            cat.playSound(com.kittytalents.util.CatSounds.purr(), 1.0F, 1.0F);
+            cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.9F, 1.2F);
+            if (cat.level().isClientSide()) {
                 for (int i = 0; i < 5; i++) {
                     cat.level().addParticle(ParticleTypes.HEART, cat.getRandomX(0.5D), cat.getY() + 0.4D, cat.getRandomZ(0.5D), 0, 0.05D, 0);
                 }
@@ -260,42 +258,42 @@ public final class CatInteractions {
                 }
                 String[] petStyles = {"Head Scratch", "Chin Scratch", "Belly Rub", "Back Scratch"};
                 String style = petStyles[cat.getRandom().nextInt(petStyles.length)];
-                player.displayClientMessage(Component.literal("You gave " + cat.getName().getString() + " a loving " + style + "! ❤").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                player.sendOverlayMessage(Component.literal("You gave " + cat.getName().getString() + " a loving " + style + "! ❤").withStyle(ChatFormatting.LIGHT_PURPLE));
             }
-            return InteractionResult.sidedSuccess(cat.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         // 4.0 Phase 6: play with String (bond level 3+): the cat hops after it and gets its Energy back.
         if (held.is(Items.STRING) && cat.isOwnedBy(player) && !cat.isIncapacitated()) {
-            if (!cat.level().isClientSide) {
+            if (!cat.level().isClientSide()) {
                 if (!cat.hasBondPerk(com.kittytalents.core.living.CatBond.Perk.PLAY)) {
-                    player.displayClientMessage(Component.translatable("message.kittytalents.play_needs_bond",
-                            cat.getName(), com.kittytalents.core.living.CatBond.Perk.PLAY.level).withStyle(ChatFormatting.GRAY), true);
+                    player.sendOverlayMessage(Component.translatable("message.kittytalents.play_needs_bond",
+                            cat.getName(), com.kittytalents.core.living.CatBond.Perk.PLAY.level).withStyle(ChatFormatting.GRAY));
                 } else if (cat.gainBond("play", com.kittytalents.core.living.CatBond.PLAY_POINTS.i())) {
                     cat.setOrderedToSit(false);
                     cat.getLookControl().setLookAt(player);
                     cat.setDeltaMovement(cat.getDeltaMovement().add(0, 0.42D, 0));
-                    cat.hasImpulse = true;
-                    cat.playSound(SoundEvents.CAT_AMBIENT, 1.0F, 1.5F);
+                    cat.needsSync = true;
+                    cat.playSound(com.kittytalents.util.CatSounds.ambient(), 1.0F, 1.5F);
                     com.kittytalents.combat.FelineEnergyEngine.restoreEnergy(cat, com.kittytalents.core.living.CatBond.PLAY_ENERGY.i());
                     cat.level().broadcastEntityEvent(cat, (byte) 7);
                 } else {
-                    player.displayClientMessage(Component.translatable("message.kittytalents.play_tired", cat.getName()).withStyle(ChatFormatting.GRAY), true);
+                    player.sendOverlayMessage(Component.translatable("message.kittytalents.play_tired", cat.getName()).withStyle(ChatFormatting.GRAY));
                 }
             }
-            return InteractionResult.sidedSuccess(cat.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         // Colorable Collar with Dyes
         if (held.getItem() instanceof DyeItem dye && cat.isOwnedBy(player)) {
-            DyeColor dyeColor = dye.getDyeColor();
+            DyeColor dyeColor = dye.getDefaultInstance().get(net.minecraft.core.component.DataComponents.DYE);
             if (dyeColor != cat.getCollarColor()) {
-                cat.setCollarColor(dyeColor);
+                cat.setComponent(net.minecraft.core.component.DataComponents.CAT_COLLAR, dyeColor);
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
                 }
                 cat.playSound(SoundEvents.DYE_USE, 1.0F, 1.0F);
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -314,17 +312,17 @@ public final class CatInteractions {
                     cat.playSound(SoundEvents.ENDER_DRAGON_GROWL, 0.5F, 1.8F);
                     if (cat.level() instanceof ServerLevel serverLevel) {
                         for (int i = 0; i < 30; i++) {
-                            serverLevel.sendParticles(ParticleTypes.DRAGON_BREATH, cat.getX(), cat.getY() + 0.5D, cat.getZ(),
-                                    1, (serverLevel.random.nextDouble() - 0.5D), 0.5D, (serverLevel.random.nextDouble() - 0.5D), 0.1D);
+                            serverLevel.sendParticles(net.minecraft.core.particles.PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F), cat.getX(), cat.getY() + 0.5D, cat.getZ(),
+                                    1, (serverLevel.getRandom().nextDouble() - 0.5D), 0.5D, (serverLevel.getRandom().nextDouble() - 0.5D), 0.1D);
                         }
                     }
                     player.sendSystemMessage(Component.translatable("message.kittytalents.dire_awakened", cat.getName()));
-                    return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                    return InteractionResult.SUCCESS;
                 } else {
-                    if (!cat.level().isClientSide) {
+                    if (!cat.level().isClientSide()) {
                         player.sendSystemMessage(Component.translatable("message.kittytalents.dire_level_req", reqLvl));
                     }
-                    return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
@@ -342,24 +340,24 @@ public final class CatInteractions {
                 cat.heal(12.0F);
                 cat.increaseHunger(50);
                 cat.playSound(SoundEvents.PLAYER_BURP, 0.8F, 1.2F);
-                cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.0F);
+                return InteractionResult.SUCCESS;
             } else {
-                if (!cat.level().isClientSide) {
+                if (!cat.level().isClientSide()) {
                     player.sendSystemMessage(Component.translatable("message.kittytalents.needs_milk"));
                 }
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
 
         // Treats for leveling
         if (held.getItem() instanceof CatTreatItem treatItem && cat.isOwnedBy(player)) {
             // 4.0 Phase 6: a treat helps a kitten grow (and still levels it when it can).
-            if (cat.isBaby() && !cat.level().isClientSide && cat.feedGrowth(true)) {
+            if (cat.isBaby() && !cat.level().isClientSide() && cat.feedGrowth(true)) {
                 cat.gainBond("feed", com.kittytalents.core.living.CatBond.FEED_POINTS.i());
                 if (!treatItem.canLevelUp(cat)) {
                     if (!player.getAbilities().instabuild) held.shrink(1);
-                    cat.playSound(SoundEvents.CAT_EAT, 0.8F, 1.3F);
+                    cat.playSound(com.kittytalents.util.CatSounds.eat(), 0.8F, 1.3F);
                     return InteractionResult.SUCCESS;
                 }
             }
@@ -373,12 +371,12 @@ public final class CatInteractions {
                 cat.heal(4.0F);
                 cat.syncStats();
                 cat.playSound(SoundEvents.PLAYER_LEVELUP, 0.7F, 1.3F);
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                return InteractionResult.SUCCESS;
             } else {
-                if (!cat.level().isClientSide) {
+                if (!cat.level().isClientSide()) {
                     player.sendSystemMessage(Component.translatable("message.kittytalents.treat_too_low"));
                 }
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
 
@@ -391,29 +389,29 @@ public final class CatInteractions {
                 }
                 cat.increaseHunger(cat.foodValue(25));
                 cat.heal(6.0F);
-                if (!cat.level().isClientSide) {
+                if (!cat.level().isClientSide()) {
                     cat.feedGrowth(false);
                     if (cat.isOwnedBy(player)) cat.gainBond("feed", com.kittytalents.core.living.CatBond.FEED_POINTS.i());
                 }
                 cat.syncStats();
-                cat.playSound(SoundEvents.CAT_EAT, 0.8F, 1.0F);
-                return InteractionResult.sidedSuccess(cat.level().isClientSide);
+                cat.playSound(com.kittytalents.util.CatSounds.eat(), 0.8F, 1.0F);
+                return InteractionResult.SUCCESS;
             }
         }
 
         // Mounting the cat
         if (cat.getTalentLevel(Talents.CAT_MOUNT) > 0 && (cat.isOwnedBy(player) || cat.isTrusted(player.getUUID()) || player.getAbilities().instabuild) && (held.isEmpty() || held.is(Items.SADDLE))) {
-            if (!cat.level().isClientSide && !cat.isVehicle() && !cat.isIncapacitated() && !cat.isBaby()) {
+            if (!cat.level().isClientSide() && !cat.isVehicle() && !cat.isIncapacitated() && !cat.isBaby()) {
                 cat.standUpForRider(); // a sitting or sleeping cat gets up first: no riding a sitting cat
                 player.startRiding(cat);
             }
-            return InteractionResult.sidedSuccess(cat.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         // Normal right click toggles sit/stand
         if ((cat.isOwnedBy(player) || cat.isTrusted(player.getUUID())) && held.isEmpty()) {
             cat.setCatMode(cat.getCatMode() == CatMode.DOCILE ? CatMode.FOLLOW : CatMode.DOCILE);
-            return InteractionResult.sidedSuccess(cat.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         return null;

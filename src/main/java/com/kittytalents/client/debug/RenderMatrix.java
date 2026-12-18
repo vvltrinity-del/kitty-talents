@@ -14,7 +14,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -208,7 +208,7 @@ public final class RenderMatrix {
         modelView.translate(0, 0, -2000F);
         RenderSystem.applyModelViewMatrix();
 
-        GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(mc, mc.renderBuffers().bufferSource());
         for (int i = 0; i < VIEWS.length; i++) {
             float yaw = 180F + VIEWS[i][0];
             float pitch = VIEWS[i][1];

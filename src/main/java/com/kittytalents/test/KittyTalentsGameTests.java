@@ -132,7 +132,7 @@ public class KittyTalentsGameTests {
         tag.putInt("CatMode", 8); // PATROL in the historic enum order
         tag.remove(com.kittytalents.core.persist.CatSchema.KEY_SKIN);
         tag.putInt("SkinId", 12); // 3.0 skin number: Snow Leopard
-        net.minecraft.nbt.CompoundTag forge = tag.getCompound("ForgeData");
+        net.minecraft.nbt.CompoundTag forge = tag.getCompoundOrEmpty("ForgeData");
         forge.putLong("cooldown_pounce", 4321L);
         forge.putBoolean("SpiritCatnipUsed", true);
         forge.putInt("KT_ComboStep", 3);
@@ -152,9 +152,9 @@ public class KittyTalentsGameTests {
         helper.assertFalse(loaded.getPersistentData().contains("KT_ComboStep"), "Transient combat key should be gone");
 
         net.minecraft.nbt.CompoundTag resaved = loaded.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        helper.assertTrue(resaved.getInt(com.kittytalents.core.persist.CatSchema.KEY_SCHEMA) == com.kittytalents.core.persist.CatSchema.CURRENT,
+        helper.assertTrue(resaved.getIntOr(com.kittytalents.core.persist.CatSchema.KEY_SCHEMA, 0) == com.kittytalents.core.persist.CatSchema.CURRENT,
                 "Re-save should stamp the current schema version");
-        helper.assertTrue("GUARD".equals(resaved.getString(com.kittytalents.core.persist.CatSchema.KEY_MODE_NAME)), "Re-save should store mode by name");
+        helper.assertTrue("GUARD".equals(resaved.getStringOr(com.kittytalents.core.persist.CatSchema.KEY_MODE_NAME, "")), "Re-save should store mode by name");
         helper.succeed();
     }
 
@@ -171,7 +171,7 @@ public class KittyTalentsGameTests {
         cat.setEquippedTool(new ItemStack(Items.TORCH, 12));
         cat.setArmorSlotItem(1, new ItemStack(Items.IRON_HELMET));
         cat.setArmorSlotItem(4, new ItemStack(Items.GOLDEN_BOOTS));
-        cat.setCosmeticSlot(2, new ItemStack(Items.RED_BANNER));
+        cat.setCosmeticSlot(2, new ItemStack(Items.BANNER.pick(net.minecraft.world.item.DyeColor.RED)));
         cat.setCarriedToy(new ItemStack(Items.STRING));
         cat.getCatPack().setItem(5, new ItemStack(Items.COOKED_SALMON, 9));
         cat.getAmmoPouch().setItem(0, new ItemStack(Items.ARROW, 32));
@@ -235,9 +235,9 @@ public class KittyTalentsGameTests {
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void testStatusExpiryWithMultipleStatusesDoesNotCrash(GameTestHelper helper) {
         // Not undead: undead are immune to Poison and Bleed. Statuses enforce a 20-tick minimum duration.
-        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(2, 2, 2));
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 2, 2));
         zombie.setNoAi(true);
-        zombie.setInvulnerable(true); // only the status bookkeeping is under test, not the damage
+        zombie.setPermanentlyInvulnerable(true); // only the status bookkeeping is under test, not the damage
         com.kittytalents.combat.FelineStatusEffects.applyStatus(zombie, com.kittytalents.combat.FelineStatusType.POISON, 1, 20);
         com.kittytalents.combat.FelineStatusEffects.applyStatus(zombie, com.kittytalents.combat.FelineStatusType.BLEED, 1, 60);
         helper.runAfterDelay(35, () -> {
@@ -252,9 +252,9 @@ public class KittyTalentsGameTests {
     /** 4.0 Phase 1: Status effects moved to capability; a zombie with a status saves no Kitty Talents data once expired. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void testZombieSavesNoDataAfterStatusExpires(GameTestHelper helper) {
-        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
         zombie.setNoAi(true);
-        zombie.setInvulnerable(true);
+        zombie.setPermanentlyInvulnerable(true);
         com.kittytalents.combat.FelineStatusEffects.applyStatus(zombie, com.kittytalents.combat.FelineStatusType.WEAKNESS, 1, 20);
         helper.assertTrue(com.kittytalents.combat.FelineStatusEffects.hasStatus(zombie, com.kittytalents.combat.FelineStatusType.WEAKNESS),
                 "Zombie should have Weakness status");
@@ -266,13 +266,13 @@ public class KittyTalentsGameTests {
             net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
             zombie.saveWithoutId(nbt);
             if (nbt.contains("ForgeData")) {
-                helper.assertFalse(nbt.getCompound("ForgeData").contains("FelineStatuses"),
+                helper.assertFalse(nbt.getCompoundOrEmpty("ForgeData").contains("FelineStatuses"),
                         "ForgeData should not have FelineStatuses");
             }
             if (nbt.contains("ForgeCaps")) {
-                net.minecraft.nbt.CompoundTag caps = nbt.getCompound("ForgeCaps");
+                net.minecraft.nbt.CompoundTag caps = nbt.getCompoundOrEmpty("ForgeCaps");
                 if (caps.contains("kittytalents:feline_statuses")) {
-                    helper.assertTrue(caps.getCompound("kittytalents:feline_statuses").isEmpty(),
+                    helper.assertTrue(caps.getCompoundOrEmpty("kittytalents:feline_statuses").isEmpty(),
                             "Status capability tag must be empty");
                 }
             }
@@ -286,7 +286,7 @@ public class KittyTalentsGameTests {
     public static void testTwinedCatIgnoresAiWithoutInput(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         cat.setCatMode(CatMode.AGGRESSIVE);
-        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 2, 5));
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(5, 2, 5));
         zombie.setNoAi(true); // keep the provocation still so any cat movement is the cat's own AI
 
         var player = helper.makeMockPlayer();
@@ -368,7 +368,7 @@ public class KittyTalentsGameTests {
         cat.setAbilitySlot1("venom_fang");
         cat.setEnergy(100);
         // A pillager, not a zombie: undead are immune to Venom Fang's poison, so the AI rightly won't cast it on them.
-        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.PILLAGER, new BlockPos(4, 2, 2));
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.PILLAGER, new BlockPos(4, 2, 2));
         zombie.setNoAi(true);
         helper.succeedWhen(() -> {
             if (cat.getTarget() != zombie) cat.setTarget(zombie);

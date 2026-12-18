@@ -67,19 +67,19 @@ public final class CatStatistics {
     }
 
     public void load(CompoundTag tag) {
-        totalKills = tag.getInt("TotalKills");
-        hostileKills = tag.getInt("HostileKills");
-        passiveKills = tag.getInt("PassiveKills");
-        damageDealt = tag.getFloat("DamageDealt");
-        damageTaken = tag.getFloat("DamageTaken");
-        distanceTraveled = tag.getDouble("DistanceTraveled");
-        foodConsumed = tag.getInt("FoodConsumed");
-        blocksMined = tag.getInt("BlocksMined");
-        pouncesPerformed = tag.getInt("PouncesPerformed");
-        itemsRetrieved = tag.getInt("ItemsRetrieved");
-        creepersScared = tag.getInt("CreepersScared");
-        healingProvided = tag.getInt("HealingProvided");
-        timesPet = tag.getInt("TimesPet");
-        frenzyActivations = tag.getInt("FrenzyActivations");
+        totalKills = tag.getIntOr("TotalKills", 0);
+        hostileKills = tag.getIntOr("HostileKills", 0);
+        passiveKills = tag.getIntOr("PassiveKills", 0);
+        damageDealt = tag.getFloatOr("DamageDealt", 0f);
+        damageTaken = tag.getFloatOr("DamageTaken", 0f);
+        distanceTraveled = tag.getDoubleOr("DistanceTraveled", 0d);
+        foodConsumed = tag.getIntOr("FoodConsumed", 0);
+        blocksMined = tag.getIntOr("BlocksMined", 0);
+        pouncesPerformed = tag.getIntOr("PouncesPerformed", 0);
+        itemsRetrieved = tag.getIntOr("ItemsRetrieved", 0);
+        creepersScared = tag.getIntOr("CreepersScared", 0);
+        healingProvided = tag.getIntOr("HealingProvided", 0);
+        timesPet = tag.getIntOr("TimesPet", 0);
+        frenzyActivations = tag.getIntOr("FrenzyActivations", 0);
     }
 }

@@ -19,7 +19,7 @@ public class PacketSyncSkins extends PacketBase {
 
     @Override
     public void toBytes(FriendlyByteBuf buf) {
-        buf.writeCollection(skins, (b, s) -> s.write(b));
+        com.kittytalents.network.PacketBase.writeList(buf, skins, (b, s) -> s.write(b));
     }
 
     @Override

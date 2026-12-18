@@ -20,7 +20,7 @@ public class Talents {
     public static final Talent MOUSER = register(new Talent("mouser", 8, () -> new ItemStack(Items.RABBIT_FOOT), false, true, TalentCategory.UTILITY));
     public static final Talent FISHER_CAT = register(new Talent("fisher_cat", 8, () -> new ItemStack(Items.FISHING_ROD), false, true, TalentCategory.UTILITY));
     public static final Talent FELINE_AGILITY = register(new Talent("feline_agility", 8, () -> new ItemStack(Items.FEATHER), false, false, TalentCategory.MOBILITY));
-    public static final Talent PILLOW_CAT = register(new Talent("pillow_cat", 8, () -> new ItemStack(Items.RED_BED), false, true, TalentCategory.SUPPORT));
+    public static final Talent PILLOW_CAT = register(new Talent("pillow_cat", 8, () -> new ItemStack(Items.BED.pick(net.minecraft.world.item.DyeColor.RED)), false, true, TalentCategory.SUPPORT));
     public static final Talent WHISKER_RADAR = register(new Talent("whisker_radar", 8, () -> new ItemStack(Items.COMPASS), false, false, TalentCategory.UTILITY));
     public static final Talent CAT_MOUNT = register(new Talent("cat_mount", 5, () -> new ItemStack(Items.SADDLE), false, false, TalentCategory.MOBILITY));
     public static final Talent CAT_ARMORY = register(new Talent("cat_armory", 5, () -> new ItemStack(Items.DIAMOND_SWORD), false, false, TalentCategory.COMBAT));

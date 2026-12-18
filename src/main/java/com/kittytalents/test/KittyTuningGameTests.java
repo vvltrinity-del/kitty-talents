@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -45,7 +45,7 @@ public class KittyTuningGameTests {
 
     /** A still mob that is not undead (poison works on it) and not freeze-immune. */
     private static Mob foe(GameTestHelper h, BlockPos pos) {
-        Mob m = h.spawn(EntityType.VINDICATOR, pos);
+        Mob m = h.spawn(net.minecraft.world.entity.EntityTypes.VINDICATOR, pos);
         m.setNoAi(true);
         m.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         return m;
@@ -55,7 +55,7 @@ public class KittyTuningGameTests {
     private static void withTuning(String json, Runnable body) {
         Map<String, Double> before = Tuning.overrides();
         try {
-            Map<ResourceLocation, JsonElement> files = Map.of(new ResourceLocation("testpack", "tuning"), JsonParser.parseString(json));
+            Map<Identifier, JsonElement> files = Map.of(Identifier.fromNamespaceAndPath("testpack", "tuning"), JsonParser.parseString(json));
             Tuning.setOverrides(Tuning.parse(files));
             body.run();
         } finally {
@@ -160,7 +160,7 @@ public class KittyTuningGameTests {
     public static void testBlizzard(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8));
         List<Mob> foes = List.of(foe(h, new BlockPos(10, 2, 8)), foe(h, new BlockPos(6, 2, 8)), foe(h, new BlockPos(8, 2, 12)));
-        Mob villager = h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 5));
+        Mob villager = h.spawn(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(8, 2, 5));
         villager.setNoAi(true);
         c.setTarget(foes.get(0));
         CatAbility a = CatAbilities.get("blizzard");
@@ -183,7 +183,7 @@ public class KittyTuningGameTests {
         h.assertTrue(FelineStatusEffects.hasStatus(a1, FelineStatusType.POISON) && FelineStatusEffects.hasStatus(a2, FelineStatusType.POISON),
                 "both foes in the cloud should be poisoned");
         // Undead don't care about poison: the AI should hold it.
-        Mob zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 2, 13));
+        Mob zombie = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(4, 2, 13));
         zombie.setNoAi(true);
         a1.discard();
         a2.discard();

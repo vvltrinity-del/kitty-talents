@@ -6,7 +6,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -43,18 +42,18 @@ public class PacketSyncBaseAreas extends PacketBase {
 
     @Override
     protected void handleClient() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.kittytalents.client.ClientBaseAreas.receive(entries, open));
+        com.kittytalents.util.Sided.client(() -> com.kittytalents.client.ClientBaseAreas.receive(entries, open));
     }
 
     public static void send(ServerPlayer player, boolean open) {
         List<Entry> list = new ArrayList<>();
-        for (BaseAreas.Area a : BaseAreas.get(player.server).of(player.getUUID())) {
+        for (BaseAreas.Area a : BaseAreas.get(player.level().getServer()).of(player.getUUID())) {
             ServerLevel level = null;
-            for (ServerLevel l : player.server.getAllLevels()) {
-                if (l.dimension().location().toString().equals(a.dimension())) level = l;
+            for (ServerLevel l : player.level().getServer().getAllLevels()) {
+                if (l.dimension().identifier().toString().equals(a.dimension())) level = l;
             }
             list.add(new Entry(a, level == null ? 0 : BasePatrol.guardsIn(level, player.getUUID(), a)));
         }
-        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new PacketSyncBaseAreas(list, open));
+        PacketHandler.INSTANCE.send(new PacketSyncBaseAreas(list, open), PacketDistributor.PLAYER.with(player));
     }
 }

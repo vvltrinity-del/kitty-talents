@@ -3,7 +3,7 @@ package com.kittytalents.client.gui;
 import com.kittytalents.client.gui.theme.KTContainerScreen;
 import com.kittytalents.client.gui.theme.KTTheme;
 import com.kittytalents.inventory.CatPackMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -15,7 +15,7 @@ public class CatPackScreen extends KTContainerScreen<CatPackMenu> {
     }
 
     @Override
-    protected void drawPanels(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void drawPanels(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         KTTheme.inset(g, leftPos + 5, topPos + 26, 174, menu.getNumRows() * 18 + 10);
     }
 }

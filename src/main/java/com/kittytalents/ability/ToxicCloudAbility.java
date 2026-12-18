@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 
@@ -31,7 +30,7 @@ public class ToxicCloudAbility extends CatAbility {
     public float getAiPriority(TalentedCat cat) {
         LivingEntity t = cat.getTarget();
         if (t == null || !t.isAlive() || cat.distanceTo(t) > CAST_RANGE) return 0.3f;
-        long living = AbilityTargets.foesAround(cat, t, RADIUS.get()).stream().filter(e -> e.getMobType() != MobType.UNDEAD).count();
+        long living = AbilityTargets.foesAround(cat, t, RADIUS.get()).stream().filter(e -> !e.typeHolder().is(net.minecraft.tags.EntityTypeTags.UNDEAD)).count();
         if (living == 0) return 0.2f; // undead shrug off poison
         return living >= 2 ? 1.9f : 1.1f;
     }

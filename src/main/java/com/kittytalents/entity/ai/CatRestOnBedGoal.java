@@ -53,7 +53,7 @@ public class CatRestOnBedGoal extends Goal {
         // 3. RETURN_HOME mode
         // 4. DOCILE / STAY mode near bed when dusk/night or damaged
         boolean needsHealing = cat.getHealth() < cat.getMaxHealth();
-        boolean isNight = cat.level().isNight();
+        boolean isNight = cat.level().isDarkOutside();
         boolean isHomeMode = cat.getCatMode() == CatMode.RETURN_HOME;
         boolean shouldRest = needsHealing || isNight || isHomeMode ||
                 ((cat.getCatMode() == CatMode.DOCILE || cat.getCatMode() == CatMode.STAY) && (isNight || needsHealing));
@@ -92,7 +92,7 @@ public class CatRestOnBedGoal extends Goal {
             // Rest & Healing bonus
             if (restTicks % 40 == 0) {
                 cat.heal(1.5F);
-                cat.playSound(SoundEvents.CAT_PURR, 0.8F, 1.0F);
+                cat.playSound(com.kittytalents.util.CatSounds.purr(), 0.8F, 1.0F);
                 if (cat.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HEART, cat.getX(), cat.getY() + 0.4D, cat.getZ(), 2, 0.2D, 0.1D, 0.2D, 0.02D);
                 }
@@ -100,7 +100,7 @@ public class CatRestOnBedGoal extends Goal {
                 // If incapacitated, bed nurses back to health
                 if (cat.isIncapacitated() && cat.getHealth() >= 8.0F) {
                     cat.setIncapacitated(false);
-                    cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
+                    cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.0F);
                 }
             }
         } else if (!cat.isIncapacitated()) {
@@ -128,7 +128,7 @@ public class CatRestOnBedGoal extends Goal {
         if (cat.getHealth() < cat.getMaxHealth()) return true;
 
         // Nighttime sleeping
-        if (cat.level().isNight()) return true;
+        if (cat.level().isDarkOutside()) return true;
 
         // RETURN_HOME mode stays at home
         if (cat.getCatMode() == CatMode.RETURN_HOME) return true;

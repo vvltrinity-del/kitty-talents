@@ -60,10 +60,10 @@ public class CatBackpackFeedGoal extends Goal {
                 }
 
                 cat.applyFood(val.hunger, val.saturation, val.heal);
-                cat.playSound(SoundEvents.CAT_EAT, 0.7F, 1.0F);
+                cat.playSound(com.kittytalents.util.CatSounds.eat(), 0.7F, 1.0F);
 
                 if (cat.level() instanceof ServerLevel sl) {
-                    sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, consumedCopy),
+                    sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, consumedCopy.getItem()),
                             cat.getX(), cat.getY() + 0.3D, cat.getZ(), 4, 0.15D, 0.1D, 0.15D, 0.05D);
                 }
                 break;

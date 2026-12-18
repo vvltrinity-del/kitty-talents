@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import com.kittytalents.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class KittyHabitatBlock extends BaseEntityBlock {
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 0, 1, 15, 10, 15}, new double[]{0, 10, 0, 16, 12, 16}, new double[]{3, 12, 0, 13, 14, 16}, new double[]{4.6, 13, 0.4, 11.4, 15, 1.6}));
 
     public KittyHabitatBlock(Properties properties) {
@@ -85,7 +85,7 @@ public class KittyHabitatBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof KittyHabitatBlockEntity habitat) {
             // Check if holding KittyWorkClipboardItem
@@ -95,7 +95,7 @@ public class KittyHabitatBlock extends BaseEntityBlock {
 
             // Sneak right click extracts outputs
             if (player.isShiftKeyDown()) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     boolean extracted = false;
                     for (int i = 4; i <= 7; i++) {
                         ItemStack output = habitat.getInventory().getStackInSlot(i);
@@ -109,17 +109,17 @@ public class KittyHabitatBlock extends BaseEntityBlock {
                         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.3F);
                     }
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.SUCCESS;
             }
 
             // Open Habitat Menu GUI
-            if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, new net.minecraft.world.SimpleMenuProvider(
+            if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider(
                         (id, inv, p) -> new com.kittytalents.inventory.KittyHabitatMenu(id, inv, habitat),
                         Component.literal("Kitty Production Habitat")
                 ), pos);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
@@ -130,20 +130,11 @@ public class KittyHabitatBlock extends BaseEntityBlock {
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, net.minecraft.core.Direction direction) {
         if (level.getBlockEntity(pos) instanceof KittyHabitatBlockEntity habitat) {
             return habitat.getComparatorOutput();
         }
         return 0;
     }
 
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof KittyHabitatBlockEntity habitat) {
-                habitat.dropContents();
-            }
-            super.onRemove(state, level, pos, newState, isMoving);
-        }
-    }
 }

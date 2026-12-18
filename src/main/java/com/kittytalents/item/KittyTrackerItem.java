@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,15 +24,15 @@ public class KittyTrackerItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (player.getCooldowns().isOnCooldown(this)) {
-            return InteractionResultHolder.fail(held);
+        if (player.getCooldowns().isOnCooldown(player.getItemInHand(hand))) {
+            return InteractionResult.FAIL;
         }
-        player.getCooldowns().addCooldown(this, 60);
+        player.getCooldowns().addCooldown(player.getItemInHand(hand), 60);
         level.playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 0.8F, 1.3F);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             // Find all loaded owned or trusted cats within 256 blocks
             List<TalentedCat> cats = level.getEntitiesOfClass(
                     TalentedCat.class,
@@ -63,7 +63,7 @@ public class KittyTrackerItem extends Item {
             player.sendSystemMessage(Component.literal("===============================").withStyle(ChatFormatting.GOLD));
         }
 
-        return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     private String getDirectionString(double px, double pz, double cx, double cz) {
@@ -83,7 +83,9 @@ public class KittyTrackerItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Detects and locates your owned cats within 256 blocks.").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Right-Click: Scan nearby cats & coordinates").withStyle(ChatFormatting.AQUA));
     }

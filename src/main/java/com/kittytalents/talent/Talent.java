@@ -93,7 +93,7 @@ public class Talent {
     public boolean isAvailable() {
         if (requiredModId == null || requiredModId.isEmpty()) return true;
         try {
-            return ModList.get() != null && ModList.get().isLoaded(requiredModId);
+            return ModList.isLoaded(requiredModId);
         } catch (Throwable ignored) {
             return true;
         }

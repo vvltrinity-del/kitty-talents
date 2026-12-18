@@ -3,7 +3,6 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -44,6 +43,6 @@ public class PacketSyncTrustedPlayers extends PacketBase {
 
     @Override
     protected void handleClient() {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPacketHandlers.handleSyncTrustedPlayers(entityId, players, roles));
+        com.kittytalents.util.Sided.client(() -> ClientPacketHandlers.handleSyncTrustedPlayers(entityId, players, roles));
     }
 }

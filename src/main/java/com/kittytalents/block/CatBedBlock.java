@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.registry.ModBlockEntities;
@@ -38,7 +38,7 @@ import java.util.List;
 
 public class CatBedBlock extends BaseEntityBlock {
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<net.minecraft.core.Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 0, 1, 15, 6.6, 15}));
 
     public CatBedBlock(Properties properties) {
@@ -83,7 +83,7 @@ public class CatBedBlock extends BaseEntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 
         BlockEntity be = level.getBlockEntity(pos);
@@ -93,38 +93,38 @@ public class CatBedBlock extends BaseEntityBlock {
 
         // Dye bed cushion
         if (held.getItem() instanceof DyeItem dye) {
-            bedEntity.setColor(dye.getDyeColor());
+            bedEntity.setColor(dye.getDefaultInstance().get(net.minecraft.core.component.DataComponents.DYE));
             if (!player.getAbilities().instabuild) {
                 held.shrink(1);
             }
             level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         // Link nearby owned cat to this bed
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             List<TalentedCat> cats = level.getEntitiesOfClass(TalentedCat.class, new AABB(pos).inflate(8.0D), c -> c.isOwnedBy(player));
             if (!cats.isEmpty()) {
                 TalentedCat cat = cats.get(0);
                 bedEntity.setOwnerUUID(player.getUUID());
                 bedEntity.setLinkedCatUUID(cat.getUUID());
                 cat.setHomeBedPos(pos);
-                cat.setHomeBedDimension(level.dimension().location().toString());
+                cat.setHomeBedDimension(level.dimension().identifier().toString());
                 player.sendSystemMessage(Component.translatable("message.kittytalents.bed_linked", cat.getName()));
-                level.playSound(null, pos, SoundEvents.CAT_PURREOW, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, com.kittytalents.util.CatSounds.purreow(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 return InteractionResult.SUCCESS;
             } else {
                 player.sendSystemMessage(Component.translatable("message.kittytalents.no_cat_near_bed"));
             }
         }
 
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof Player player && !level.isClientSide) {
+        if (placer instanceof Player player && !level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof CatBedBlockEntity bedEntity) {
                 bedEntity.setOwnerUUID(player.getUUID());

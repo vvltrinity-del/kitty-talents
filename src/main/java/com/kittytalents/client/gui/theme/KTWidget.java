@@ -1,6 +1,6 @@
 package com.kittytalents.client.gui.theme;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 /** A clickable widget whose look is a lambda (equipment slots, dye swatches, ability cards). */
 public class KTWidget extends AbstractWidget {
     @FunctionalInterface
-    public interface Painter { void paint(GuiGraphics g, int x, int y, int w, int h, boolean hovered); }
+    public interface Painter { void paint(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hovered); }
 
     private final Painter painter;
     private final Runnable onPress;
@@ -29,18 +29,19 @@ public class KTWidget extends AbstractWidget {
     public KTWidget hoverTip(Supplier<List<FormattedCharSequence>> lines) { this.tooltip = lines; return this; }
 
     @Override
-    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         painter.paint(g, getX(), getY(), width, height, isHovered());
-        if (isHovered() && tooltip != null && net.minecraft.client.Minecraft.getInstance().screen != null) {
+        if (isHovered() && tooltip != null && net.minecraft.client.Minecraft.getInstance().gui.screen() != null) {
             List<FormattedCharSequence> lines = tooltip.get();
             if (lines != null && !lines.isEmpty()) {
-                net.minecraft.client.Minecraft.getInstance().screen.setTooltipForNextRenderPass(lines);
+                g.setTooltipForNextFrame(lines, mouseX, mouseY);
             }
         }
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY) {
+    public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
         if (onPress != null) onPress.run();
     }
 

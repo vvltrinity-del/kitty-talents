@@ -40,7 +40,7 @@ public class SoulFlameBarrageUltimate extends CatAbility {
 
     @Override
     protected boolean execute(TalentedCat cat, Player player) {
-        cat.playSound(SoundEvents.SOUL_ESCAPE, 1.4F, 0.8F);
+        cat.playSound(SoundEvents.SOUL_ESCAPE.value(), 1.4F, 0.8F);
         cat.playSound(SoundEvents.WITHER_SHOOT, 1.0F, 1.5F);
 
         AABB aoe = cat.getBoundingBox().inflate(RADIUS.get());

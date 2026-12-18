@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "kittytalents:catnip",
+    "minecraft:wheat",
+    "minecraft:cod"
+  ],
+  "result": {
+    "id": "kittytalents:catnip_treat",
+    "count": 2
+  }
+}

@@ -15,7 +15,7 @@ import com.kittytalents.work.CatJob;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -89,7 +89,7 @@ public class HomeTab implements CatTab {
         s.add(new KTButton(x, y, bw, 18, sitting ? KTText.t("home.stand", "Stand") : KTText.t("home.sit", "Sit"), b -> {
             CatMode m = cat.isOrderedToSit() ? CatMode.FOLLOW : CatMode.DOCILE;
             PacketHandler.sendToServer(new PacketChangeCatMode(cat.getId(), m.ordinal()));
-        }).icon(new ItemStack(Items.RED_BED)));
+        }).icon(new ItemStack(Items.BED.pick(net.minecraft.world.item.DyeColor.RED))));
         s.add(new KTButton(x + bw + 2, y, bw, 18, KTText.t("home.pack", "Pack"),
                 b -> PacketHandler.sendToServer(new PacketOpenCatPack(cat.getId())))
                 .icon(new ItemStack(Items.BUNDLE)).tip(KTText.t("home.pack.tip", "Open the Kitty Pack")));
@@ -170,7 +170,7 @@ public class HomeTab implements CatTab {
         TalentedCat cat = s.cat();
         CatJob[] jobs = CatJob.values();
         CatJob cur = cat.getCatJob();
-        boolean shift = net.minecraft.client.gui.screens.Screen.hasShiftDown();
+        boolean shift = net.minecraft.client.Minecraft.getInstance().hasShiftDown();
         CatJob next = cur;
         for (int i = 1; i <= jobs.length; i++) {
             CatJob candidate = jobs[(cur.ordinal() + i) % jobs.length];
@@ -218,7 +218,7 @@ public class HomeTab implements CatTab {
     }
 
     @Override
-    public void render(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         TalentedCat cat = s.cat();
         Font font = s.font();
         int x = s.cx(), y = s.cy(), h = s.ch();
@@ -227,7 +227,7 @@ public class HomeTab implements CatTab {
         KTTheme.inset(g, x, y, PORTRAIT_W, h);
         int tierColor = cat.getProductionTier().getColorValue() | 0xFF000000;
         String name = cat.getName().getString();
-        g.drawCenteredString(font, font.plainSubstrByWidth(name, PORTRAIT_W - 12), x + PORTRAIT_W / 2, y + 7, tierColor);
+        g.centeredText(font, font.plainSubstrByWidth(name, PORTRAIT_W - 12), x + PORTRAIT_W / 2, y + 7, com.kittytalents.client.gui.theme.KTColor.argb(tierColor));
         int fx = x + 10, fy = y + 20, fw = PORTRAIT_W - 20, fh = Math.max(48, h - 116);
         KTTheme.portrait(g, fx, fy, fw, fh);
         s.drawCat(g, fx + 4, fy + 4, fw - 8, fh - 8, mouseX, mouseY);
@@ -238,28 +238,27 @@ public class HomeTab implements CatTab {
         if (stage != com.kittytalents.core.living.GrowthStage.ADULT) lvl = stage.title().getString() + " · " + lvl;
         int bw = font.width(lvl) + 8;
         int bx = x + (PORTRAIT_W - bw) / 2, by = fy + fh - 6;
-        g.fill(bx - 1, by - 1, bx + bw + 1, by + 12, KTTheme.OUTLINE);
+        g.fill(bx - 1, by - 1, bx + bw + 1, by + 12, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.OUTLINE));
         KTTheme.tile(g, KTTheme.GOLD, bx, by, bw, 12);
-        g.fill(bx, by, bx + bw, by + 12, 0x33000000);
-        g.drawString(font, lvl, bx + 4, by + 2, KTTheme.TEXT_DARK, false);
+        g.fill(bx, by, bx + bw, by + 12, com.kittytalents.client.gui.theme.KTColor.argb(0x33000000));
+        g.text(font, lvl, bx + 4, by + 2, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DARK), false);
 
         // HP / XP / Energy bars
         int barX = x + 22, barW = PORTRAIT_W - 32, barY = fy + fh + 12;
-        g.blit(icon("hp_heart"), x + 8, barY - 3, 0, 0, 10, 10, 10, 10);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, icon("hp_heart"), x + 8, barY - 3, 0, 0, 10, 10, 10, 10);
         KTTheme.bar(g, barX, barY, barW, 5, cat.getHealth() / Math.max(1F, cat.getMaxHealth()), 0xFFDC2626);
-        g.drawString(font, String.format("%.0f/%.0f", cat.getHealth(), cat.getMaxHealth()), barX, barY + 7, KTTheme.TEXT_DIM, false);
+        g.text(font, String.format("%.0f/%.0f", cat.getHealth(), cat.getMaxHealth()), barX, barY + 7, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
 
         barY += 22;
         int maxLvl = KittyTalentsConfig.COMMON.maxCatLevel.get();
         boolean maxed = cat.getCatLevel() >= maxLvl;
         int need = maxed ? 1 : CatProgression.xpForNextLevel(cat.getCatLevel());
-        g.blit(icon("ultimate_star"), x + 8, barY - 3, 0, 0, 10, 10, 10, 10);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, icon("ultimate_star"), x + 8, barY - 3, 0, 0, 10, 10, 10, 10);
         KTTheme.bar(g, barX, barY, barW, 5, maxed ? 1F : cat.getCatXp() / (float) Math.max(1, need), 0xFF65A30D);
-        g.drawString(font, maxed ? KTText.s("home.xp_max", "XP max") : KTText.s("home.xp", "XP %s/%s", cat.getCatXp(), need),
-                barX, barY + 7, KTTheme.TEXT_DIM, false);
+        g.text(font, maxed ? KTText.s("home.xp_max", "XP max") : KTText.s("home.xp", "XP %s/%s", cat.getCatXp(), need), barX, barY + 7, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
 
         barY += 22;
-        g.blit(icon("energy_bolt"), x + 8, barY - 3, 0, 0, 10, 10, 10, 10);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, icon("energy_bolt"), x + 8, barY - 3, 0, 0, 10, 10, 10, 10);
         KTTheme.bar(g, barX, barY, barW, 5, cat.getEnergy() / (float) Math.max(1, cat.getMaxEnergy()), 0xFF0EA5E9);
 
         // Bond bar (progress to the next bond level) with the bond level and personality under it; hover for details
@@ -267,14 +266,14 @@ public class HomeTab implements CatTab {
         int bond = cat.getBondLevel(), pts = cat.getBondPoints();
         int lo = com.kittytalents.core.living.CatBond.pointsFor(bond), hi = com.kittytalents.core.living.CatBond.pointsFor(bond + 1);
         float frac = bond >= com.kittytalents.core.living.CatBond.MAX_LEVEL ? 1F : (pts - lo) / (float) Math.max(1, hi - lo);
-        g.drawString(font, "❤", x + 9, barY - 2, 0xFFF472B6, false);
+        g.text(font, "❤", x + 9, barY - 2, com.kittytalents.client.gui.theme.KTColor.argb(0xFFF472B6), false);
         KTTheme.bar(g, barX, barY, barW, 5, frac, 0xFFEC4899);
         String bondText = KTText.s("home.bond", "Bond %s", bond);
-        g.drawString(font, bondText, barX, barY + 7, KTTheme.TEXT_DIM, false);
+        g.text(font, bondText, barX, barY + 7, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         var trait = cat.getTrait();
         if (trait != com.kittytalents.core.living.CatTrait.NONE) {
             String t = trait.title().getString();
-            g.drawString(font, t, barX + barW - font.width(t), barY + 7, trait.color, false);
+            g.text(font, t, barX + barW - font.width(t), barY + 7, com.kittytalents.client.gui.theme.KTColor.argb(trait.color), false);
         }
         livingX = x + 6; livingY = barY - 4; livingW = PORTRAIT_W - 12; livingH = 22;
 
@@ -308,10 +307,9 @@ public class HomeTab implements CatTab {
         if (!isOwner) {
             Map<UUID, String> trusted = cat.getTrustedPlayers();
             String list = trusted.isEmpty() ? KTText.s("home.trusted_none", "None") : String.join(", ", trusted.values());
-            g.drawString(font, font.plainSubstrByWidth(KTText.s("home.trusted", "Trusted: %s", list), rw - 14),
-                    rx + 7, (compact(s) ? cy + 101 : cy + 133), 0xFF7DD3FC, false);
+            g.text(font, font.plainSubstrByWidth(KTText.s("home.trusted", "Trusted: %s", list), rw - 14), rx + 7, (compact(s) ? cy + 101 : cy + 133), com.kittytalents.client.gui.theme.KTColor.argb(0xFF7DD3FC), false);
         } else if (cat.getTrustedPlayers().isEmpty()) {
-            g.drawString(font, KTText.s("home.trusted_hint", "No co-owners yet"), rx + 7, (compact(s) ? cy + 101 : cy + 133), KTTheme.TEXT_DIM, false);
+            g.text(font, KTText.s("home.trusted_hint", "No co-owners yet"), rx + 7, (compact(s) ? cy + 101 : cy + 133), com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         }
     }
 
@@ -319,7 +317,7 @@ public class HomeTab implements CatTab {
 
     /** Hovering the bond row: personality (bonus and quirk), bond progress and perks, growth stage. */
     @Override
-    public void renderOverlay(CatTalentScreen s, GuiGraphics g, int mouseX, int mouseY) {
+    public void renderOverlay(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (livingW == 0 || mouseX < livingX || mouseX >= livingX + livingW || mouseY < livingY || mouseY >= livingY + livingH) return;
         TalentedCat cat = s.cat();
         java.util.List<Component> lines = new java.util.ArrayList<>();
@@ -343,17 +341,17 @@ public class HomeTab implements CatTab {
             lines.add(Component.literal((has ? "✔ " : "✖ ") + perk.level + "  ").append(perk.title()).append(": ").append(perk.text())
                     .withStyle(has ? net.minecraft.ChatFormatting.WHITE : net.minecraft.ChatFormatting.DARK_GRAY));
         }
-        g.renderComponentTooltip(s.font(), lines, mouseX, mouseY);
+        g.setComponentTooltipForNextFrame(s.font(), lines, mouseX, mouseY);
     }
 
-    private static void info(GuiGraphics g, Font font, int x, int y, String label, String value, int color, int maxW) {
+    private static void info(GuiGraphicsExtractor g, Font font, int x, int y, String label, String value, int color, int maxW) {
         String l = label + ": ";
-        g.drawString(font, l, x, y, KTTheme.TEXT_DIM, false);
+        g.text(font, l, x, y, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         int lw = font.width(l);
-        g.drawString(font, font.plainSubstrByWidth(value, Math.max(10, maxW - lw)), x + lw, y, color, false);
+        g.text(font, font.plainSubstrByWidth(value, Math.max(10, maxW - lw)), x + lw, y, com.kittytalents.client.gui.theme.KTColor.argb(color), false);
     }
 
-    private static void renderWorkStatusBadge(GuiGraphics g, Font font, int rightX, int y, TalentedCat cat) {
+    private static void renderWorkStatusBadge(GuiGraphicsExtractor g, Font font, int rightX, int y, TalentedCat cat) {
         CatJob job = cat.getCatJob();
         if (job == CatJob.NONE && !cat.isClockedIn() && cat.getCatMode() != CatMode.WORK) return;
 
@@ -386,12 +384,12 @@ public class HomeTab implements CatTab {
         int textW = font.width(text);
         int bw = textW + 8;
         int bx = rightX - bw;
-        g.fill(bx, y, bx + bw, y + 12, bg);
-        g.renderOutline(bx, y, bw, 12, border);
-        g.drawString(font, text, bx + 4, y + 2, fg, false);
+        g.fill(bx, y, bx + bw, y + 12, com.kittytalents.client.gui.theme.KTColor.argb(bg));
+        g.outline(bx, y, bw, 12, border);
+        g.text(font, text, bx + 4, y + 2, com.kittytalents.client.gui.theme.KTColor.argb(fg), false);
     }
 
-    static net.minecraft.resources.ResourceLocation icon(String name) {
-        return new net.minecraft.resources.ResourceLocation("kittytalents", "textures/gui/icons/" + name + ".png");
+    static net.minecraft.resources.Identifier icon(String name) {
+        return net.minecraft.resources.Identifier.fromNamespaceAndPath("kittytalents", "textures/gui/icons/" + name + ".png");
     }
 }

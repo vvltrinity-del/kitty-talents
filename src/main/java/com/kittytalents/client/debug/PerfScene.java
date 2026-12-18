@@ -8,12 +8,12 @@ import com.kittytalents.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
@@ -24,7 +24,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class PerfScene {
-    private static final boolean ON = Boolean.getBoolean("kittytalents.perfScene");
+    private static final boolean ON = Boolean.getBooleanOr("kittytalents.perfScene", false);
     private static final int CATS = Integer.getInteger("kittytalents.perfCats", 4);
     private static final int WARMUP = 200, MEASURE = 400; // client ticks
 
@@ -82,13 +82,13 @@ public final class PerfScene {
         server.execute(() -> {
             ServerPlayer p = server.getPlayerList().getPlayer(uuid);
             if (p == null) return;
-            ServerLevel level = p.serverLevel();
+            ServerLevel level = p.level();
             for (int i = 0; i < CATS; i++) {
-                TalentedCat c = ModEntities.TALENTED_CAT.get().create(level);
+                TalentedCat c = ModEntities.TALENTED_CAT.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
                 if (c == null) return;
                 double a = i * Math.PI * 2 / CATS;
-                c.moveTo(p.getX() + Math.cos(a) * 3, p.getY(), p.getZ() + Math.sin(a) * 3, 0, 0);
-                c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.COMMAND, null, null);
+                c.snapTo(p.getX() + Math.cos(a) * 3, p.getY(), p.getZ() + Math.sin(a) * 3, 0, 0);
+                c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), EntitySpawnReason.COMMAND, null, null);
                 c.tame(p);
                 c.setOrderedToSit(false);
                 c.setCatMode(CatMode.FOLLOW);

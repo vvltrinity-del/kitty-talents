@@ -7,7 +7,7 @@ import com.kittytalents.entity.WhistleCommand;
 import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketWhistleCommand;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -110,7 +110,9 @@ public class KittyWhistleScreen extends Screen {
 
     /** Right-click a command to pin it to (or unpin it from) the favourites row. */
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         if (button == 1) {
             for (var e : commandButtons.entrySet()) {
                 if (e.getKey().isMouseOver(mouseX, mouseY)) {
@@ -121,11 +123,11 @@ public class KittyWhistleScreen extends Screen {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         int next = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta)));
         if (next != scroll) {
             scroll = next;
@@ -135,37 +137,37 @@ public class KittyWhistleScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         KTTheme.frame(g, px, py, pw, ph);
         KTTheme.banner(g, font, px + 6, py + 6, pw - 12, 16, title);
-        g.drawCenteredString(font, KTText.t("whistle.subtitle2", "Click to whistle. Right-click a command to pin it."), px + pw / 2, py + 23 + 1, KTTheme.TEXT_DIM);
+        g.centeredText(font, KTText.t("whistle.subtitle2", "Click to whistle. Right-click a command to pin it."), px + pw / 2, py + 23 + 1, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         int gx = px + 8, gy = gridY(), gw = pw - 16, gh = gridH();
         KTTheme.inset(g, gx, gy, gw, gh);
         if (maxScroll() > 0) {
             int trackX = gx + gw - 8, trackY = gy + 5, trackH = gh - 10;
-            g.fill(trackX, trackY, trackX + 3, trackY + trackH, 0x66000000);
+            g.fill(trackX, trackY, trackX + 3, trackY + trackH, com.kittytalents.client.gui.theme.KTColor.argb(0x66000000));
             int thumbH = Math.max(12, trackH * visibleRows() / Math.max(1, rows()));
             int thumbY = trackY + (trackH - thumbH) * scroll / maxScroll();
-            g.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, KTTheme.GOLD_EDGE);
+            g.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.GOLD_EDGE));
         }
         if (filtered.isEmpty()) {
-            g.drawCenteredString(font, KTText.t("whistle.none", "No matching commands"), gx + gw / 2, gy + 14, KTTheme.TEXT_DIM);
+            g.centeredText(font, KTText.t("whistle.none", "No matching commands"), gx + gw / 2, gy + 14, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         }
-        super.render(g, mouseX, mouseY, partialTick);
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        int keyCode = event.key(), scanCode = event.keycode(), modifiers = event.modifiers();
         if (searchBox != null && searchBox.isFocused()) {
             if (keyCode == 256) {
                 searchBox.setFocused(false);
                 return true;
             }
-            searchBox.keyPressed(keyCode, scanCode, modifiers);
+            searchBox.keyPressed(event);
             return true; // typing never closes the screen
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

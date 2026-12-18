@@ -27,27 +27,27 @@ public class CatCarrierItem extends Item {
     }
 
     public boolean hasStoredCat(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().contains("StoredCat");
+        return com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("StoredCat");
     }
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!hasStoredCat(stack) && target instanceof TalentedCat cat && cat.isOwnedBy(player)) {
             Level level = target.level();
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 CompoundTag catTag = new CompoundTag();
-                cat.saveWithoutId(catTag);
+                catTag.merge(com.kittytalents.util.NbtCompat.saveEntity(cat));
 
-                stack.getOrCreateTag().put("StoredCat", catTag);
-                stack.getTag().putString("CatName", cat.getName().getString());
-                stack.getTag().putInt("CatLevel", cat.getCatLevel());
+                com.kittytalents.util.ItemNbt.edit(stack, t -> t.put("StoredCat", catTag));
+                com.kittytalents.util.ItemNbt.edit(stack, t -> t.putString("CatName", cat.getName().getString()));
+                com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("CatLevel", cat.getCatLevel()));
 
                 cat.discard();
 
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 1.0F, 1.0F);
-                player.displayClientMessage(Component.literal("Safely secured " + cat.getName().getString() + " inside carrier!").withStyle(ChatFormatting.GREEN), true);
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
+                player.sendOverlayMessage(Component.literal("Safely secured " + cat.getName().getString() + " inside carrier!").withStyle(ChatFormatting.GREEN));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
@@ -60,35 +60,37 @@ public class CatCarrierItem extends Item {
         Player player = context.getPlayer();
 
         if (hasStoredCat(stack)) {
-            if (!level.isClientSide) {
-                CompoundTag catTag = stack.getTag().getCompound("StoredCat");
-                TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level);
+            if (!level.isClientSide()) {
+                CompoundTag catTag = com.kittytalents.util.ItemNbt.get(stack).getCompoundOrEmpty("StoredCat");
+                TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
                 if (cat != null) {
-                    cat.load(catTag);
-                    cat.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
+                    com.kittytalents.util.NbtCompat.loadEntity(cat, catTag);
+                    cat.snapTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
                     level.addFreshEntity(cat);
 
-                    stack.getTag().remove("StoredCat");
-                    stack.getTag().remove("CatName");
-                    stack.getTag().remove("CatLevel");
+                    com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("StoredCat"));
+                    com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatName"));
+                    com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatLevel"));
 
-                    level.playSound(null, pos, SoundEvents.CAT_PURREOW, SoundSource.PLAYERS, 1.0F, 1.0F);
+                    level.playSound(null, pos, com.kittytalents.util.CatSounds.purreow(), SoundSource.PLAYERS, 1.0F, 1.0F);
                     if (player != null) {
-                        player.displayClientMessage(Component.literal("Released " + cat.getName().getString() + " from carrier.").withStyle(ChatFormatting.YELLOW), true);
+                        player.sendOverlayMessage(Component.literal("Released " + cat.getName().getString() + " from carrier.").withStyle(ChatFormatting.YELLOW));
                     }
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         return super.useOn(context);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
+        Level level = context.level();
+        List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         if (hasStoredCat(stack)) {
-            String name = stack.getTag().getString("CatName");
-            int lvl = stack.getTag().getInt("CatLevel");
+            String name = com.kittytalents.util.ItemNbt.get(stack).getStringOr("CatName", "");
+            int lvl = com.kittytalents.util.ItemNbt.get(stack).getIntOr("CatLevel", 0);
             tooltip.add(Component.literal("Contains: ").withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(name).withStyle(ChatFormatting.GOLD))
                     .append(Component.literal(" (Lvl " + lvl + ")").withStyle(ChatFormatting.YELLOW)));

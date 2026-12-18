@@ -16,7 +16,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
@@ -53,7 +52,7 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (level != null && !level.isClientSide) {
+            if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
@@ -145,7 +144,7 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         cat.setCatMode(CatMode.WORK);
         cat.setClockedIn(true);
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
         return true;
@@ -163,13 +162,13 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         boundWorkers.clear();
         boundWorkerNames.clear();
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, KittyWorkStationBlockEntity station) {
-        if (level.isClientSide || !(level instanceof ServerLevel sl)) return;
+        if (level.isClientSide() || !(level instanceof ServerLevel sl)) return;
         if (level.getGameTime() % 40 != 0) return;
 
         boolean redstonePowered = level.hasNeighborSignal(pos);
@@ -236,7 +235,7 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     private void tryEquipToolFromSupplies(TalentedCat cat) {
         for (int i = SUPPLY_START; i < SUPPLY_END; i++) {
             ItemStack s = inventory.getStackInSlot(i);
-            if (!s.isEmpty() && (s.getItem() instanceof DiggerItem ||
+            if (!s.isEmpty() && (com.kittytalents.util.GearCompat.isDigger(s) ||
                     s.getItem() instanceof ShearsItem ||
                     s.getItem() instanceof FishingRodItem)) {
                 ItemStack tool = inventory.extractItem(i, 1, false);
@@ -292,13 +291,20 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
+        tag.put("Inventory", inventory.serializeNBT(com.kittytalents.util.NbtCompat.registries(level)));
         ListTag workersTag = new ListTag();
         for (UUID id : boundWorkers) {
             CompoundTag w = new CompoundTag();
-            w.putUUID("Id", id);
+            com.kittytalents.util.NbtCompat.putUUID(w, "Id", id);
             workersTag.add(w);
         }
         tag.put("BoundWorkers", workersTag);
@@ -313,32 +319,36 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         if (tag.contains("Inventory")) {
-            inventory.deserializeNBT(tag.getCompound("Inventory"));
+            inventory.deserializeNBT(registries, tag.getCompoundOrEmpty("Inventory"));
         }
         boundWorkers.clear();
-        if (tag.contains("BoundWorkers", Tag.TAG_LIST)) {
-            ListTag list = tag.getList("BoundWorkers", Tag.TAG_COMPOUND);
+        if (tag.contains("BoundWorkers")) {
+            ListTag list = tag.getListOrEmpty("BoundWorkers");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag w = list.getCompound(i);
-                if (w.hasUUID("Id")) boundWorkers.add(w.getUUID("Id"));
+                CompoundTag w = list.getCompoundOrEmpty(i);
+                if (com.kittytalents.util.NbtCompat.hasUUID(w, "Id")) boundWorkers.add(com.kittytalents.util.NbtCompat.getUUID(w, "Id"));
             }
         }
         boundWorkerNames.clear();
-        if (tag.contains("BoundWorkerNames", Tag.TAG_LIST)) {
-            ListTag list = tag.getList("BoundWorkerNames", Tag.TAG_COMPOUND);
+        if (tag.contains("BoundWorkerNames")) {
+            ListTag list = tag.getListOrEmpty("BoundWorkerNames");
             for (int i = 0; i < list.size(); i++) {
-                boundWorkerNames.add(list.getCompound(i).getString("Name"));
+                boundWorkerNames.add(list.getCompoundOrEmpty(i).getStringOr("Name", ""));
             }
         }
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 
@@ -346,5 +356,12 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Drops the contents when the block is broken or replaced (1.20.1 did this in Block#onRemove). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        dropContents();
     }
 }

@@ -6,7 +6,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -26,7 +26,7 @@ public class CatLaserPointerItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
 
         // Raytrace to find target position
@@ -38,8 +38,8 @@ public class CatLaserPointerItem extends Item {
         Vec3 targetPos = (hit.getType() != HitResult.Type.MISS) ? hit.getLocation() : endPos;
 
         // Spawn red laser dot particles
-        if (level.isClientSide) {
-            level.addParticle(new DustParticleOptions(new Vector3f(1.0F, 0.1F, 0.1F), 1.5F),
+        if (level.isClientSide()) {
+            level.addParticle(new DustParticleOptions(net.minecraft.util.ARGB.colorFromFloat(1.0F, 1.0F, 0.1F, 0.1F), 1.5F),
                     targetPos.x, targetPos.y + 0.1D, targetPos.z, 0, 0, 0);
         }
 
@@ -52,13 +52,13 @@ public class CatLaserPointerItem extends Item {
 
         if (player.isShiftKeyDown()) {
             // Shift + click cycles AI mode for all nearby cats
-            if (!level.isClientSide && !cats.isEmpty()) {
+            if (!level.isClientSide() && !cats.isEmpty()) {
                 CatMode nextMode = cats.get(0).getCatMode().next();
                 for (TalentedCat cat : cats) {
                     cat.setCatMode(nextMode);
                 }
                 player.sendSystemMessage(Component.translatable("message.kittytalents.mode_switched", nextMode.getDisplayName()));
-                player.playSound(SoundEvents.UI_BUTTON_CLICK.get(), 0.6F, 1.2F);
+                player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F, 1.2F);
             }
         } else {
             // Normal click directs cats to navigate to the laser dot!
@@ -70,7 +70,7 @@ public class CatLaserPointerItem extends Item {
             player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.4F, 1.8F);
         }
 
-        player.getCooldowns().addCooldown(this, 10);
-        return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
+        player.getCooldowns().addCooldown(player.getItemInHand(hand), 10);
+        return InteractionResult.SUCCESS;
     }
 }

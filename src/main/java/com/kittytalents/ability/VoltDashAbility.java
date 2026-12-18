@@ -38,7 +38,7 @@ public class VoltDashAbility extends CatAbility {
     protected boolean execute(TalentedCat cat, Player player) {
         Vec3 look = cat.getTarget() != null ? cat.getTarget().position().subtract(cat.position()).normalize() : cat.getLookAngle();
         cat.setDeltaMovement(look.x * 2.2D, 0.25D, look.z * 2.2D);
-        cat.hasImpulse = true;
+        cat.needsSync = true;
 
         cat.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.6F, 2.0F);
 

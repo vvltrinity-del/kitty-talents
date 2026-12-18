@@ -49,7 +49,7 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
         protected void onContentsChanged(int slot) {
             bowl.setChanged();
             bowl.updateFillState();
-            if (bowl.level != null && !bowl.level.isClientSide) {
+            if (bowl.level != null && !bowl.level.isClientSide()) {
                 bowl.level.sendBlockUpdated(bowl.worldPosition, bowl.getBlockState(), bowl.getBlockState(), 3);
             }
         }
@@ -121,7 +121,7 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
 
     /** Shows the food level on the 3D model (blockstate FOOD 0..3). Server side; harmless if nothing changed. */
     public void updateFillState() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         BlockState state = getBlockState();
         if (!state.hasProperty(CatFoodBowlBlock.FOOD)) return;
         int total = getTotalFoodCount();
@@ -174,8 +174,8 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
 
     public static void tick(Level level, BlockPos pos, BlockState state, CatFoodBowlBlockEntity bowl) {
         // Bowls placed before 4.0 (no FOOD state yet) catch up within two seconds.
-        if (!level.isClientSide && (level.getGameTime() + pos.asLong()) % 40 == 0) bowl.updateFillState();
-        if (level.isClientSide) return;
+        if (!level.isClientSide() && (level.getGameTime() + pos.asLong()) % 40 == 0) bowl.updateFillState();
+        if (level.isClientSide()) return;
 
         if (bowl.feedCooldown > 0) {
             bowl.feedCooldown--;
@@ -218,33 +218,44 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
+        com.kittytalents.util.NbtCompat.write(output, tag);
+    }
+
+    /** The block's own data, with the same keys as 1.20.1. */
+    protected void writeKitty(CompoundTag tag) {
+        tag.put("Inventory", inventory.serializeNBT(com.kittytalents.util.NbtCompat.registries(level)));
         tag.putInt("Cooldown", feedCooldown);
         if (ownerUUID != null) {
-            tag.putUUID("OwnerUUID", ownerUUID);
+            com.kittytalents.util.NbtCompat.putUUID(tag, "OwnerUUID", ownerUUID);
             tag.putString("OwnerName", ownerName);
         }
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        readKitty(com.kittytalents.util.NbtCompat.read(input), input.lookup());
+    }
+
+    protected void readKitty(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         if (tag.contains("Inventory")) {
-            inventory.deserializeNBT(tag.getCompound("Inventory"));
+            inventory.deserializeNBT(registries, tag.getCompoundOrEmpty("Inventory"));
         }
-        feedCooldown = tag.getInt("Cooldown");
-        if (tag.hasUUID("OwnerUUID")) {
-            ownerUUID = tag.getUUID("OwnerUUID");
-            ownerName = tag.getString("OwnerName");
+        feedCooldown = tag.getIntOr("Cooldown", 0);
+        if (com.kittytalents.util.NbtCompat.hasUUID(tag, "OwnerUUID")) {
+            ownerUUID = com.kittytalents.util.NbtCompat.getUUID(tag, "OwnerUUID");
+            ownerName = tag.getStringOr("OwnerName", "");
         }
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        writeKitty(tag);
         return tag;
     }
 
@@ -252,5 +263,20 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    public void dropContents() {
+        if (level == null) return;
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (!stack.isEmpty()) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+        }
+    }
+
+    /** Drops the contents when the block is broken or replaced (1.20.1 did this in Block#onRemove). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        dropContents();
     }
 }

@@ -38,8 +38,8 @@ public class CatnipFrenzyUltimate extends CatAbility {
         cat.playSound(SoundEvents.RAVAGER_ROAR, 1.2F, 1.5F);
         cat.playSound(SoundEvents.ENDER_DRAGON_GROWL, 0.8F, 1.8F);
 
-        cat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, TICKS.i(), 2));
-        cat.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, TICKS.i(), 1));
+        cat.addEffect(new MobEffectInstance(MobEffects.SPEED, TICKS.i(), 2));
+        cat.addEffect(new MobEffectInstance(MobEffects.STRENGTH, TICKS.i(), 1));
         cat.addEffect(new MobEffectInstance(MobEffects.REGENERATION, TICKS.i(), 2));
 
         FelineStatusEffects.applyStatus(cat, FelineStatusType.HASTE, 2, TICKS.i());

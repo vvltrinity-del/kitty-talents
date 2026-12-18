@@ -10,12 +10,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
@@ -41,15 +41,16 @@ public final class VanillaRevert {
 
     /** World flag: removal mode. */
     public static final class State extends SavedData {
+        static final net.minecraft.world.level.saveddata.SavedDataType<State> TYPE =
+                com.kittytalents.util.NbtCompat.savedData("kittytalents_removal", State::new, t -> {
+                    State s = new State();
+                    s.removing = t.getBooleanOr("Removing", false);
+                    return s;
+                }, State::save);
         boolean removing;
         static State get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(t -> {
-                State s = new State();
-                s.removing = t.getBoolean("Removing");
-                return s;
-            }, State::new, "kittytalents_removal");
+            return server.overworld().getDataStorage().computeIfAbsent(TYPE);
         }
-        @Override
         public CompoundTag save(CompoundTag tag) {
             tag.putBoolean("Removing", removing);
             return tag;
@@ -81,9 +82,9 @@ public final class VanillaRevert {
         // Far-away cats: load their chunks for a moment; they convert as they join.
         for (CatDirectory.Entry e : CatDirectory.get(server.overworld()).all()) {
             for (ServerLevel level : server.getAllLevels()) {
-                if (!level.dimension().location().toString().equals(e.dimension) || e.pos == null) continue;
-                ChunkPos cp = new ChunkPos(e.pos);
-                if (level.setChunkForced(cp.x, cp.z, true)) FORCED.add(new Forced(level, cp, server.getTickCount() + FORCE_TICKS));
+                if (!level.dimension().identifier().toString().equals(e.dimension) || e.pos == null) continue;
+                ChunkPos cp = ChunkPos.containing(e.pos);
+                if (level.setChunkForced(cp.x(), cp.z(), true)) FORCED.add(new Forced(level, cp, server.getTickCount() + FORCE_TICKS));
             }
         }
         return n;
@@ -97,7 +98,7 @@ public final class VanillaRevert {
         int n = 0;
         for (ServerLevel level : server.getAllLevels()) {
             List<Cat> marked = new ArrayList<>();
-            level.getEntities(EntityType.CAT, c -> c.getPersistentData().contains(TAG)).forEach(marked::add);
+            level.getEntities(net.minecraft.world.entity.EntityTypes.CAT, c -> c.getPersistentData().contains(TAG)).forEach(marked::add);
             for (Cat c : marked) if (fromVanilla(c)) n++;
         }
         return n;
@@ -109,15 +110,15 @@ public final class VanillaRevert {
         if (cat.isTwined()) TwineManager.endForCat(cat, null);
         cat.dropAllGear(true);
         if (cat.isCaptain()) cat.demoteCaptain();
-        CompoundTag data = cat.saveWithoutId(new CompoundTag());
-        Cat vanilla = EntityType.CAT.create(level);
+        CompoundTag data = com.kittytalents.util.NbtCompat.saveEntity(cat);
+        Cat vanilla = net.minecraft.world.entity.EntityTypes.CAT.create(level, net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
         if (vanilla == null) return false;
-        vanilla.moveTo(cat.getX(), cat.getY(), cat.getZ(), cat.getYRot(), cat.getXRot());
-        vanilla.setVariant(cat.getVariant());
-        vanilla.setCollarColor(cat.getCollarColor());
+        vanilla.snapTo(cat.getX(), cat.getY(), cat.getZ(), cat.getYRot(), cat.getXRot());
+        vanilla.setComponent(net.minecraft.core.component.DataComponents.CAT_VARIANT, cat.getVariant());
+        vanilla.setComponent(net.minecraft.core.component.DataComponents.CAT_COLLAR, cat.getCollarColor());
         if (cat.isTame() && cat.getOwnerUUID() != null) {
-            vanilla.setTame(true);
-            vanilla.setOwnerUUID(cat.getOwnerUUID());
+            vanilla.setTame(true, false);
+            vanilla.setOwnerReference(net.minecraft.world.entity.EntityReference.of(cat.getOwnerUUID()));
         }
         vanilla.setOrderedToSit(cat.isOrderedToSit());
         vanilla.setInSittingPose(cat.isOrderedToSit());
@@ -133,12 +134,12 @@ public final class VanillaRevert {
     /** Turns a marked vanilla cat back into the Talented Cat it was. */
     public static boolean fromVanilla(Cat vanilla) {
         if (!(vanilla.level() instanceof ServerLevel level) || vanilla instanceof TalentedCat || vanilla.isRemoved()) return false;
-        CompoundTag data = vanilla.getPersistentData().getCompound(TAG);
+        CompoundTag data = vanilla.getPersistentData().getCompoundOrEmpty(TAG);
         if (data.isEmpty()) return false;
-        TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level);
+        TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level, net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
         if (cat == null) return false;
-        cat.load(data);
-        cat.moveTo(vanilla.getX(), vanilla.getY(), vanilla.getZ(), vanilla.getYRot(), vanilla.getXRot());
+        com.kittytalents.util.NbtCompat.loadEntity(cat, data);
+        cat.snapTo(vanilla.getX(), vanilla.getY(), vanilla.getZ(), vanilla.getYRot(), vanilla.getXRot());
         if (vanilla.hasCustomName()) cat.setCustomName(vanilla.getCustomName());
         vanilla.discard();
         level.addFreshEntity(cat);
@@ -168,15 +169,14 @@ public final class VanillaRevert {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(TickEvent.ServerTickEvent.Post event) {
         if (!PENDING.isEmpty()) runPending();
         if (FORCED.isEmpty()) return;
         var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         FORCED.removeIf(f -> {
             if (server.getTickCount() < f.until()) return false;
-            f.level().setChunkForced(f.chunk().x, f.chunk().z, false);
+            f.level().setChunkForced(f.chunk().x(), f.chunk().z(), false);
             return true;
         });
     }

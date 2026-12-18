@@ -22,7 +22,7 @@ public final class CaptainRally {
     private static final Map<Level, Set<TalentedCat>> RALLYING = new WeakHashMap<>();
 
     public static void set(TalentedCat captain, boolean rallying) {
-        if (captain.level().isClientSide) return;
+        if (captain.level().isClientSide()) return;
         Set<TalentedCat> set = RALLYING.computeIfAbsent(captain.level(), l -> Collections.newSetFromMap(new WeakHashMap<>()));
         if (rallying) set.add(captain); else set.remove(captain);
     }

@@ -51,10 +51,10 @@ public class PacketChangeCatGender extends PacketBase {
                 }
             }
             if (!consumed) {
-                sender.displayClientMessage(Component.literal("Requires a Gender Ribbon / Treat item to change gender!").withStyle(ChatFormatting.RED), true);
+                sender.sendOverlayMessage(Component.literal("Requires a Gender Ribbon / Treat item to change gender!").withStyle(ChatFormatting.RED));
                 return false;
             }
-            sender.displayClientMessage(Component.literal("Used Gender Ribbon to assign gender.").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            sender.sendOverlayMessage(Component.literal("Used Gender Ribbon to assign gender.").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         cat.setFemale(female);
         return true;

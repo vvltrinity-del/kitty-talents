@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NUN",
+    "NNN"
+  ],
+  "key": {
+    "N": "minecraft:netherite_scrap",
+    "U": "kittytalents:upgrade_productivity_4"
+  },
+  "result": {
+    "id": "kittytalents:upgrade_productivity_5"
+  }
+}

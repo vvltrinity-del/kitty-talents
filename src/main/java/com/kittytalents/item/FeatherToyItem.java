@@ -20,11 +20,11 @@ public class FeatherToyItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (target instanceof TalentedCat cat && cat.isOwnedBy(player) && !cat.isIncapacitated()) {
-            cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.3F);
+            cat.playSound(com.kittytalents.util.CatSounds.purreow(), 1.0F, 1.3F);
             cat.level().addParticle(ParticleTypes.HAPPY_VILLAGER, cat.getX(), cat.getY() + 0.5D, cat.getZ(), 0, 0.1D, 0);
-            cat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1));
+            cat.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 1));
             cat.increaseHunger(5);
-            return InteractionResult.sidedSuccess(player.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
