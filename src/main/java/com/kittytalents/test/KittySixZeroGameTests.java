@@ -126,8 +126,17 @@ public class KittySixZeroGameTests {
         cat.setCatMode(CatMode.STAY);
         cat.setTalentLevel(Talents.FELINE_AGILITY, Talents.FELINE_AGILITY.getMaxLevel());
 
+        // Base speed is not capped (riding and Twine read it); only AI navigation speed is eased.
         double baseSpeed = cat.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        h.assertTrue(baseSpeed <= 0.451D, "Cat base speed should stay capped at <= 0.45, got " + baseSpeed);
+        h.assertTrue(baseSpeed > 0.45D || cat.getTrait() == com.kittytalents.core.living.CatTrait.LAZY,
+                "Max Feline Agility base speed should stay uncapped (no 0.45 cap), got " + baseSpeed);
+        float walk = TalentedCat.softCapAiSpeed(0.3F);
+        float fast = TalentedCat.softCapAiSpeed((float) baseSpeed);
+        float retreat = TalentedCat.softCapAiSpeed((float) baseSpeed * 1.5F);
+        h.assertTrue(walk == 0.3F, "Normal cat walking speed should be unchanged, got " + walk);
+        h.assertTrue(fast < TalentedCat.AI_SPEED_LIMIT && retreat < TalentedCat.AI_SPEED_LIMIT,
+                "AI speed should stay under the limit, got " + fast + " / " + retreat);
+        h.assertTrue(retreat > fast && fast > walk, "AI speed multipliers should still order speeds");
 
         ItemStack visor = new ItemStack(ModItems.TACTICAL_VISOR.get());
         ItemStack mask = new ItemStack(ModItems.KITSUNE_MASK.get());

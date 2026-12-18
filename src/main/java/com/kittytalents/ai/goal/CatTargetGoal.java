@@ -86,10 +86,10 @@ public class CatTargetGoal extends Goal {
             stalledBehindWallEvals = 0;
         }
 
-        pending = CatTargeting.findBestTarget(cat);
-        if (pending != null && unreachableUntil.containsKey(pending.getUUID())) {
-            pending = null;
-        }
+        // Skip blacklisted mobs inside the search, so one unreachable mob can't hide every other target.
+        pending = unreachableUntil.isEmpty()
+                ? CatTargeting.findBestTarget(cat)
+                : CatTargeting.findBestTarget(cat, e -> unreachableUntil.containsKey(e.getUUID()));
         if (pending == null && cat.getTarget() != null && !isStillValid(cat.getTarget())) {
             cat.setTarget(null);
         }

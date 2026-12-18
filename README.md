@@ -125,6 +125,6 @@ own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.c
 
 ## Installing
 
-Build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.0.0.jar` in your `mods` folder with
+Build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.0.1.jar` in your `mods` folder with
 Forge 1.20.1 (47.x). Server and clients must run the same build. Worlds from earlier versions load as they are.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

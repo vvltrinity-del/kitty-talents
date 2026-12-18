@@ -330,14 +330,45 @@ public final class CinematicTriggers {
     }
 
     /**
-     * Catches BOTH Boss Finishers (uncanceled death) AND Nine Lives Clutches (canceled death!).
+     * Nine Lives revive. Called from {@link TalentedCat#hurt} at the moment the talent saves the cat: that revive
+     * happens before vanilla death handling, so no LivingDeathEvent is ever posted for it.
+     */
+    public static void onNineLivesRevive(TalentedCat cat) {
+        if (cat.level().isClientSide) return;
+        PacketHandler.sendNear(cat, 28.0D, new PacketCinematicEvent(
+                CinematicEventType.NINE_LIVES_CLUTCH,
+                cat.getId(),
+                0xFFFACC15,
+                "NINE LIVES",
+                cat.getDisplayName().getString() + " defied death!",
+                1.4F,
+                true
+        ));
+    }
+
+    /** A promoted Healer's Guardian revive saved its owner. Credits the cat that actually did it. */
+    public static void onOwnerSaved(TalentedCat savior, ServerPlayer owner) {
+        PacketHandler.sendNear(owner, 28.0D, new PacketCinematicEvent(
+                CinematicEventType.NINE_LIVES_CLUTCH,
+                savior.getId(),
+                0xFFFACC15,
+                "GUARDIAN",
+                savior.getDisplayName().getString() + " saved your life!",
+                1.5F,
+                true
+        ));
+    }
+
+    /**
+     * Catches Boss Finishers (uncanceled death), and cats whose death another mod cancels. Nine Lives and the
+     * Guardian revive call {@link #onNineLivesRevive} / {@link #onOwnerSaved} directly.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide) return;
 
-        // Canceled death -> detect Nine Lives revive clutch on either a TalentedCat or its owner!
+        // Canceled death (by another mod) -> treat as a revive clutch for the cat.
         if (event.isCanceled()) {
             if (victim instanceof TalentedCat cat && cat.isTame()
                     && (cat.getTalentLevel(Talents.NINE_LIVES) > 0 || !readApothecatRarity(cat).isEmpty())) {
@@ -350,24 +381,6 @@ public final class CinematicTriggers {
                         1.4F,
                         true
                 ));
-            } else if (victim instanceof ServerPlayer player) {
-                var saviors = player.level().getEntitiesOfClass(
-                        TalentedCat.class, player.getBoundingBox().inflate(24.0D),
-                        c -> c.isTame() && c.isAlive()
-                                && player.getUUID().equals(c.getOwnerUUID())
-                                && c.getTalentLevel(Talents.NINE_LIVES) > 0);
-                if (!saviors.isEmpty()) {
-                    TalentedCat savior = saviors.get(0);
-                    PacketHandler.sendNear(player, 28.0D, new PacketCinematicEvent(
-                            CinematicEventType.NINE_LIVES_CLUTCH,
-                            savior.getId(),
-                            0xFFFACC15,
-                            "NINE LIVES",
-                            savior.getDisplayName().getString() + " saved your life!",
-                            1.5F,
-                            true
-                    ));
-                }
             }
             return;
         }
