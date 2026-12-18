@@ -215,6 +215,7 @@ public class ForgeEvents {
     @SubscribeEvent
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
+        NekoNightManager.clearAll();
     }
 
     @SubscribeEvent
