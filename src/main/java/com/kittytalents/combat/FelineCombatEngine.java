@@ -224,7 +224,7 @@ public class FelineCombatEngine {
             // 5.0: Reflexes parries melee only; projectiles are Feline Agility's job.
             int reflexesLvl = event.getSource().isIndirect() ? 0 : cat.getTalentLevel(Talents.FELINE_REFLEXES);
             if (reflexesLvl > 0) {
-                float passiveDodgeChance = reflexesLvl * com.kittytalents.talent.TalentTuning.REFLEX_DODGE_PER_RANK.f(); // up to 35%
+                float passiveDodgeChance = reflexesLvl * com.kittytalents.talent.TalentTuning.REFLEX_DODGE_PER_RANK.f(); // up to 25%
                 if (cat.getRandom().nextFloat() < passiveDodgeChance) {
                     event.setCanceled(true);
                     cat.playSound(ModSounds.CAT_DODGE.get(), 0.7F, 1.4F);
@@ -332,7 +332,7 @@ public class FelineCombatEngine {
             // Check for Perfect Attack Timing Window (between 8 and 18 ticks)
             boolean perfectTiming = inComboWindow && (gameTime - lastAttack >= 8 && gameTime - lastAttack <= 18);
             if (perfectTiming) {
-                damage *= 1.25F;
+                damage *= 1.15F;
                 FelineEnergyEngine.restoreEnergy(cat, 10);
                 cat.playSound(SoundEvents.PLAYER_ATTACK_CRIT, 0.8F, 1.5F);
                 if (cat.level() instanceof ServerLevel sl) {
@@ -347,19 +347,19 @@ public class FelineCombatEngine {
                     FelineEnergyEngine.restoreEnergy(cat, 3);
                 }
                 case 2 -> {
-                    damage *= 1.15F;
+                    damage *= 1.10F;
                     cat.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 1.3F);
                     FelineEnergyEngine.restoreEnergy(cat, 5);
                 }
                 case 3 -> {
-                    damage *= 1.30F;
+                    damage *= 1.20F;
                     cat.playSound(SoundEvents.FOX_BITE, 0.9F, 1.2F);
                     FelineStatusEffects.applyStatus(victim, FelineStatusType.BLEED, 1, 60);
                     FelineEnergyEngine.restoreEnergy(cat, 7);
                 }
                 case 4 -> {
                     // Heavy Claw Finisher
-                    damage *= 1.60F;
+                    damage *= 1.40F;
                     cat.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
                     FelineEnergyEngine.restoreEnergy(cat, 15);
                     if (cat.level() instanceof ServerLevel sl) {
@@ -379,10 +379,10 @@ public class FelineCombatEngine {
             int critLvl = cat.getTalentLevel(Talents.CRITICAL_CLAWS);
             float critChance = role.getCritChanceBonus();
             if (critLvl > 0) {
-                critChance += com.kittytalents.talent.TalentTuning.CRIT_CHANCE.f() + (critLvl * com.kittytalents.talent.TalentTuning.CRIT_CHANCE_PER_RANK.f()); // Up to 50% crit chance
+                critChance += com.kittytalents.talent.TalentTuning.CRIT_CHANCE.f() + (critLvl * com.kittytalents.talent.TalentTuning.CRIT_CHANCE_PER_RANK.f()); // Up to 30% crit chance (plus the role's bonus)
             }
             if (cat.getRandom().nextFloat() < critChance) {
-                float critMult = com.kittytalents.talent.TalentTuning.CRIT_MULT.f() + (critLvl * com.kittytalents.talent.TalentTuning.CRIT_MULT_PER_RANK.f()); // Up to 2.5x crit damage
+                float critMult = com.kittytalents.talent.TalentTuning.CRIT_MULT.f() + (critLvl * com.kittytalents.talent.TalentTuning.CRIT_MULT_PER_RANK.f()); // Up to 2.0x crit damage
                 damage *= critMult;
                 cat.playSound(SoundEvents.PLAYER_ATTACK_CRIT, 0.9F, 1.4F);
                 FelineEnergyEngine.restoreEnergy(cat, 5);

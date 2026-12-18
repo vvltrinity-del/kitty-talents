@@ -21,7 +21,7 @@ import java.util.List;
  */
 public class ApexPredatorUltimate extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("apex_predator", "damage_mult", 2.5, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("apex_predator", "damage_mult", 2.0, "Damage x attack");
     private static final com.kittytalents.core.tuning.Tuning.Key RADIUS =
             com.kittytalents.core.tuning.Tuning.ability("apex_predator", "radius", 10.0, "Radius");
 

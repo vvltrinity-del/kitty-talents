@@ -18,7 +18,7 @@ import net.minecraft.world.phys.AABB;
  */
 public class VenomFangAbility extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("venom_fang", "damage_mult", 1.5, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("venom_fang", "damage_mult", 1.2, "Damage x attack");
     private static final com.kittytalents.core.tuning.Tuning.Key POISON =
             com.kittytalents.core.tuning.Tuning.ability("venom_fang", "poison_ticks", 100, "Poison ticks");
 

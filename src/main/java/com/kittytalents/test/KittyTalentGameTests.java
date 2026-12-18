@@ -148,8 +148,8 @@ public class KittyTalentGameTests {
         double speed = c.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
         c.updateAttributes();
         c.updateAttributes();
-        h.assertTrue(armor == 2.0 + 2 * 3.0, "Armor = base 2 + 3/rank, got " + armor);
-        h.assertTrue(dmg == 4.0 + 3 * 2.5, "Damage = base 4 + 2.5/rank, got " + dmg);
+        h.assertTrue(armor == 2.0 + 2 * 2.0, "Armor = base 2 + 2/rank, got " + armor);
+        h.assertTrue(dmg == 4.0 + 3 * 1.5, "Damage = base 4 + 1.5/rank, got " + dmg);
         h.assertTrue(Math.abs(speed - (0.3 + 4 * 0.03)) < 1e-9, "Speed = base 0.3 + 0.03/rank, got " + speed);
         h.assertTrue(c.getAttributeBaseValue(Attributes.ARMOR) == armor && c.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) == dmg,
                 "Recomputing attributes must not stack");

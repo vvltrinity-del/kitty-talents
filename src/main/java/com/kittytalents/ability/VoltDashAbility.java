@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class VoltDashAbility extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("volt_dash", "damage_mult", 1.35, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("volt_dash", "damage_mult", 1.08, "Damage x attack");
 
     public VoltDashAbility() {
         super("volt_dash", "Volt Dash", "Electrifies the cat and surges forward, striking and shocking all enemies in the path.",

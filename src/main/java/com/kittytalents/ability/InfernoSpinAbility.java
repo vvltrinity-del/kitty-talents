@@ -18,7 +18,7 @@ import net.minecraft.world.phys.AABB;
  */
 public class InfernoSpinAbility extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("inferno_spin", "damage_mult", 1.4, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("inferno_spin", "damage_mult", 1.12, "Damage x attack");
     private static final com.kittytalents.core.tuning.Tuning.Key RADIUS =
             com.kittytalents.core.tuning.Tuning.ability("inferno_spin", "radius", 4.5, "Radius");
     private static final com.kittytalents.core.tuning.Tuning.Key BURN =

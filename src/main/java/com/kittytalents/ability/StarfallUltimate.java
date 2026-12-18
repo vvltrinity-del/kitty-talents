@@ -17,7 +17,7 @@ import java.util.List;
 
 /** Starfall (4.0, Arcane ultimate): stars crash onto up to six foes, dealing heavy magic damage and leaving them Vulnerable. */
 public class StarfallUltimate extends CatAbility {
-    static final Tuning.Key DAMAGE = Tuning.ability("starfall", "damage_mult", 2.4, "Damage x attack");
+    static final Tuning.Key DAMAGE = Tuning.ability("starfall", "damage_mult", 1.92, "Damage x attack");
     static final Tuning.Key RADIUS = Tuning.ability("starfall", "radius", 12.0, "Radius");
     static final Tuning.Key TARGETS = Tuning.ability("starfall", "max_targets", 6, "Max targets");
 
