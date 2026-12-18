@@ -132,6 +132,8 @@ minecraft {
             // Own folder so tests never collide with a running client/server holding run/ locks.
             workingDirectory project.file('run-gametest')
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Opt-in stress experiment: `gradlew runGameTestServer -PwardenArena -PwithCompat`, or -PwardenArena=diag (see KittyWardenArenaGameTests).
+            if (project.hasProperty('wardenArena')) property 'kittytalents.wardenArena', (project.property('wardenArena') ?: 'true').toString()
         }
 
         data {
