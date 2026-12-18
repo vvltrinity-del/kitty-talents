@@ -85,7 +85,7 @@ public class KittyTuningGameTests {
         double armor = c.getAttributeValue(Attributes.ARMOR);
         c.setTalentLevel(Talents.CAT_ARMOR, 2);
         c.updateAttributes();
-        h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armor - 6.0D) < 1e-6, "Cat Armor rank 2 should add 6 armor");
+        h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armor - 4.0D) < 1e-6, "Cat Armor rank 2 should add 4 armor");
         h.assertTrue(TalentedCat.costOfRank(Talents.POUNCE, 6) == 3 && TalentedCat.costOfRank(Talents.HUNTER_CAT, 3) == 2, "rank costs");
         h.succeed();
     }
@@ -104,8 +104,8 @@ public class KittyTuningGameTests {
                 """;
         withTuning(json, () -> {
             c.updateAttributes();
-            h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armorBefore - 4.0D) < 1e-6,
-                    "armor_per_rank 5 at rank 2 should add 4 more armor than the default 3");
+            h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armorBefore - 6.0D) < 1e-6,
+                    "armor_per_rank 5 at rank 2 should add 6 more armor than the default 2");
             h.assertTrue(tooltip(Tuning.TALENTS, "cat_armor").contains("Armor per rank: 5"), "Tooltip should show the new value:\n" + tooltip(Tuning.TALENTS, "cat_armor"));
             h.assertTrue(Talents.HUNTER_CAT.getMaxLevel() == 7, "max_rank should apply");
             h.assertTrue(Tuning.overrides().get("talents/hunter_cat/damage_per_rank") == 25.0D, "Out-of-range value should clamp to 10x default");

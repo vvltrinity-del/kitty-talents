@@ -18,7 +18,7 @@ import net.minecraft.world.phys.AABB;
  */
 public class ShadowStrikeAbility extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("shadow_strike", "damage_mult", 2.2, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("shadow_strike", "damage_mult", 1.76, "Damage x attack");
 
     public ShadowStrikeAbility() {
         super("shadow_strike", "Shadow Strike", "Steps through the shadows to strike an enemy from behind, dealing burst damage and inflicting Vulnerable.",

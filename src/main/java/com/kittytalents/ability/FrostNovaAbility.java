@@ -18,7 +18,7 @@ import net.minecraft.world.phys.AABB;
  */
 public class FrostNovaAbility extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("frost_nova", "damage_mult", 1.2, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("frost_nova", "damage_mult", 0.96, "Damage x attack");
     private static final com.kittytalents.core.tuning.Tuning.Key RADIUS =
             com.kittytalents.core.tuning.Tuning.ability("frost_nova", "radius", 5.0, "Radius");
     private static final com.kittytalents.core.tuning.Tuning.Key FREEZE =

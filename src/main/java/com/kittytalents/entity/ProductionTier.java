@@ -44,14 +44,14 @@ public enum ProductionTier {
 
     /**
      * Combat stat bonus per tier step (Standard 0 ... Netherite 9), so a higher-tier cat out-fights a lower one with the
-     * same level and talents, and a level-100 cat still has tiers to climb. Netherite: +36 health, +9 armor,
-     * +4.5 toughness, +6.75 attack damage.
+     * same level and talents, and a level-100 cat still has tiers to climb. Netherite: +27 health, +4.5 armor,
+     * +2.25 toughness, +4.5 attack damage. (Before 6.1 it was +36 / +9 / +4.5 / +6.75.)
      */
     public int statStep() { return ordinal(); }
-    public double bonusHealth() { return statStep() * 4.0D; }
-    public double bonusArmor() { return statStep() * 1.0D; }
-    public double bonusToughness() { return statStep() * 0.5D; }
-    public double bonusDamage() { return statStep() * 0.75D; }
+    public double bonusHealth() { return statStep() * 3.0D; }
+    public double bonusArmor() { return statStep() * 0.5D; }
+    public double bonusToughness() { return statStep() * 0.25D; }
+    public double bonusDamage() { return statStep() * 0.5D; }
     public String getDisplayName() { return displayName; }
     public int getColorValue() { return colorValue; }
     public ChatFormatting getFormatting() { return formatting; }

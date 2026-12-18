@@ -1,0 +1,40 @@
+# Kitty Talents 6.1.0 (draft): enchantments on cats and a combat rebalance
+
+## Enchantments now work on cats
+- **Armor enchantments apply.** Protection, Fire / Blast / Projectile Protection and Thorns on a cat's armor used to do
+  nothing: vanilla reads them from `getArmorSlots()` / `getAllSlots()`, and a cat's were always empty because its gear
+  lives in `CatEquipment`. `TalentedCat` now returns its real armor and held items there.
+- **Weapon post-hit enchantments apply.** The cat's melee hit now runs vanilla's post-hit enchantment step, so Bane of
+  Arthropods slows and a target's Thorns hits back, like for any mob.
+- New GameTests: `KittyEnchantGameTests` (Protection cuts damage, Thorns hurts attackers, gear is counted once).
+
+## Bug fix: worn gear was counted twice
+Vanilla already applies an armor piece's armor and toughness (and a weapon's attack damage) as attribute modifiers
+through `getItemBySlot`. `updateAttributes` also added each armor piece's defense to the base value, so every piece
+counted twice; on top of that, any held weapon gave a flat +4 damage besides its own attack damage. Both are removed.
+This is the biggest single nerf: a cat in iron armor used to have the armor of netherite.
+
+## Rebalance (all numbers are datapack-tunable defaults unless noted)
+| What | Before | After |
+|---|---|---|
+| Health per cat level (code) | 0.6 | 0.5 |
+| Production tier per step (health / armor / toughness / damage) (code) | 4 / 1 / 0.5 / 0.75 | 3 / 0.5 / 0.25 / 0.5 |
+| Cat Armory: attack damage per rank | 2.5 | 1.5 |
+| Feline Armor: armor / toughness per rank | 3 / 1.5 | 2 / 1 |
+| Guardian Cat: damage cut per rank, floor | 12%, 40% taken | 6%, 70% taken |
+| Feline Reflexes: parry chance per rank | 7% | 5% |
+| Critical Claws: chance (base + per rank), crit x per rank | 10% + 8%, +0.2 | 5% + 5%, +0.1 |
+| Claw combo steps 2 / 3 / 4, perfect timing (code) | 1.15 / 1.30 / 1.60, 1.25 | 1.10 / 1.20 / 1.40, 1.15 |
+| Element super-effective / resisted (code) | 2.0x / 0.5x | 1.5x / 0.75x |
+| Every ability and ultimate `damage_mult` | | 20% lower |
+
+## What a maxed cat looks like now (estimates, not measured)
+Level 100, Netherite tier, Feline Armor / Cat Armory / Guardian Cat / Critical Claws maxed, full Netherite armor and a
+Netherite sword, Brave, Kindred bond:
+- **Health** ~97 before role (was ~116). **Armor** still reaches the 30 cap; toughness ~19 (was capped at 20).
+- **Claw hit** 25.6 attack damage (was 26.6 plus the double-counted sword and the flat +4, about 37.6). With the
+  smaller combo, crit and element multipliers, average damage per claw against a weak-element foe drops to roughly a
+  third, and ability damage to about 60% (lower attack x 20% lower multipliers).
+- **A Warden swing (30)** lands for about 4.2 without enchanted armor (was 2.4 at most). With Protection IV on all four
+  pieces it is about 1.5, because Protection now works too.
+- The Warden arena test (`KittyWardenArenaGameTests`, local only) has not been rerun against these numbers.

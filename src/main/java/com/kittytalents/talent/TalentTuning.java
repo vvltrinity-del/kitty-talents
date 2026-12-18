@@ -13,12 +13,12 @@ public final class TalentTuning {
     public static final Key POUNCE_RANGE = Tuning.talent("pounce", "range", 8.0, "Range");
     public static final Key POUNCE_RANGE_PER_RANK = Tuning.talent("pounce", "range_per_rank", 0.75, "Range per rank");
 
-    public static final Key CRIT_CHANCE = Tuning.talent("critical_claws", "crit_chance", 0.10, "Crit chance");
-    public static final Key CRIT_CHANCE_PER_RANK = Tuning.talent("critical_claws", "crit_chance_per_rank", 0.08, "Crit chance per rank");
+    public static final Key CRIT_CHANCE = Tuning.talent("critical_claws", "crit_chance", 0.05, "Crit chance");
+    public static final Key CRIT_CHANCE_PER_RANK = Tuning.talent("critical_claws", "crit_chance_per_rank", 0.05, "Crit chance per rank");
     public static final Key CRIT_MULT = Tuning.talent("critical_claws", "crit_damage_mult", 1.5, "Crit damage x");
-    public static final Key CRIT_MULT_PER_RANK = Tuning.talent("critical_claws", "crit_damage_mult_per_rank", 0.2, "Crit damage x per rank");
+    public static final Key CRIT_MULT_PER_RANK = Tuning.talent("critical_claws", "crit_damage_mult_per_rank", 0.1, "Crit damage x per rank");
 
-    public static final Key REFLEX_DODGE_PER_RANK = Tuning.talent("feline_reflexes", "dodge_chance_per_rank", 0.07, "Dodge chance per rank");
+    public static final Key REFLEX_DODGE_PER_RANK = Tuning.talent("feline_reflexes", "dodge_chance_per_rank", 0.05, "Dodge chance per rank");
 
     public static final Key NINE_LIVES_RECHARGE = Tuning.talent("nine_lives", "recharge_ticks", 12000, "Recharge ticks");
     public static final Key NINE_LIVES_RECHARGE_PER_RANK = Tuning.talent("nine_lives", "recharge_ticks_per_rank", 1200, "Recharge cut per rank");

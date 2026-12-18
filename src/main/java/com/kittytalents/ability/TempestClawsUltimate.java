@@ -23,7 +23,7 @@ import java.util.List;
  */
 public class TempestClawsUltimate extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("tempest_claws", "damage_mult", 2.2, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("tempest_claws", "damage_mult", 1.76, "Damage x attack");
     private static final com.kittytalents.core.tuning.Tuning.Key RADIUS =
             com.kittytalents.core.tuning.Tuning.ability("tempest_claws", "radius", 10.0, "Radius");
 

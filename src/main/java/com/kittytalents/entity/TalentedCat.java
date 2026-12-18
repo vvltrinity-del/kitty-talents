@@ -1325,6 +1325,29 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
     }
 
+    /*
+     * Vanilla reads armor and held items through these lists, not getItemBySlot: Protection, Fire / Blast / Projectile
+     * Protection (getDamageAfterMagicAbsorb) and Thorns (EnchantmentHelper.doPostHurtEffects) all go through them. Mob
+     * returns its own internal lists, which are always empty for a cat because its gear lives in CatEquipment, so
+     * every armor enchantment did nothing. Order matches vanilla: armor is feet, legs, chest, head.
+     */
+    @Override
+    public Iterable<ItemStack> getArmorSlots() {
+        if (equipment == null) return java.util.List.of(); // asked during construction
+        return java.util.List.of(getArmorSlotItem(4), getArmorSlotItem(3), getArmorSlotItem(2), getArmorSlotItem(1));
+    }
+
+    @Override
+    public Iterable<ItemStack> getHandSlots() {
+        if (equipment == null) return java.util.List.of();
+        return java.util.List.of(getEquippedWeapon(), getEquippedTool());
+    }
+
+    @Override
+    public Iterable<ItemStack> getAllSlots() {
+        return com.google.common.collect.Iterables.concat(getHandSlots(), getArmorSlots());
+    }
+
     public ItemStack getEquippedAccessory() { return equipment.get(CatEquipment.Slot.ACCESSORY); }
     public void setEquippedAccessory(ItemStack stack) { equipment.set(CatEquipment.Slot.ACCESSORY, stack); syncEquipment(); }
     public void setEquippedAccessoryClient(ItemStack stack) { equipment.set(CatEquipment.Slot.ACCESSORY, stack); }
@@ -1698,13 +1721,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void updateAttributes() {
         // Base values; talents add on top through TalentEngine (Cat Armory, Cat Armor, Feline Agility, ...).
         com.kittytalents.talent.effect.AttributeTotals t = new com.kittytalents.talent.effect.AttributeTotals(
-                20.0D + getCatLevel() * 0.6D, 0.3D, 4.0D, 2.0D);
-        for (int i = 1; i <= 4; i++) {
-            if (getArmorSlotItem(i).getItem() instanceof ArmorItem armorItem) {
-                t.armor += armorItem.getDefense();
-                t.armorToughness += armorItem.getToughness();
-            }
-        }
+                20.0D + getCatLevel() * 0.5D, 0.3D, 4.0D, 2.0D);
+        // Worn armor and the held weapon are NOT added here: vanilla already applies their attribute modifiers
+        // (armor, toughness, attack damage) through getItemBySlot every tick. Adding the armor's defense to the base
+        // as well counted every piece twice, which is why full Netherite sat at the 30 armor / 20 toughness caps.
         // Production tier: each step up (Standard -> Netherite) adds health, armor, toughness and damage.
         ProductionTier tier = getProductionTier();
         t.maxHealth += tier.bonusHealth();
@@ -1760,7 +1780,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
 
         if (!getEquippedWeapon().isEmpty()) {
-            damage += 4.0F;
+            // The weapon's own attack damage already reaches ATTACK_DAMAGE through its attribute modifier (a Netherite
+            // sword adds 7, like for a player). There used to be a flat +4 on top of that for any held item.
             if (entity instanceof LivingEntity livingTarget) {
                 damage += net.minecraft.world.item.enchantment.EnchantmentHelper.getDamageBonus(getEquippedWeapon(), livingTarget.getMobType());
                 int fireAspect = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT, getEquippedWeapon());
@@ -1789,6 +1810,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
         boolean hurt = entity.hurt(this.damageSources().mobAttack(this), damage);
         if (hurt) {
+            // Vanilla Mob#doHurtTarget does this: the target's Thorns and the weapon's post-hit enchantments (Bane of Arthropods).
+            this.doEnchantDamageEffects(this, entity);
             // Damage dealt and kills are counted in ForgeEvents (LivingHurtEvent / LivingDeathEvent) so gun, ability
             // and pounce hits count too; counting here as well recorded every melee kill twice.
             if (entity instanceof LivingEntity livingHit) {

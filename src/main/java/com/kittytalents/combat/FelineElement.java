@@ -18,36 +18,36 @@ public enum FelineElement {
     public float getDamageMultiplier(FelineElement target) {
         if (this == PHYSICAL) return 1.0f;
         if (this == FIRE) {
-            if (target == NATURE || target == FROST || target == POISON) return 2.0f;
-            if (target == FIRE || target == WATER) return 0.5f;
+            if (target == NATURE || target == FROST || target == POISON) return 1.5f;
+            if (target == FIRE || target == WATER) return 0.75f;
         }
         if (this == WATER) {
-            if (target == FIRE) return 2.0f;
-            if (target == WATER || target == NATURE) return 0.5f;
+            if (target == FIRE) return 1.5f;
+            if (target == WATER || target == NATURE) return 0.75f;
         }
         if (this == FROST) {
-            if (target == WATER || target == NATURE) return 2.0f;
-            if (target == FIRE || target == FROST) return 0.5f;
+            if (target == WATER || target == NATURE) return 1.5f;
+            if (target == FIRE || target == FROST) return 0.75f;
         }
         if (this == ELECTRIC) {
-            if (target == WATER) return 2.0f;
-            if (target == NATURE || target == ELECTRIC) return 0.5f;
+            if (target == WATER) return 1.5f;
+            if (target == NATURE || target == ELECTRIC) return 0.75f;
         }
         if (this == NATURE) {
-            if (target == WATER || target == ELECTRIC) return 2.0f;
-            if (target == FIRE || target == POISON || target == NATURE) return 0.5f;
+            if (target == WATER || target == ELECTRIC) return 1.5f;
+            if (target == FIRE || target == POISON || target == NATURE) return 0.75f;
         }
         if (this == POISON) {
-            if (target == NATURE) return 2.0f;
-            if (target == POISON || target == SHADOW) return 0.5f;
+            if (target == NATURE) return 1.5f;
+            if (target == POISON || target == SHADOW) return 0.75f;
         }
         if (this == SHADOW) {
-            if (target == ARCANE || target == PHYSICAL) return 2.0f;
-            if (target == SHADOW) return 0.5f;
+            if (target == ARCANE || target == PHYSICAL) return 1.5f;
+            if (target == SHADOW) return 0.75f;
         }
         if (this == ARCANE) {
-            if (target == SHADOW || target == PHYSICAL) return 2.0f;
-            if (target == ARCANE) return 0.5f;
+            if (target == SHADOW || target == PHYSICAL) return 1.5f;
+            if (target == ARCANE) return 0.75f;
         }
         return 1.0f;
     }
