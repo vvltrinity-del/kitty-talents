@@ -73,7 +73,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraftforge.network.PacketDistributor;
 import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketSyncCatEquipment;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -1115,7 +1114,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (!this.level().isClientSide()) {
             com.kittytalents.network.PacketSyncTalents packet =
                     new com.kittytalents.network.PacketSyncTalents(this.getId(), this.getSkillPoints(), talents.view());
-            PacketHandler.INSTANCE.send(packet, PacketDistributor.TRACKING_ENTITY_AND_SELF.with(this));
+            PacketHandler.sendToTrackingAndSelf(packet, this);
         }
     }
 
@@ -1316,7 +1315,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                     equipment.getCosmetic(2),
                     this.isCosmeticsVisible()
             );
-            PacketHandler.INSTANCE.send(packet, PacketDistributor.TRACKING_ENTITY_AND_SELF.with(this));
+            PacketHandler.sendToTrackingAndSelf(packet, this);
         }
     }
 
@@ -1352,7 +1351,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     /** Send the authoritative combat loadout to everyone tracking this cat. */
     public void syncLoadout() {
         if (!this.level().isClientSide()) {
-            PacketHandler.INSTANCE.send(new com.kittytalents.network.PacketSyncCatLoadout(this.getId(), com.kittytalents.core.component.CatLoadout.of(this)), PacketDistributor.TRACKING_ENTITY_AND_SELF.with(this));
+            PacketHandler.sendToTrackingAndSelf(new com.kittytalents.network.PacketSyncCatLoadout(this.getId(), com.kittytalents.core.component.CatLoadout.of(this)), this);
         }
     }
 
@@ -1464,7 +1463,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
     public void syncTrust() {
         if (!this.level().isClientSide()) {
-            PacketHandler.INSTANCE.send(new com.kittytalents.network.PacketSyncTrustedPlayers(this.getId(), trust.view(), trust.roles()), PacketDistributor.TRACKING_ENTITY_AND_SELF.with(this));
+            PacketHandler.sendToTrackingAndSelf(new com.kittytalents.network.PacketSyncTrustedPlayers(this.getId(), trust.view(), trust.roles()), this);
         }
     }
     public void syncTrust(ServerPlayer player) {
@@ -1487,7 +1486,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             statsDirty = false;
             CompoundTag tag = new CompoundTag();
             stats.save(tag);
-            PacketHandler.INSTANCE.send(new com.kittytalents.network.PacketSyncCatStats(this.getId(), tag), PacketDistributor.TRACKING_ENTITY_AND_SELF.with(this));
+            PacketHandler.sendToTrackingAndSelf(new com.kittytalents.network.PacketSyncCatStats(this.getId(), tag), this);
         }
     }
 
@@ -2248,8 +2247,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         CompoundTag tag = com.kittytalents.util.NbtCompat.read(input);
-        // Upgrade old saves in place before reading any field (ForgeData is already loaded into getPersistentData()).
-        CatSchema.migrate(tag, getPersistentData());
+        // Upgrade old saves in place before reading any field (ForgeData is already loaded into com.kittytalents.platform.Attachments.persistentData(this)).
+        CatSchema.migrate(tag, com.kittytalents.platform.Attachments.persistentData(this));
         if (tag.contains("CatLevel")) setCatLevel(tag.getIntOr("CatLevel", 0));
         setCatXp(tag.getIntOr("CatXp", 0));
         this.startingPointsGranted = tag.getBooleanOr("StartingPointsGranted", false);

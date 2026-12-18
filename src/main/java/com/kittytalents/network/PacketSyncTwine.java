@@ -2,7 +2,6 @@ package com.kittytalents.network;
 
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
 
 /** Server -> client: a Twine session with {@code catEntityId} started or ended ({@code -1} = whatever session is active). */
 public class PacketSyncTwine extends PacketBase {

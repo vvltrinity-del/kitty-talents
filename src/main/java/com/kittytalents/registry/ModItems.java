@@ -6,13 +6,14 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.platform.registry.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.kittytalents.platform.registry.RegistryObject;
 
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistries.ITEMS, KittyTalents.MODID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.ITEM, KittyTalents.MODID);
 
     // Treat Progression
     public static final RegistryObject<Item> CATNIP = ITEMS.register("catnip",

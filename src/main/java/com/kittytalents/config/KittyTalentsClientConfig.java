@@ -1,18 +1,18 @@
 package com.kittytalents.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import com.kittytalents.platform.config.ConfigSpec;
 
 /** Per-player display settings (config/kittytalents-client.toml). */
 public final class KittyTalentsClientConfig {
-    public static final ForgeConfigSpec SPEC;
-    public static final ForgeConfigSpec.BooleanValue SHOW_COMPANION_HUD;
-    public static final ForgeConfigSpec.IntValue COMPANION_HUD_MAX;
-    public static final ForgeConfigSpec.IntValue COMPANION_HUD_RANGE;
-    public static final ForgeConfigSpec.BooleanValue SHOW_FRIEND_CATS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_TWINE_MARKERS;
+    public static final ConfigSpec SPEC;
+    public static final ConfigSpec.BooleanValue SHOW_COMPANION_HUD;
+    public static final ConfigSpec.IntValue COMPANION_HUD_MAX;
+    public static final ConfigSpec.IntValue COMPANION_HUD_RANGE;
+    public static final ConfigSpec.BooleanValue SHOW_FRIEND_CATS;
+    public static final ConfigSpec.BooleanValue SHOW_TWINE_MARKERS;
 
     static {
-        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        ConfigSpec.Builder b = new ConfigSpec.Builder();
         b.push("hud");
         SHOW_COMPANION_HUD = b.comment("Show small health cards for your cats that are following you (or hurt) nearby.")
                 .define("showCompanionHud", true);

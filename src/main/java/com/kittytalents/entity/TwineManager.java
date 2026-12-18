@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.Map;
@@ -96,7 +95,7 @@ public final class TwineManager {
         hideDormantBody(player);
         cat.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).setBaseValue(1.0F);
 
-        PacketHandler.INSTANCE.send(new PacketSyncTwine(cat.getId(), true), PacketDistributor.PLAYER.with(player));
+        PacketHandler.sendToPlayer(new PacketSyncTwine(cat.getId(), true), player);
         com.kittytalents.util.Sided.notifySound(player, ModSounds.TWINE_ENTER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         com.kittytalents.core.KittyGuide.award(player, com.kittytalents.core.KittyGuide.TWINE);
         player.sendOverlayMessage(Component.literal("✦ Twined with " + cat.getName().getString() + "! Controlling companion. ✦").withStyle(ChatFormatting.GREEN));
@@ -112,7 +111,7 @@ public final class TwineManager {
     public static void hideDormantBody(ServerPlayer player) {
         DormantBodyState state = DORMANT_BODY_STATES.computeIfAbsent(player.getUUID(), id -> new DormantBodyState(
                 player.isInvisible(), player.isInvulnerable(), player.isNoGravity(), player.noPhysics));
-        player.getPersistentData().put(BODY_TAG, state.toTag());
+        com.kittytalents.platform.Attachments.persistentData(player).put(BODY_TAG, state.toTag());
         player.setInvisible(true);
         player.setPermanentlyInvulnerable(true);
         player.setNoGravity(true);
@@ -138,10 +137,10 @@ public final class TwineManager {
 
     private static void restoreDormantBody(ServerPlayer player) {
         DormantBodyState state = DORMANT_BODY_STATES.remove(player.getUUID());
-        if (state == null && player.getPersistentData().contains(BODY_TAG)) {
-            state = DormantBodyState.fromTag(player.getPersistentData().getCompoundOrEmpty(BODY_TAG));
+        if (state == null && com.kittytalents.platform.Attachments.persistentData(player).contains(BODY_TAG)) {
+            state = DormantBodyState.fromTag(com.kittytalents.platform.Attachments.persistentData(player).getCompoundOrEmpty(BODY_TAG));
         }
-        player.getPersistentData().remove(BODY_TAG);
+        com.kittytalents.platform.Attachments.persistentData(player).remove(BODY_TAG);
         broadcastBodies(player.level().getServer());
         if (state == null) return;
         state.applyTo(player);
@@ -157,11 +156,11 @@ public final class TwineManager {
      */
     public static void restoreOnLogin(ServerPlayer player) {
         if (isPlayerTwined(player.getUUID())) return;
-        if (player.getPersistentData().contains(BODY_TAG)) {
+        if (com.kittytalents.platform.Attachments.persistentData(player).contains(BODY_TAG)) {
             KittyTalents.LOGGER.info("[Twine] restoring {}'s body flags left over from an unfinished Twine session", player.getGameProfile().name());
             DORMANT_BODY_STATES.remove(player.getUUID());
-            DormantBodyState.fromTag(player.getPersistentData().getCompoundOrEmpty(BODY_TAG)).applyTo(player);
-            player.getPersistentData().remove(BODY_TAG);
+            DormantBodyState.fromTag(com.kittytalents.platform.Attachments.persistentData(player).getCompoundOrEmpty(BODY_TAG)).applyTo(player);
+            com.kittytalents.platform.Attachments.persistentData(player).remove(BODY_TAG);
         }
     }
 
@@ -232,7 +231,7 @@ public final class TwineManager {
     }
 
     private static void finish(ServerPlayer player, int catId, @Nullable String reason) {
-        PacketHandler.INSTANCE.send(new PacketSyncTwine(catId, false), PacketDistributor.PLAYER.with(player));
+        PacketHandler.sendToPlayer(new PacketSyncTwine(catId, false), player);
         com.kittytalents.util.Sided.notifySound(player, ModSounds.TWINE_EXIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         if (reason != null && !reason.isEmpty()) {
             player.sendOverlayMessage(Component.literal(reason).withStyle(ChatFormatting.YELLOW));

@@ -7,16 +7,9 @@ import com.kittytalents.client.renderer.TalentedCatRenderer;
 import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModMenus;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.BOTH, value = Dist.CLIENT)
 public class ClientModEvents {
-
-    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             MenuScreens.register(ModMenus.CAT_TALENT_MENU.get(), CatTalentScreen::new);
@@ -27,15 +20,11 @@ public class ClientModEvents {
             MenuScreens.register(ModMenus.TREAT_OVEN_MENU.get(), com.kittytalents.client.gui.TreatOvenScreen::new);
         });
     }
-
-    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.TALENTED_CAT.get(), TalentedCatRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_TOY.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.FELINE_HISS_PROJECTILE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
     }
-
-    @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(com.kittytalents.client.model.KTCatModel.MAIN, com.kittytalents.client.model.KTCatModel::createCatLayer);
         event.registerLayerDefinition(com.kittytalents.client.model.KTCatModel.COLLAR, com.kittytalents.client.model.KTCatModel::createCollarLayer);
@@ -45,24 +34,18 @@ public class ClientModEvents {
         event.registerLayerDefinition(com.kittytalents.client.model.KTCatModel.ARMOR_FEET, () -> com.kittytalents.client.model.KTCatModel.createArmorLayer(0.24F));
         event.registerLayerDefinition(com.kittytalents.client.model.KTCatModel.ARMOR_HEAD, () -> com.kittytalents.client.model.KTCatModel.createArmorLayer(0.36F));
     }
-
-    @SubscribeEvent
     public static void registerReloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
     }
 
     public static void openWhistleScreen() {
         net.minecraft.client.Minecraft.getInstance().gui.setScreen(new com.kittytalents.client.gui.KittyWhistleScreen());
     }
-
-    @SubscribeEvent
     public static void registerOverlays(net.minecraftforge.client.event.AddGuiOverlayLayersEvent event) {
         event.getLayeredDraw().add(net.minecraft.resources.Identifier.fromNamespaceAndPath(KittyTalents.MODID, "companion_hud"),
                 com.kittytalents.client.hud.CompanionHud.INSTANCE);
         event.getLayeredDraw().add(net.minecraft.resources.Identifier.fromNamespaceAndPath(KittyTalents.MODID, "twine_hud"),
                 com.kittytalents.client.hud.TwineHud.INSTANCE);
     }
-
-    @SubscribeEvent
     public static void registerKeyMappings(net.minecraftforge.client.event.RegisterKeyMappingsEvent event) {
         com.kittytalents.client.twine.TwineInput.registerKeys(event::register);
     }

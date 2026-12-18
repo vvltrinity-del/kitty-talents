@@ -3,11 +3,7 @@ package com.kittytalents.client.twine;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.eventbus.api.listener.Priority;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -19,7 +15,6 @@ import java.lang.reflect.Proxy;
  * added to the continuous (unwrapped) {@link #yaw} and clamped {@link #pitch}, and reset to (0, 0). Keeping the cat's
  * yRot and yRotO in step stops Camera.setup() spinning across -180/+180 or rubber-banding.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineCamera {
     private static float yaw = 0.0F;
     private static float pitch = 0.0F;
@@ -89,8 +84,6 @@ public final class TwineCamera {
         mc.player.yBodyRot = ClientTwineState.dormantBodyYaw;
         mc.player.yBodyRotO = ClientTwineState.dormantBodyYaw;
     }
-
-    @SubscribeEvent(priority = Priority.LOWEST)
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         if (!ClientTwineState.isTwined() || mc.player == null) return;

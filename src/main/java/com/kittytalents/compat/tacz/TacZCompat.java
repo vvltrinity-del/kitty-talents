@@ -11,8 +11,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 import java.util.Collections;
 import java.util.List;
@@ -26,7 +26,7 @@ public class TacZCompat {
 
     public static boolean isLoaded() {
         if (taczLoaded == null) {
-            taczLoaded = ModList.isLoaded("tacz");
+            taczLoaded = com.kittytalents.platform.Platform.isModLoaded("tacz");
             if (taczLoaded) {
                 try {
                     TacZEvents.register();
@@ -41,7 +41,7 @@ public class TacZCompat {
         try {
             if (TacZImpl.isGun(stack)) return true;
         } catch (Throwable ignored) {}
-        Identifier id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        Identifier id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
             if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("GunId")) return true;
             String path = id.getPath().toLowerCase();
@@ -56,7 +56,7 @@ public class TacZCompat {
         try {
             if (TacZImpl.isAmmo(stack)) return true;
         } catch (Throwable ignored) {}
-        Identifier id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        Identifier id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
             String path = id.getPath().toLowerCase();
             return path.contains("ammo") || path.contains("bullet") || path.contains("box") || path.contains("round");

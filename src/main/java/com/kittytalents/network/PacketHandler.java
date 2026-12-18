@@ -1,31 +1,64 @@
 package com.kittytalents.network;
 
 import com.kittytalents.KittyTalents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.ChannelBuilder;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.SimpleChannel;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * The mod's one network channel. Every packet extends {@link PacketBase}; the registration order below is the wire id,
- * so append new packets at the end. Bump {@link #PROTOCOL_VERSION} whenever a packet's format changes.
+ * The mod's network channel on Fabric: one payload type per direction ({@code kittytalents:main_c2s} and
+ * {@code kittytalents:main_s2c}) that carries a packet id and the packet's bytes. The registration order below is the
+ * wire id, so append new packets at the end. Bump {@link #PROTOCOL_VERSION} whenever a packet's format changes.
  */
 public class PacketHandler {
-    /** 2: Phase 7 (PacketBase port; PacketTwineAction always sends type + data). */
     private static final int PROTOCOL_VERSION = 5; // 3: 4.0 (Producer Stick conduct packets, stats sync); 4: skins by name, PacketSyncSkins, PacketSyncTuning; 5: Minecraft 26.3
-    public static final SimpleChannel INSTANCE = ChannelBuilder.named(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "main"))
-            .networkProtocolVersion(PROTOCOL_VERSION)
-            .simpleChannel();
 
-    private static int packetId = 0;
+    public static final CustomPacketPayload.Type<Payload> TO_SERVER =
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "main_c2s"));
+    public static final CustomPacketPayload.Type<Payload> TO_CLIENT =
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "main_s2c"));
 
-    public static void register() {
+    private static final List<Function<FriendlyByteBuf, ? extends PacketBase>> DECODERS = new ArrayList<>();
+    private static final Map<Class<?>, Integer> IDS = new HashMap<>();
+
+    /** A packet on the wire: its id, then its bytes. */
+    public record Payload(Type<Payload> type, PacketBase packet) implements CustomPacketPayload {
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return type;
+        }
+    }
+
+    private static StreamCodec<RegistryFriendlyByteBuf, Payload> codec(CustomPacketPayload.Type<Payload> type) {
+        return StreamCodec.of((buf, payload) -> {
+            Integer id = IDS.get(payload.packet().getClass());
+            if (id == null) throw new IllegalArgumentException("Unregistered packet " + payload.packet().getClass().getName());
+            buf.writeVarInt(id);
+            payload.packet().toBytes(buf);
+        }, buf -> {
+            int id = buf.readVarInt();
+            if (id < 0 || id >= DECODERS.size()) throw new IllegalArgumentException("Unknown Kitty Talents packet id " + id);
+            return new Payload(type, DECODERS.get(id).apply(buf));
+        });
+    }
+
+    /** Client-side receiver, set by the client initializer. */
+    public static Consumer<PacketBase> clientReceiver = p -> { };
+
+    private static void register() {
+        if (!DECODERS.isEmpty()) return;
         toServer(PacketTrainTalent.class, PacketTrainTalent::new);
         toServer(PacketChangeCatMode.class, PacketChangeCatMode::new);
         toServer(PacketOpenCatPack.class, PacketOpenCatPack::new);
@@ -61,26 +94,61 @@ public class PacketHandler {
     }
 
     private static <T extends PacketBase> void toServer(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
-        add(type, decoder, NetworkDirection.PLAY_TO_SERVER);
+        add(type, decoder);
     }
 
     private static <T extends PacketBase> void toClient(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
-        add(type, decoder, NetworkDirection.PLAY_TO_CLIENT);
+        add(type, decoder);
     }
 
-    private static <T extends PacketBase> void add(Class<T> type, Function<FriendlyByteBuf, T> decoder, NetworkDirection<RegistryFriendlyByteBuf> dir) {
-        INSTANCE.messageBuilder(type, packetId++, dir)
-                .decoder(buf -> decoder.apply(buf))
-                .encoder((msg, buf) -> msg.toBytes(buf))
-                .consumerMainThread(PacketBase::handle)
-                .add();
+    private static <T extends PacketBase> void add(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
+        IDS.put(type, DECODERS.size());
+        DECODERS.add(decoder);
     }
 
-    public static <MSG> void sendToServer(MSG message) {
-        INSTANCE.send(message, PacketDistributor.SERVER.noArg());
+    /** Registers the payload types and the server receiver. Called once from mod initialization. */
+    public static void init() {
+        register();
+        PayloadTypeRegistry.serverboundPlay().register(TO_SERVER, codec(TO_SERVER));
+        PayloadTypeRegistry.clientboundPlay().register(TO_CLIENT, codec(TO_CLIENT));
+        // Fabric runs play receivers on the server thread.
+        ServerPlayNetworking.registerGlobalReceiver(TO_SERVER, (payload, ctx) -> payload.packet().handleServerPacket(ctx.player()));
     }
 
-    public static <MSG> void sendToPlayer(MSG message, ServerPlayer player) {
-        INSTANCE.send(message, PacketDistributor.PLAYER.with(player));
+    public static <MSG extends PacketBase> void sendToServer(MSG message) {
+        com.kittytalents.util.Sided.client(() -> com.kittytalents.client.network.ClientNetworking.send(new Payload(TO_SERVER, message)));
+    }
+
+    public static <MSG extends PacketBase> void sendToPlayer(MSG message, ServerPlayer player) {
+        if (ServerPlayNetworking.canSend(player, TO_CLIENT)) {
+            ServerPlayNetworking.send(player, new Payload(TO_CLIENT, message));
+        }
+    }
+
+    /** To every player tracking {@code entity}, and to the entity itself if it is a player. */
+    public static <MSG extends PacketBase> void sendToTrackingAndSelf(MSG message, net.minecraft.world.entity.Entity entity) {
+        if (entity.level().isClientSide()) return;
+        for (ServerPlayer p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(entity)) sendToPlayer(message, p);
+        if (entity instanceof ServerPlayer self) sendToPlayer(message, self);
+    }
+
+    public static <MSG extends PacketBase> void sendToTracking(MSG message, net.minecraft.world.entity.Entity entity) {
+        if (entity.level().isClientSide()) return;
+        for (ServerPlayer p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(entity)) sendToPlayer(message, p);
+    }
+
+    public static <MSG extends PacketBase> void sendToAll(MSG message) {
+        var server = com.kittytalents.platform.Platform.getCurrentServer();
+        if (server == null) return;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) sendToPlayer(message, p);
+    }
+
+    /** Wire id of a packet class (for tests and the audit). */
+    public static int idOf(Class<?> type) {
+        return IDS.getOrDefault(type, -1);
+    }
+
+    public static int packetCount() {
+        return DECODERS.size();
     }
 }

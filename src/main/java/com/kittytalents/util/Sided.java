@@ -1,8 +1,6 @@
 package com.kittytalents.util;
 
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.jspecify.annotations.Nullable;
 
 /** Small helpers that replaced Forge APIs removed after 1.20.1 (DistExecutor, ForgeHooks#getBurnTime). */
@@ -14,7 +12,7 @@ public final class Sided {
      * mentions are never loaded on a dedicated server.
      */
     public static void client(Runnable clientCode) {
-        if (FMLEnvironment.dist == Dist.CLIENT) clientCode.run();
+        if (com.kittytalents.platform.Platform.isClient()) clientCode.run();
     }
 
     /** A sound only this player hears (1.20.1's Player#playNotifySound). Server side; ignored for other players. */
@@ -28,6 +26,11 @@ public final class Sided {
 
     /** Furnace fuel time of a stack in ticks (0 = not a fuel). */
     public static int burnTime(ItemStack stack, @Nullable Object unused) {
-        return stack.isEmpty() ? 0 : stack.getBurnTime(null);
+        if (stack.isEmpty()) return 0;
+        var fuel = stack.get(net.minecraft.core.component.DataComponents.COOKING_FUEL);
+        if (fuel == null) return 0;
+        // 26.3 fuel times can be data-driven references that need a furnace's loot context; those count as one item (200).
+        return fuel.burnTime() instanceof net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.Constant c
+                ? Math.max(0, c.value()) : 200;
     }
 }

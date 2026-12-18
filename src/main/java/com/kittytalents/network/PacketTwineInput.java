@@ -8,7 +8,6 @@ import com.kittytalents.talent.Talents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 
 /**
  * Client -> server, every tick while twined: movement, look and combat input for the twined cat.
@@ -88,7 +87,7 @@ public class PacketTwineInput extends PacketBase {
         if (!access.allowed()) {
             if (access.denial() == CatPermissions.Denial.NOT_TWINED && !TwineManager.isPlayerTwined(sender.getUUID())) {
                 // Stale client session: tell it to drop out of the cat's view.
-                PacketHandler.INSTANCE.send(new PacketSyncTwine(catEntityId, false), PacketDistributor.PLAYER.with(sender));
+                PacketHandler.sendToPlayer(new PacketSyncTwine(catEntityId, false), sender);
             }
             return false;
         }

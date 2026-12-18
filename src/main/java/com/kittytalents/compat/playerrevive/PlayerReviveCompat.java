@@ -1,7 +1,6 @@
 package com.kittytalents.compat.playerrevive;
 
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.ModList;
 import java.lang.reflect.Method;
 
 public class PlayerReviveCompat {
@@ -11,7 +10,7 @@ public class PlayerReviveCompat {
 
     public static boolean isLoaded() {
         if (loaded == null) {
-            loaded = ModList.isLoaded("playerrevive");
+            loaded = com.kittytalents.platform.Platform.isModLoaded("playerrevive");
             if (loaded) {
                 try {
                     Class<?> clazz = Class.forName("team.creative.playerrevive.server.PlayerReviveServer");
@@ -28,12 +27,12 @@ public class PlayerReviveCompat {
     public static boolean isBleeding(Player player) {
         if (player == null) return false;
         if (!isLoaded()) {
-            return player.getPersistentData().getBooleanOr("playerrevive:bleeding", false);
+            return com.kittytalents.platform.Attachments.persistentData(player).getBooleanOr("playerrevive:bleeding", false);
         }
         try {
             return (boolean) isBleedingMethod.invoke(null, player);
         } catch (Exception e) {
-            return player.getPersistentData().getBooleanOr("playerrevive:bleeding", false);
+            return com.kittytalents.platform.Attachments.persistentData(player).getBooleanOr("playerrevive:bleeding", false);
         }
     }
 
@@ -49,7 +48,7 @@ public class PlayerReviveCompat {
             }
         }
         player.setForcedPose(null);
-        player.getPersistentData().remove("playerrevive:bleeding");
+        com.kittytalents.platform.Attachments.persistentData(player).remove("playerrevive:bleeding");
         if (player.getHealth() < 4.0F) {
             player.setHealth(10.0F);
         }

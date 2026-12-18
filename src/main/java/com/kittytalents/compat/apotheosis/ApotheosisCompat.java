@@ -10,15 +10,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 public class ApotheosisCompat {
     private static Boolean loaded = null;
 
     public static boolean isLoaded() {
         if (loaded == null) {
-            loaded = ModList.isLoaded("apotheosis") || ModList.isLoaded("attributeslib");
+            loaded = com.kittytalents.platform.Platform.isModLoaded("apotheosis") || com.kittytalents.platform.Platform.isModLoaded("attributeslib");
         }
         return loaded;
     }

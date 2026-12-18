@@ -3,7 +3,6 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
 
 public class PacketSyncCatStats extends PacketBase {
     private final int entityId;

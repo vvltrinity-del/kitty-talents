@@ -6,10 +6,7 @@ import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.inventory.CatTalentMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.TickEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,7 +17,6 @@ import java.util.List;
  * ({@code ./gradlew runClient -PtestWorld=<save> -PportCheck}). Once in a world it saves screenshots of the cats
  * nearby, every companion screen tab and the client-only screens to {@code run/screenshots/kt_*.png}, then quits.
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT)
 public final class PortCheck {
     private PortCheck() {}
 
@@ -29,8 +25,6 @@ public final class PortCheck {
     private static final int STEP = 30;
     private static int ticks;
     private static List<Runnable> steps;
-
-    @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         if (!ENABLED) return;
         Minecraft mc = Minecraft.getInstance();

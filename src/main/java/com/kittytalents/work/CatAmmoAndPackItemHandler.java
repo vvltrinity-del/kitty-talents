@@ -4,7 +4,7 @@ import com.kittytalents.compat.tacz.TacZCompat;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import com.kittytalents.platform.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 
 /**

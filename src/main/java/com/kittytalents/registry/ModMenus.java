@@ -5,13 +5,14 @@ import com.kittytalents.inventory.CatPackMenu;
 import com.kittytalents.inventory.CatTalentMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.platform.registry.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.kittytalents.platform.registry.RegistryObject;
 
 public class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =
-            DeferredRegister.create(ForgeRegistries.MENU_TYPES, KittyTalents.MODID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.MENU, KittyTalents.MODID);
 
     public static final RegistryObject<MenuType<CatTalentMenu>> CAT_TALENT_MENU =
             MENUS.register("cat_talent_menu", () -> IForgeMenuType.create(CatTalentMenu::new));

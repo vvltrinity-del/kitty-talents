@@ -18,13 +18,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.listener.Priority;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.LivingAttackEvent;
+import com.kittytalents.platform.event.LivingFallEvent;
+import com.kittytalents.platform.event.LivingHurtEvent;
+import com.kittytalents.platform.event.LivingEvent;
 
 import java.util.List;
 
@@ -33,7 +30,6 @@ import java.util.List;
  * Manages combos, 4-way dodge, perfect dodge, Pounce 2.0 physics, elemental matchups,
  * and talent-driven combat mechanics.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents")
 public class FelineCombatEngine {
 
     public enum DodgeDirection {
@@ -198,7 +194,6 @@ public class FelineCombatEngine {
     /**
      * Intercepts attacks on cats to evaluate Dodge and Perfect Dodge (R6).
      */
-    @SubscribeEvent(priority = Priority.HIGHEST)
     public static boolean onLivingAttack(LivingAttackEvent event) {
         boolean cancel = false;
         // Void / kill damage can never be dodged (a dodging cat below the world would fall forever).
@@ -265,7 +260,6 @@ public class FelineCombatEngine {
     /**
      * Intercepts incoming damage for Cushion Paws (fall damage negation - R8).
      */
-    @SubscribeEvent
     public static boolean onLivingFall(LivingFallEvent event) {
         boolean cancel = false;
         if (event.getEntity() instanceof TalentedCat cat) {
@@ -283,7 +277,6 @@ public class FelineCombatEngine {
     /**
      * Central damage calculation hook for combos, elements, status effects, and talents (R2, R6, R7, R8).
      */
-    @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         DamageSource source = event.getSource();
         LivingEntity victim = event.getEntity();
@@ -459,7 +452,6 @@ public class FelineCombatEngine {
     /**
      * Ticks energy regeneration and pounce landing per tick.
      */
-    @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (event.getEntity() instanceof TalentedCat cat && !cat.level().isClientSide()) {
             FelineEnergyEngine.tick(cat);

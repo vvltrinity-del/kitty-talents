@@ -20,67 +20,46 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
-
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+/** Game event handlers; KittyTalents#onInitialize connects them to Fabric's events. */
 public class ForgeEvents {
-
-    @SubscribeEvent
-    public static void onAddReloadListeners(net.minecraftforge.event.AddReloadListenerEvent event) {
-        event.addListener(new com.kittytalents.skin.CatSkins.Loader());
-        event.addListener(new com.kittytalents.core.tuning.Tuning.Loader());
+    /** Sends the datapack skin list on join (player set) and to everyone after /reload (player null). */
+    public static void onDatapackSync(net.minecraft.server.level.ServerPlayer player) {
+        com.kittytalents.network.PacketHandler.sendToPlayer(new com.kittytalents.network.PacketSyncSkins(), player);
+        com.kittytalents.network.PacketHandler.sendToPlayer(new com.kittytalents.network.PacketSyncTuning(), player);
     }
 
-    /** Sends the datapack skin list on join (player set) and to everyone after /reload (player null). */
-    @SubscribeEvent
-    public static void onDatapackSync(net.minecraftforge.event.OnDatapackSyncEvent event) {
-        var skins = new com.kittytalents.network.PacketSyncSkins();
-        var tuning = new com.kittytalents.network.PacketSyncTuning();
-        var players = event.getPlayer() != null ? java.util.List.of(event.getPlayer()) : event.getPlayerList().getPlayers();
-        for (var p : players) {
-            com.kittytalents.network.PacketHandler.sendToPlayer(skins, p);
-            com.kittytalents.network.PacketHandler.sendToPlayer(tuning, p);
-        }
-        // Talent max ranks may have changed: refresh every loaded cat's synced talents and attributes.
-        if (event.getPlayer() == null) {
-            for (var level : event.getPlayerList().getServer().getAllLevels()) {
+    /** After /reload: talent max ranks may have changed, so refresh every loaded cat's synced talents and attributes. */
+    public static void onDatapackReloaded(net.minecraft.server.MinecraftServer server) {
+        {
+            for (var level : server.getAllLevels()) {
                 for (var e : level.getAllEntities()) {
                     if (e instanceof com.kittytalents.entity.TalentedCat cat) cat.refreshAfterTuning();
                 }
             }
         }
     }
-
-    @SubscribeEvent
-    public static void onCommandsRegister(net.minecraftforge.event.RegisterCommandsEvent event) {
-        com.kittytalents.command.KittyTalentsCommand.register(event.getDispatcher());
+    public static void onCommandsRegister(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
+        com.kittytalents.command.KittyTalentsCommand.register(dispatcher);
     }
-
-    @SubscribeEvent
-    public static boolean onEntityInteract(PlayerInteractEvent.EntityInteractSpecific event) {
+    public static InteractionResult onEntityInteract(Player interactor, net.minecraft.world.entity.Entity target, InteractionHand hand) {
         // Cow milking with Catnip Bucket
-        if ((event.getTarget() instanceof net.minecraft.world.entity.animal.cow.Cow || event.getTarget() instanceof net.minecraft.world.entity.animal.cow.MushroomCow) &&
-                !((net.minecraft.world.entity.animal.Animal) event.getTarget()).isBaby()) {
-            Player player = event.getEntity();
-            ItemStack held = player.getItemInHand(event.getHand());
+        if ((target instanceof net.minecraft.world.entity.animal.cow.Cow || target instanceof net.minecraft.world.entity.animal.cow.MushroomCow) &&
+                !((net.minecraft.world.entity.animal.Animal) target).isBaby()) {
+            Player player = interactor;
+            ItemStack held = player.getItemInHand(hand);
             if (held.is(ModItems.CATNIP_BUCKET.get())) {
                 player.playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
                 ItemStack milk = net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new ItemStack(ModItems.CATNIP_MILK_BUCKET.get()));
-                player.setItemInHand(event.getHand(), milk);
-                event.setCancellationResult(InteractionResult.SUCCESS);
-                return true;
+                player.setItemInHand(hand, milk);
+                return InteractionResult.SUCCESS;
             }
         }
 
-        if (event.getTarget() instanceof Cat cat && !(cat instanceof TalentedCat)) {
-            Player player = event.getEntity();
-            ItemStack held = player.getItemInHand(event.getHand());
+        if (target instanceof Cat cat && !(cat instanceof TalentedCat)) {
+            Player player = interactor;
+            ItemStack held = player.getItemInHand(hand);
 
             if (held.is(ModItems.CATNIP_TREAT.get())) {
                 if (cat.isTame() && cat.isOwnedBy(player)) {
@@ -124,23 +103,18 @@ public class ForgeEvents {
                             }
                         }
                     }
-                    event.setCancellationResult(InteractionResult.SUCCESS);
-                    return true;
+                    return InteractionResult.SUCCESS;
                 } else if (!cat.isTame()) {
                     if (!cat.level().isClientSide()) {
                         player.sendSystemMessage(Component.translatable("message.kittytalents.must_tame_first"));
                     }
-                    event.setCancellationResult(InteractionResult.SUCCESS);
-                    return true;
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
-        return false;
+        return InteractionResult.PASS;
     }
-
-    @SubscribeEvent
-    public static void onPlayerWakeUp(PlayerWakeUpEvent event) {
-        Player player = event.getEntity();
+    public static void onPlayerWakeUp(Player player) {
         Level level = player.level();
         if (!level.isClientSide()) {
             List<TalentedCat> cats = level.getEntitiesOfClass(
@@ -180,21 +154,18 @@ public class ForgeEvents {
             }
         }
     }
-
-    @SubscribeEvent
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!event.getLevel().isClientSide()) {
-            if (event.getState().is(Blocks.SHORT_GRASS) || event.getState().is(Blocks.TALL_GRASS) || event.getState().is(Blocks.FERN)) {
-                if (event.getLevel().getRandom().nextFloat() < 0.15F) {
-                    BlockPos pos = event.getPos();
+    public static void onBlockBreak(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (!level.isClientSide()) {
+            if (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.FERN)) {
+                if (level.getRandom().nextFloat() < 0.15F) {
                     ItemEntity itemEntity = new ItemEntity(
-                            (Level) event.getLevel(),
+                            level,
                             pos.getX() + 0.5D,
                             pos.getY() + 0.5D,
                             pos.getZ() + 0.5D,
                             new ItemStack(ModItems.CATNIP.get())
                     );
-                    event.getLevel().addFreshEntity(itemEntity);
+                    level.addFreshEntity(itemEntity);
                 }
             }
         }
@@ -203,36 +174,26 @@ public class ForgeEvents {
     // ------------------------------------------------------------------
     // Twine failsafes & dormant-body protection
     // ------------------------------------------------------------------
-
-    @SubscribeEvent
-    public static void onPlayerLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+    public static void onPlayerLogin(net.minecraft.server.level.ServerPlayer sp) {
+        {
             com.kittytalents.entity.TwineManager.restoreOnLogin(sp); // body flags left by a crash mid-Twine
             com.kittytalents.entity.TwineManager.broadcastBodies(sp.level().getServer()); // who is Twined right now
         }
     }
-
-    @SubscribeEvent
-    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+    public static void onServerStopped() {
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
     }
-
-    @SubscribeEvent
-    public static void onPlayerLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+    public static void onPlayerLogout(net.minecraft.server.level.ServerPlayer sp) {
+        {
             com.kittytalents.entity.TwineManager.endForPlayer(sp, null);
         }
     }
-
-    @SubscribeEvent
-    public static void onPlayerChangeDim(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+    public static void onPlayerChangeDim(net.minecraft.server.level.ServerPlayer sp) {
+        {
             com.kittytalents.entity.TwineManager.endForPlayer(sp, "Dimension changed - untwined.");
         }
     }
-
-    @SubscribeEvent
-    public static void onPlayerDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+    public static void onPlayerDeath(com.kittytalents.platform.event.LivingDeathEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.endForPlayer(sp, null);
         }
@@ -256,9 +217,7 @@ public class ForgeEvents {
             }
         }
     }
-
-    @SubscribeEvent
-    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent.Post event) {
+    public static void onPlayerTick(com.kittytalents.platform.event.TickEvent.PlayerTickEvent.Post event) {
         if (event.side().isClient()) return;
         if (!(event.player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         java.util.UUID catId = com.kittytalents.entity.TwineManager.getCatOf(sp.getUUID());
@@ -297,9 +256,7 @@ public class ForgeEvents {
                     net.minecraft.world.phys.Vec3.ZERO, 0.0F, 0.0F), net.minecraft.world.entity.Relative.ROTATION);
         }
     }
-
-    @SubscribeEvent
-    public static void onLivingDamage(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
+    public static void onLivingDamage(com.kittytalents.platform.event.LivingDamageEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && com.kittytalents.entity.TwineManager.isPlayerTwined(sp.getUUID())) {
             float remainingHealth = sp.getHealth() - event.getAmount();
             if (remainingHealth <= sp.getMaxHealth() * 0.25F) {
@@ -315,9 +272,7 @@ public class ForgeEvents {
             // Damage taken is counted in TalentedCat#hurt, after armor and talent reductions.
         }
     }
-
-    @SubscribeEvent
-    public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+    public static void onLivingDrops(com.kittytalents.platform.event.LivingDropsEvent event) {
         if (event.getSource().getEntity() instanceof TalentedCat cat) {
             if (cat.getMutation() == com.kittytalents.entity.CatBreedingManager.MutationType.NEKOMATA) {
                 java.util.List<ItemEntity> extraDrops = new java.util.ArrayList<>();
@@ -331,10 +286,8 @@ public class ForgeEvents {
             }
         }
     }
-
-    @SubscribeEvent
-    public static void onStartTracking(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof TalentedCat cat && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+    public static void onStartTracking(net.minecraft.world.entity.Entity target, net.minecraft.server.level.ServerPlayer player) {
+        if (target instanceof TalentedCat cat) {
             cat.syncTalents(player);
             cat.syncEquipment(player);
             cat.syncStats(player);
@@ -350,15 +303,7 @@ public class ForgeEvents {
             }
         }
     }
-
-    @SubscribeEvent
-    public static void onPlayerChangedDimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
-        net.minecraft.server.MinecraftServer server = player.level().getServer();
-        if (server == null) return;
-        ServerLevel fromLevel = server.getLevel(event.getFrom());
-        ServerLevel toLevel = server.getLevel(event.getTo());
-        if (fromLevel == null || toLevel == null) return;
+    public static void onPlayerChangedDimension(net.minecraft.server.level.ServerPlayer player, ServerLevel fromLevel, ServerLevel toLevel) {
         bringFollowers(player, fromLevel, toLevel);
     }
 

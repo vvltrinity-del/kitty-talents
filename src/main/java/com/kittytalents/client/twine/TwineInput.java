@@ -22,20 +22,16 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.TickEvent;
 
 /**
  * Twine input: key mappings, and each client tick while twined, reading movement/combat keys, predicting the cat's
  * jump / pounce / dodge locally, and sending {@link PacketTwineInput} to the server (which is authoritative).
  * The player's own movement is suppressed and vanilla entity attacks are cancelled while twined.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineInput {
     public static KeyMapping KEY_TWINE;
     public static KeyMapping KEY_UNTWINE;
@@ -88,12 +84,9 @@ public final class TwineInput {
     }
 
     /** Leaving a server or world mid-session: drop the session so the next world starts clean. */
-    @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientTwineState.endLocally(Minecraft.getInstance(), false);
     }
-
-    @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
         if (!ClientTwineState.isTwined()) return;
         // The sleeping body stays still while the player drives the cat.
@@ -101,8 +94,6 @@ public final class TwineInput {
         input.keyPresses = net.minecraft.world.entity.player.Input.EMPTY;
         input.moveVector = net.minecraft.world.phys.Vec2.ZERO;
     }
-
-    @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
@@ -297,7 +288,6 @@ public final class TwineInput {
      * anything else would be the far-away player body swinging its held item. The cat's own attack goes through
      * PacketTwineInput, so vanilla entity attacks are dropped entirely, and clicks on the body or the cat are ignored.
      */
-    @SubscribeEvent
     public static boolean onAttackKey(InputEvent.InteractionKeyMappingTriggered.Attack event) {
         if (!ClientTwineState.isTwined()) return false;
         Minecraft mc = Minecraft.getInstance();
@@ -305,8 +295,6 @@ public final class TwineInput {
         event.setSwingHand(false);
         return true;
     }
-
-    @SubscribeEvent
     public static boolean onUseKey(InputEvent.InteractionKeyMappingTriggered.UseItem event) {
         if (!ClientTwineState.isTwined()) return false;
         Minecraft mc = Minecraft.getInstance();

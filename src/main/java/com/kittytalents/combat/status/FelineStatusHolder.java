@@ -22,6 +22,17 @@ public class FelineStatusHolder implements IFelineStatusCapability {
 
     private final Map<FelineStatusType, StatusEntry> active = new EnumMap<>(FelineStatusType.class);
 
+    /** Attachment codec helpers: the holder saves as its active-status tag. */
+    public static FelineStatusHolder fromTag(CompoundTag tag) {
+        FelineStatusHolder h = new FelineStatusHolder();
+        h.deserializeNBT(null, tag);
+        return h;
+    }
+
+    public CompoundTag toTag() {
+        return serializeNBT(null);
+    }
+
     @Override
     public void apply(FelineStatusType status, int power, int durationTicks) {
         if (status == null) return;

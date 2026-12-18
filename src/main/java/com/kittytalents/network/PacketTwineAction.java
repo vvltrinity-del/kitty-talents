@@ -9,7 +9,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 
@@ -99,7 +98,7 @@ public class PacketTwineAction extends PacketBase {
         if (!access.allowed()) {
             if (access.denial() == CatPermissions.Denial.NOT_TWINED && !TwineManager.isPlayerTwined(sender.getUUID())) {
                 // The client thinks it's twined with this cat but the server doesn't: end the client's session.
-                PacketHandler.INSTANCE.send(new PacketSyncTwine(catEntityId, false), PacketDistributor.PLAYER.with(sender));
+                PacketHandler.sendToPlayer(new PacketSyncTwine(catEntityId, false), sender);
             }
             return false;
         }

@@ -176,7 +176,6 @@ public class PacketConductCat extends PacketBase {
     }
 
     /** Conduct requests waiting for a far-away cat's area to finish loading. */
-    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.kittytalents.KittyTalents.MODID)
     static final class Pending {
         private record Req(UUID player, UUID cat, Action action, long deadline) {}
         private static final java.util.List<Req> QUEUE = new java.util.ArrayList<>();
@@ -186,8 +185,8 @@ public class PacketConductCat extends PacketBase {
             QUEUE.add(new Req(player.getUUID(), cat, action, deadline));
         }
 
-        @net.minecraftforge.eventbus.api.listener.SubscribeEvent
-        public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) {
+
+        public static void onServerTick(com.kittytalents.platform.event.TickEvent.ServerTickEvent.Post event) {
             if (QUEUE.isEmpty()) return;
             var server = event.server();
             java.util.Iterator<Req> it = QUEUE.iterator();

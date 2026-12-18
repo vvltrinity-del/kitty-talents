@@ -6,13 +6,14 @@ import com.kittytalents.block.CatScratcherBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.platform.registry.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.kittytalents.platform.registry.RegistryObject;
 
 public class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
-            DeferredRegister.create(ForgeRegistries.BLOCKS, KittyTalents.MODID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK, KittyTalents.MODID);
 
     public static final RegistryObject<Block> CAT_FOOD_BOWL = BLOCKS.register("cat_food_bowl",
             () -> new CatFoodBowlBlock(BlockBehaviour.Properties.of().setId(BLOCKS.key("cat_food_bowl"))
