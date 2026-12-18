@@ -23,6 +23,8 @@ public class CatGunAttackGoal extends Goal {
     private boolean strafeClockwise = false;
     private int navCooldown = 0;
     private int noLosTicks = 0;
+    /** True after a pathfind toward a hidden target failed; repaths then wait for navCooldown. */
+    private boolean lastPathFailed = false;
 
     public CatGunAttackGoal(TalentedCat cat, double speedModifier, float attackRadiusMin, float attackRadiusMax) {
         this.cat = cat;
@@ -98,6 +100,7 @@ public class CatGunAttackGoal extends Goal {
         this.shootCooldown = 5;
         this.strafeTime = 0;
         this.noLosTicks = 0;
+        this.lastPathFailed = false;
     }
 
     @Override
@@ -120,9 +123,14 @@ public class CatGunAttackGoal extends Goal {
         double minDistSq = attackRadiusMin * attackRadiusMin;
         boolean hasLos = cat.getSensing().hasLineOfSight(target);
 
+        if (hasLos) {
+            // Any sighting resets the give-up timer, whether or not the gun is ready to fire. Slow guns with long
+            // cooldowns would otherwise add up short LOS breaks until they dropped a target they can see.
+            noLosTicks = 0;
+        }
         if (!hasLos) {
             // Target is behind a wall/obstacle: try pathing around instead of blindly strafing into the wall,
-            // and disengage cleanly if we still have no line of sight after 3 seconds.
+            // and disengage cleanly if we still have no line of sight after about 6 seconds (60 goal ticks).
             noLosTicks++;
             if (noLosTicks >= 60) {
                 cat.setTarget(null);
@@ -130,12 +138,15 @@ public class CatGunAttackGoal extends Goal {
                 return;
             }
             navCooldown++;
-            if (navCooldown >= 15 || cat.getNavigation().isDone()) {
+            // After a failed path the navigator is stopped, so isDone() stays true: wait out the cooldown instead of
+            // running a fresh pathfind every goal tick.
+            if (navCooldown >= 15 || (cat.getNavigation().isDone() && !lastPathFailed)) {
                 navCooldown = 0;
                 var path = cat.getNavigation().createPath(target, 1);
                 if (path != null && path.canReach()) {
-                    cat.getNavigation().moveTo(path, speedModifier);
+                    lastPathFailed = !cat.getNavigation().moveTo(path, speedModifier);
                 } else {
+                    lastPathFailed = true;
                     cat.getNavigation().stop();
                 }
             }
@@ -174,7 +185,6 @@ public class CatGunAttackGoal extends Goal {
             shootCooldown--;
         } else {
             if (hasLos) {
-                noLosTicks = 0;
                 if (!isAllyInLineOfFire(target)) {
                     boolean fired = TacZCompat.shootGunAtTarget(cat, target);
                     if (fired) {

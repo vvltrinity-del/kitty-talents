@@ -108,10 +108,9 @@ public final class GeckoLibReloadBridge {
     public static void triggerEvent(int entityId, CinematicEventType type, boolean forcePreview) {
         SkeletalClip clip = SkeletalClip.fromEventType(type);
         if (clip == null) return;
-        // Gun reload always plays cleanly; emotes & previews bypass toggle; other combat anims obey config
-        boolean allowed = forcePreview
-                || clip == SkeletalClip.GUN_RELOAD
-                || KittyTalentsClientConfig.areCatAnimationsOn();
+        // Emotes & previews bypass the toggle; every other clip (reload included) obeys Cat Animations, default OFF.
+        // With it OFF the gun layer falls back to the pre-6.0 recoil kick and reload roll.
+        boolean allowed = forcePreview || KittyTalentsClientConfig.areCatAnimationsOn();
         if (!allowed) return;
         triggerClip(entityId, clip, forcePreview);
     }
@@ -262,15 +261,17 @@ public final class GeckoLibReloadBridge {
     /**
      * Called from {@link com.kittytalents.client.renderer.TalentedCatGunLayer}: applies smooth GeckoLib `gun`
      * bone movement (reload cant/bolt-rack or recoil kick) and renders the 3D animated magazine during reload.
+     * Returns true if it posed the gun; false means the caller should apply its own recoil / reload pose.
      */
-    public static void applyToGunAndRenderMag(PoseStack poseStack, MultiBufferSource buffer,
-                                              int packedLight, TalentedCat cat, float partialTicks) {
+    public static boolean applyToGunAndRenderMag(PoseStack poseStack, MultiBufferSource buffer,
+                                                 int packedLight, TalentedCat cat, float partialTicks) {
         AnimSession session = SESSIONS.get(cat.getId());
-        if (session == null) return;
+        if (session == null) return false;
+        if (session.clip != SkeletalClip.GUN_RELOAD && session.clip != SkeletalClip.GUN_RECOIL) return false;
 
         if (isGeckoLibLoaded()) {
             if (GeckoLibReloadDriver.applyToGunAndRenderMag(poseStack, buffer, packedLight, cat)) {
-                return;
+                return true;
             }
         }
 
@@ -279,12 +280,18 @@ public final class GeckoLibReloadBridge {
             float env = computeEnvelope(session.age + partialTicks, session.duration, session.clip);
             float rollDeg = p < 0.72F ? 32.0F * env : -14.0F * env;
             poseStack.mulPose(Axis.ZP.rotationDegrees(rollDeg));
+            return true;
         }
+        // GUN_RECOIL without GeckoLib: no clip to sample, so let the gun layer play its recoil kick.
+        return false;
     }
 
     private static AnimSession resolveSession(TalentedCat cat) {
         int id = cat.getId();
         AnimSession session = SESSIONS.get(id);
+
+        // Everything below starts new clips on its own, so it only runs with Cat Animations ON (default OFF).
+        if (!KittyTalentsClientConfig.areCatAnimationsOn()) return session;
 
         // Auto-start GeckoLib reload if TaCZ reload flag is observed before network packet arrives
         if (session == null && cat.hasEquippedGun() && TacZCompat.isReloading(cat)) {
@@ -410,14 +417,23 @@ public final class GeckoLibReloadBridge {
 
         if (age == 6) {
             mc.level.addParticle(ParticleTypes.SMOKE, cat.getX() + forwardX, baseY - 0.05D, cat.getZ() + forwardZ, 0.0D, -0.02D, 0.0D);
-            if (soundOn) cat.playSound(SoundEvents.IRON_TRAPDOOR_OPEN, 0.28F, 1.85F);
+            if (soundOn) playLocal(mc, cat, SoundEvents.IRON_TRAPDOOR_OPEN, 0.28F, 1.85F);
         } else if (age == 18) {
             mc.level.addParticle(ParticleTypes.CRIT, cat.getX() + forwardX, baseY + 0.04D, cat.getZ() + forwardZ, 0.0D, 0.06D, 0.0D);
-            if (soundOn) cat.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.36F, 1.50F);
+            if (soundOn) playLocal(mc, cat, SoundEvents.ARMOR_EQUIP_IRON, 0.36F, 1.50F);
         } else if (age == 24) {
             mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, cat.getX() + forwardX, baseY + 0.12D, cat.getZ() + forwardZ, 0.0D, 0.05D, 0.0D);
-            if (soundOn) cat.playSound(SoundEvents.LEVER_CLICK, 0.32F, 1.75F);
+            if (soundOn) playLocal(mc, cat, SoundEvents.LEVER_CLICK, 0.32F, 1.75F);
         }
+    }
+
+    /**
+     * Plays a sound at the cat for this client only. {@code Entity.playSound} on the client passes a null player,
+     * which ClientLevel ignores, so it would be silent.
+     */
+    private static void playLocal(Minecraft mc, TalentedCat cat, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        if (mc.level == null) return;
+        mc.level.playLocalSound(cat.getX(), cat.getY(), cat.getZ(), sound, cat.getSoundSource(), volume, pitch, false);
     }
 
     private static final class AnimSession {

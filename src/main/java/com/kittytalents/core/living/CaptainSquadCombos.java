@@ -11,6 +11,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
@@ -73,6 +75,8 @@ public final class CaptainSquadCombos {
         if (captain == null || target == null || captain.level().isClientSide) return 0;
         if (!captain.isAlive() || !captain.isTame() || !captain.isCaptain() || captain.isIncapacitated()) return 0;
         if (!target.isAlive() || CatTargeting.isFriendly(captain, target)) return 0;
+        // Never mark players: Glowing is a shared flag, so every player would see them through walls.
+        if (target instanceof Player) return 0;
         UUID ownerUuid = captain.getOwnerUUID();
         if (ownerUuid == null) return 0;
 
@@ -96,14 +100,17 @@ public final class CaptainSquadCombos {
                         && ally.isTame()
                         && !ally.isOrderedToSit()
                         && !ally.isIncapacitated()
+                        && !ally.isTwined()
+                        && !ally.isRetreating()
                         && (ownerUuid.equals(ally.getOwnerUUID()) || ally.isTrusted(ownerUuid))
                         && ally.getCatMode().targetPolicy() != CatMode.TargetPolicy.NONE
         );
 
         for (TalentedCat ally : squad) {
             if (!CatTargeting.canHarm(ally, target)) continue;
-            // Respect wall-safety: rally allies that can see the target, are close, or have no current target
-            if (ally.getSensing().hasLineOfSight(target) || ally.distanceToSqr(target) <= 144.0D || ally.getTarget() == null) {
+            // Respect wall-safety: only rally allies that can see the target or are within 12 blocks of it, so idle
+            // cats are not sent at a mob sealed behind a wall.
+            if (ally.getSensing().hasLineOfSight(target) || ally.distanceToSqr(target) <= 144.0D) {
                 ally.setTarget(target);
                 rallied++;
             }
@@ -135,9 +142,10 @@ public final class CaptainSquadCombos {
 
         // Captain automatically calls Focus-Fire on high-value enemies (elites, bosses, or while rallying)
         if (attacker.isCaptain() && !isMarkedFor(attacker, victim)) {
+            // While rallying, only hostile mobs count; passive prey (chickens, rabbits) is never marked.
             boolean highValue = victim.getMaxHealth() >= ELITE_HEALTH_THRESHOLD
                     || CinematicTriggers.isMajorBoss(victim)
-                    || CaptainRally.boostsCat(attacker);
+                    || (CaptainRally.boostsCat(attacker) && victim instanceof Enemy);
             if (highValue) {
                 tryMarkTarget(attacker, victim);
             }

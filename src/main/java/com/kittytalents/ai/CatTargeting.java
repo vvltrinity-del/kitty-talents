@@ -127,6 +127,14 @@ public final class CatTargeting {
 
     /** Best target for the cat right now, or null. Keeps the current target unless a candidate beats it clearly. */
     public static LivingEntity findBestTarget(TalentedCat cat) {
+        return findBestTarget(cat, null);
+    }
+
+    /**
+     * Like {@link #findBestTarget(TalentedCat)}, but skips every entity {@code exclude} accepts (for example mobs the
+     * cat has given up on behind a wall), so an excluded mob can never hide the next-best target.
+     */
+    public static LivingEntity findBestTarget(TalentedCat cat, java.util.function.Predicate<LivingEntity> exclude) {
         double radius = scanRadius(cat);
         if (radius <= 0) return null;
 
@@ -138,7 +146,8 @@ public final class CatTargeting {
         LivingEntity current = cat.getTarget();
         LivingEntity best = null;
         float bestScore = 0.0F;
-        if (current != null && current.isAlive() && !isFriendly(cat, current)) {
+        if (current != null && current.isAlive() && !isFriendly(cat, current)
+                && (exclude == null || !exclude.test(current))) {
             float s = score(cat, current, trusted);
             if (s > 0) {
                 best = current;
@@ -147,6 +156,7 @@ public final class CatTargeting {
         }
         for (LivingEntity c : candidates) {
             if (c == current) continue;
+            if (exclude != null && exclude.test(c)) continue;
             float s = score(cat, c, trusted);
             if (s > bestScore) {
                 bestScore = s;

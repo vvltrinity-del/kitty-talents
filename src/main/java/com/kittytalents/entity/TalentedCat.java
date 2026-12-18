@@ -1731,8 +1731,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             t.attackDamage *= Math.max(0.4F, grown);
         }
         setBase(Attributes.MAX_HEALTH, t.maxHealth);
-        // Cap base AI movement speed so high Feline Agility + Mobility/Assassin role never breaks waypoint pathfinding.
-        setBase(Attributes.MOVEMENT_SPEED, Math.min(0.45D, t.movementSpeed));
+        // Base speed is left uncapped: riding and Twine read this attribute directly. AI movement is softened in getSpeed().
+        setBase(Attributes.MOVEMENT_SPEED, t.movementSpeed);
         setBase(Attributes.ATTACK_DAMAGE, t.attackDamage);
         setBase(Attributes.ARMOR, t.armor);
         setBase(Attributes.ARMOR_TOUGHNESS, t.armorToughness);
@@ -1882,6 +1882,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 this.playSound(SoundEvents.TOTEM_USE, 1.0F, 1.0F);
                 this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
                 this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
+                com.kittytalents.cinematics.CinematicTriggers.onNineLivesRevive(this);
                 return false;
             }
 
@@ -2006,14 +2007,26 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         com.kittytalents.util.TickCost.add(System.nanoTime() - t);
     }
 
+    /** AI speeds above this are eased toward {@link #AI_SPEED_LIMIT} instead of being clamped. */
+    public static final float AI_SPEED_KNEE = 0.36F;
+    /** AI navigation speed approaches but never reaches this value. */
+    public static final float AI_SPEED_LIMIT = 0.50F;
+
     @Override
     public float getSpeed() {
         float speed = super.getSpeed();
-        // Soft-cap AI navigation speed so stacked gear/potion/role buffs never cause waypoint overshoot or erratic zipping.
-        if (!this.isVehicle() && !this.isTwined() && speed > 0.48F) {
-            return 0.48F;
-        }
-        return speed;
+        // Ease AI navigation speed so stacked gear/potion/role buffs never cause waypoint overshoot or erratic zipping.
+        // A smooth curve, not a clamp, so faster cats, retreats, fetches and Speed potions still move faster than a
+        // walk. Riding and Twine keep their full speed.
+        if (this.isVehicle() || this.isTwined()) return speed;
+        return softCapAiSpeed(speed);
+    }
+
+    /** Identity up to {@link #AI_SPEED_KNEE}, then rises smoothly toward {@link #AI_SPEED_LIMIT}. Monotonic. */
+    public static float softCapAiSpeed(float speed) {
+        if (speed <= AI_SPEED_KNEE) return speed;
+        float room = AI_SPEED_LIMIT - AI_SPEED_KNEE;
+        return AI_SPEED_KNEE + room * (1.0F - (float) Math.exp(-(speed - AI_SPEED_KNEE) / room));
     }
 
     @Override
