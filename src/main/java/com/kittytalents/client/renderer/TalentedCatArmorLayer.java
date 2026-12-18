@@ -25,6 +25,8 @@ import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 
 public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> {
     /** Helmet, chest and front-leg guards: a shell 0.3 px out from the skin. */
@@ -75,6 +77,8 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
                 default -> model.showOnly(model.leftFrontLeg, model.rightFrontLeg);
             }
 
+            if (renderFromItemTexture(poseStack, buffer, packedLight, cat, stack, slot, model)) return;
+
             boolean isLeather = isLeatherArmor(stack);
             ResourceLocation tex = getFelineArmorLocation(cat, stack, slot, null);
 
@@ -115,6 +119,58 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
             );
             poseStack.popPose();
         }
+    }
+
+    /**
+     * Renders the piece with a cat-shaped copy of its own armor texture ({@link CatArmorTextures}) when that is the
+     * better look: always for armor we have no hand-made cat texture for (modded materials), and for vanilla and
+     * Advanced Netherite materials when a resource pack or the item itself replaces the armor texture, unless the
+     * pack also ships its own {@code kittytalents} cat texture. Returns false to use the built-in cat textures.
+     */
+    private boolean renderFromItemTexture(PoseStack poseStack, MultiBufferSource buffer, int packedLight, TalentedCat cat,
+                                          ItemStack stack, EquipmentSlot slot, KTCatModel model) {
+        if (!(stack.getItem() instanceof ArmorItem armorItem)) return false;
+        ResourceLocation source = CatArmorTextures.humanoidTexture(cat, stack, slot, null);
+        if (hasBespokeTexture(armorItem.getMaterial().getName())) {
+            boolean retextured = CatArmorTextures.isPackOverride(source)
+                    || CatArmorTextures.itemOverridesTexture(cat, stack, slot, null);
+            if (!retextured || CatArmorTextures.isPackOverride(getFelineArmorLocation(cat, stack, slot, null))) return false;
+        }
+        Optional<ResourceLocation> tex = CatArmorTextures.catTexture(source, slot);
+        if (tex.isEmpty()) return false;
+
+        if (stack.getItem() instanceof DyeableLeatherItem dyeable) {
+            int color = dyeable.getColor(stack);
+            float r = (float) (color >> 16 & 255) / 255.0F;
+            float g = (float) (color >> 8 & 255) / 255.0F;
+            float b = (float) (color & 255) / 255.0F;
+            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, r, g, b, tex.get());
+            CatArmorTextures.catTexture(CatArmorTextures.humanoidTexture(cat, stack, slot, "overlay"), slot)
+                    .ifPresent(overlay -> renderModel(poseStack, buffer, packedLight, false, model, 1.0F, 1.0F, 1.0F, overlay));
+        } else {
+            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, 1.0F, 1.0F, 1.0F, tex.get());
+        }
+        return true;
+    }
+
+    private static final Set<String> VANILLA_MATERIALS = Set.of("leather", "chainmail", "iron", "gold", "diamond", "turtle", "netherite");
+
+    /**
+     * Whether a hand-made cat texture exists for this exact material: the vanilla ones and Advanced Netherite's.
+     * Anything else used to fall through {@link #textureName}'s name matching to the plain iron texture.
+     */
+    public static boolean hasBespokeTexture(String materialName) {
+        String material = materialName.toLowerCase(Locale.ROOT);
+        String namespace = "minecraft";
+        int idx = material.indexOf(':');
+        if (idx != -1) {
+            namespace = material.substring(0, idx);
+            material = material.substring(idx + 1);
+        }
+        if (namespace.equals("minecraft")) {
+            return VANILLA_MATERIALS.contains(material) || material.matches("netherite_(iron|gold|emerald|diamond)");
+        }
+        return namespace.equals("advancednetherite");
     }
 
     private void renderModel(PoseStack poseStack, MultiBufferSource buffer, int packedLight, boolean hasFoil, KTCatModel model, float red, float green, float blue, ResourceLocation texture) {

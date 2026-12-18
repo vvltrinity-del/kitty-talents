@@ -85,6 +85,15 @@ public final class RenderMatrix {
             if (set[0] == null || set[1] == null || set[2] == null || set[3] == null) continue;
             list.add(new Combo("18_armor_netherite_" + gem, c -> armor(c, set[0], set[1], set[2], set[3])));
         }
+        // Modded armor with no hand-made cat texture: drawn from the item's own armor texture (CatArmorTextures).
+        // Deeper Darker is a dependency-free armor mod; drop its jar into run-render/devmods to include these.
+        for (String material : new String[]{"warden", "resonarium"}) {
+            Item[] set = new Item[4];
+            String[] parts = {"helmet", "chestplate", "leggings", "boots"};
+            for (int i = 0; i < 4; i++) set[i] = modItem("deeperdarker", material + "_" + parts[i]);
+            if (set[0] == null || set[1] == null || set[2] == null || set[3] == null) continue;
+            list.add(new Combo("18_armor_modded_" + material, c -> armor(c, set[0], set[1], set[2], set[3])));
+        }
         if (com.kittytalents.compat.tacz.TacZCompat.isLoaded()) {
             String[][] guns = {{"22_mouth_gun_rifle", "ak47"}, {"23_mouth_gun_pistol", "glock_17"},
                     {"24_mouth_gun_lmg", "m249"}, {"25_mouth_gun_sniper", "ai_awp"}};
