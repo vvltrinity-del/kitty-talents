@@ -38,3 +38,11 @@ Netherite sword, Brave, Kindred bond:
 - **A Warden swing (30)** lands for about 4.2 without enchanted armor (was 2.4 at most). With Protection IV on all four
   pieces it is about 1.5, because Protection now works too.
 - The Warden arena test (`KittyWardenArenaGameTests`, local only) has not been rerun against these numbers.
+
+## Modded armor gets its own cat look
+Armor from other mods (and resource-pack retextures of vanilla armor) used to show as plain iron on a cat. It now uses
+a cat texture generated from the armor's own texture: the hand-made iron cat armor, recoloured with that armor's main
+colour (plates, seams and highlights) and its accent colour (the studs). Dyeable modded armor stays grey and takes its
+dye. Generated textures are rebuilt on a resource reload (F3+T).
+- `CatArmorRecolor` (palette + recolour, unit tested), `CatArmorTextures` (finds the item's texture, caches results).
+- Render matrix: drop the Deeper Darker jar into `run-render/devmods` for `18_armor_modded_warden` / `_resonarium`.
