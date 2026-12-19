@@ -221,14 +221,17 @@ def playtests():
 
 def test_runs():
     rows = []
-    rg = REPO / "run-gametest"
-    for log in sorted(rg.glob("*.log")):
+    dmk = REPO.parent / "KittyTalentsDMZ"
+    sources = [("Kitty Talents", p) for p in sorted((REPO / "run-gametest").glob("*.log"))]
+    sources += [("Kitty Talents DMZ", p) for p in sorted(dmk.glob("run-gametest*.log"))]
+    sources += [("Kitty Talents DMZ", p) for p in sorted((dmk / "run-gametest").glob("*.log"))]
+    for project, log in sources:
         text = log.read_text(encoding="utf-8", errors="replace")
         ok = re.search(r"All (\d+) required tests passed", text)
         bad = re.search(r"(\d+) required tests failed", text)
         if not ok and not bad:
             continue
-        rows.append({"run": log.stem, "finished": iso(log.stat().st_mtime),
+        rows.append({"run": f"{project}: {log.stem}", "project": project, "finished": iso(log.stat().st_mtime),
                      "passed": int(ok.group(1)) if ok else None, "failed": int(bad.group(1)) if bad else 0,
                      "result": "pass" if ok else "fail",
                      "warden_arena": "WARDEN ARENA] RESULT" in text})

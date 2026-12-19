@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swarm live view</title>
+<style>
+:root{--bg:#141413;--panel:#1f1e1c;--line:#34322e;--fg:#ece9e1;--muted:#9a968c;--add:#7fbf7f;--rem:#e08a7a;--accent:#d97757;--run:#e3b341;--ok:#7fbf7f;--bad:#e08a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:baseline;gap:16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font:400 20px Georgia,serif;margin:0}
+h2{font-size:13px;font-weight:600;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.muted{color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,1.4fr) minmax(260px,.8fr);gap:12px;padding:12px;height:calc(100vh - 50px)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;min-height:0}
+.agent{border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+.agent summary{cursor:pointer;padding:6px 8px;display:flex;gap:8px;align-items:center;list-style:none}
+.agent summary::-webkit-details-marker{display:none}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted)}
+.dot.running{background:var(--run);animation:pulse 1.2s infinite}
+.dot.done{background:var(--ok)}.dot.failed{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+.label{font-weight:600}.phase{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:0 6px}
+.count{margin-left:auto;font-size:11px;color:var(--muted)}
+.acts{padding:0 8px 8px;font:12px/1.4 ui-monospace,Consolas,monospace}
+.act{display:flex;gap:6px;padding:2px 0;border-top:1px dashed var(--line)}
+.act .tool{color:var(--accent);flex:none;min-width:44px}
+.act .what{word-break:break-word;color:var(--fg)}
+.act.note .what{color:var(--muted);font-family:system-ui,sans-serif}
+.ev{border:1px solid var(--line);border-radius:6px;margin-bottom:8px;overflow:hidden}
+.ev .head{display:flex;gap:8px;padding:5px 8px;background:#262522;align-items:baseline}
+.ev .file{font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+.ev .time{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+.kind{font-size:11px;border-radius:99px;padding:0 6px;border:1px solid var(--line);color:var(--muted)}
+.kind.new,.kind.image{color:var(--ok);border-color:var(--ok)}.kind.deleted{color:var(--bad);border-color:var(--bad)}
+pre{margin:0;padding:6px 8px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
+pre .a{color:var(--add);display:block}pre .r{color:var(--rem);display:block}pre .h{color:var(--muted);display:block}
+.add{color:var(--add)}.rem{color:var(--rem)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.f{font-family:ui-monospace,Consolas,monospace;word-break:break-all;cursor:pointer}
+td.f:hover{color:var(--accent)}
+td.n{text-align:right;white-space:nowrap}
+#modal{position:fixed;inset:5vh 6vw;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:none;flex-direction:column;z-index:5;box-shadow:0 10px 40px #000a}
+#modal .bar{display:flex;padding:8px 10px;border-bottom:1px solid var(--line);gap:8px}
+#modal pre{flex:1;max-height:none}
+button{background:none;border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:2px 10px;cursor:pointer}
+.empty{color:var(--muted);padding:8px}
+.toggle{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+
+.tabs{display:flex;gap:4px;margin-left:12px}.tab{border-radius:99px}.tab.on{background:var(--accent);border-color:var(--accent);color:#141413}
+main.blender{display:grid;grid-template-columns:minmax(240px,.32fr) 1fr;gap:12px;padding:12px;height:calc(100vh - 50px)}
+main[hidden]{display:none!important}
+.proc{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--line);font:12px/1.4 ui-monospace,Consolas,monospace}
+.stage{background:#0d0d0c;border-radius:6px;display:flex;align-items:center;justify-content:center;min-height:320px;max-height:58vh;overflow:hidden}
+.stage img{max-width:100%;max-height:58vh;image-rendering:pixelated;cursor:zoom-in}
+.lhead{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+.group{margin-top:16px}.group h3{font-size:12px;font-weight:600;margin:0 0 6px;color:var(--fg)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.thumb{background:#0d0d0c;border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:zoom-in;position:relative}
+.thumb img{display:block;width:100%;height:120px;object-fit:contain;image-rendering:pixelated}
+.thumb .cap{font-size:11px;padding:3px 6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb.fresh{outline:2px solid var(--accent)}
+#modal img{max-width:100%;max-height:100%;margin:auto;display:block;image-rendering:pixelated}
+#mimg{flex:1;display:flex;overflow:auto;background:#0d0d0c}
+</style>
+</head>
+<body>
+<header><h1>Swarm live view</h1><nav class="tabs"><button class="tab on" data-view="code">Code</button><button class="tab" data-view="blender">Blender</button></nav><span class="muted" id="sub">connecting…</span><label class="toggle" style="margin-left:auto"><input type="checkbox" id="follow" checked> follow newest</label></header>
+<main id="view-code">
+<section><h2>Agents</h2><div id="agents"><div class="empty">Waiting for a workflow run…</div></div></section>
+<section><h2>Play-by-play code changes</h2><div id="events"><div class="empty">No file has changed since the viewer started.</div></div></section>
+<section><h2>Everything changed vs last commit</h2><table id="stat"></table><h2 style="margin-top:14px">Recent commits</h2><div id="commits" class="muted" style="font:12px ui-monospace,Consolas,monospace"></div></section>
+</main>
+<main id="view-blender" class="blender" hidden>
+<section class="bside"><h2>Blender right now</h2><div id="bnow" class="empty">Not rendering.</div><h2 style="margin-top:14px">Recent Blender commands</h2><div id="bcmds" class="acts"></div></section>
+<section class="bmain"><div class="latest"><div class="lhead"><h2 style="margin:0">Latest render</h2><span id="lname" class="muted"></span><span id="ltime" class="muted" style="margin-left:auto"></span></div><div id="lstage" class="stage"><div class="empty">No renders yet. They appear here the moment Blender writes them.</div></div></div><div id="bgroups"></div></section>
+</main>
+<div id="modal"><div class="bar"><b id="mfile"></b><button style="margin-left:auto" onclick="closeModal()">Close</button></div><pre id="mbody"></pre><div id="mimg" hidden></div></div>
+<script>
+let since = 0; const open = new Set(); let firstLoad = true;
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; }
+function diffPre(text){ const pre = el('pre'); (text||'').split('\n').forEach(l => { const s = el('span', l.startsWith('+') ? 'a' : l.startsWith('-') ? 'r' : l.startsWith('@@') ? 'h' : '', l || ' '); pre.appendChild(s); }); return pre; }
+function clock(t){ return new Date(t*1000).toLocaleTimeString(); }
+function ago(iso){ if(!iso) return ''; const s = (Date.now() - Date.parse(iso))/1000; return s < 60 ? Math.round(s)+'s ago' : Math.round(s/60)+'m ago'; }
+function renderAgents(wf){
+  const box = $('agents'); box.replaceChildren();
+  if(!wf.agents.length){ box.appendChild(el('div','empty','Waiting for a workflow run…')); return; }
+  wf.agents.forEach(a => {
+    const d = el('details','agent'); d.open = open.has(a.id) || (firstLoad && a.status === 'running');
+    if(d.open) open.add(a.id);
+    d.addEventListener('toggle', () => d.open ? open.add(a.id) : open.delete(a.id));
+    const s = el('summary'); s.append(el('span','dot '+a.status), el('span','label',a.label), el('span','phase',a.phase||'—'), el('span','count',(a.count||0)+' steps · '+ago(a.last)));
+    d.appendChild(s);
+    const acts = el('div','acts');
+    a.actions.slice().reverse().forEach(x => { const r = el('div','act'+(x.tool==='Note'?' note':'')); r.append(el('span','tool',x.tool), el('span','what',x.what)); acts.appendChild(r); });
+    d.appendChild(acts); box.appendChild(d);
+  });
+}
+function addEvents(evs){
+  if(!evs.length) return;
+  const box = $('events'); const empty = box.querySelector('.empty'); if(empty) empty.remove();
+  evs.forEach(e => {
+    const c = el('div','ev'); const h = el('div','head');
+    h.append(el('span','kind '+e.kind, e.kind), el('span','file',e.file), el('span','add','+'+e.add), el('span','rem','−'+e.rem), el('span','time',clock(e.t)));
+    if(e.kind === 'image'){ const img = el('img'); img.src = '/api/file?file=' + encodeURIComponent(e.file) + '&t=' + e.t; img.loading = 'lazy'; img.style.cssText = 'display:block;max-width:100%;max-height:360px;margin:6px auto;image-rendering:pixelated;background:#0d0d0c'; img.onclick = () => window.open(img.src, '_blank'); c.append(h, img); }
+    else c.append(h, diffPre(e.diff));
+    box.prepend(c);
+  });
+  while(box.children.length > 300) box.lastChild.remove();
+  if($('follow').checked) box.parentElement.scrollTop = 0;
+}
+function renderStat(rows, commits){
+  const t = $('stat'); t.replaceChildren();
+  if(!rows.length){ const tr = el('tr'); tr.appendChild(el('td','empty','Nothing uncommitted.')); t.appendChild(tr); }
+  rows.forEach(r => { const tr = el('tr'); const f = el('td','f',r.file); f.onclick = () => showDiff(r.file); tr.append(f, el('td','n add', r.add==='new'?'new':'+'+r.add), el('td','n rem', r.rem?'−'+r.rem:'')); t.appendChild(tr); });
+  $('commits').replaceChildren(...commits.map(c => el('div','',c)));
+}
+async function showDiff(f){ $('mfile').textContent = f; const txt = await (await fetch('/api/diff?file='+encodeURIComponent(f))).text(); const p = diffPre(txt); p.id='mbody'; $('mbody').replaceWith(p); $('modal').style.display='flex'; }
+function closeModal(){ $('modal').style.display='none'; }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+async function tick(){
+  try{
+    const s = await (await fetch('/api/state?since='+since)).json();
+    since = s.now - 0.001 > since ? Math.max(since, ...s.events.map(e => e.t)) : since;
+    const running = s.workflow.agents.filter(a => a.status==='running').length;
+    $('sub').textContent = s.repo + ' · ' + s.workflow.agents.length + ' agents, ' + running + ' running · updated ' + new Date().toLocaleTimeString();
+    renderAgents(s.workflow); addEvents(s.events); renderStat(s.diffstat, s.commits); firstLoad = false;
+  }catch(e){ $('sub').textContent = 'viewer offline — is live.py running?'; }
+  setTimeout(tick, 2500);
+}
+tick();
+
+let view='code'; const seenRenders=new Set(); let firstRenders=true;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));$('view-code').hidden=view!=='code';$('view-blender').hidden=view!=='blender';if(view==='blender')btick(true);});
+function imgUrl(r){return '/api/file?file='+encodeURIComponent(r.file)+'&t='+r.t;}
+function showImg(r){$('mfile').textContent=r.file;$('mbody').hidden=true;const box=$('mimg');box.hidden=false;const i=el('img');i.src=imgUrl(r);box.replaceChildren(i);$('modal').style.display='flex';}
+const _close=closeModal; closeModal=function(){$('mbody').hidden=false;$('mimg').hidden=true;_close();};
+let btimer=null;
+async function btick(once){
+  try{
+    const s=await (await fetch('/api/blender')).json();
+    const now=$('bnow'); now.replaceChildren();
+    if(!s.running.length){now.className='empty';now.textContent='Not rendering.';}
+    else{now.className='';s.running.forEach(p=>{const d=el('div','proc');d.append(el('span','dot running'),el('span','',(p.script||'blender')+' '+(p.args||'')));now.appendChild(d);});}
+    const c=$('bcmds'); c.replaceChildren(...s.commands.map(x=>{const r=el('div','act');r.append(el('span','tool',x.agent),el('span','what',x.what+'  · '+ago(x.ts)));return r;}));
+    if(!s.commands.length) c.appendChild(el('div','empty','No Blender commands yet.'));
+    const renders=s.renders.filter(r=>!r.texture);
+    if(renders.length){const r=renders[0];$('lname').textContent=r.file;$('ltime').textContent=clock(r.t);const i=el('img');i.src=imgUrl(r);i.onclick=()=>showImg(r);$('lstage').replaceChildren(i);}
+    const groups={}; s.renders.forEach(r=>{(groups[r.group]=groups[r.group]||[]).push(r);});
+    const box=$('bgroups'); box.replaceChildren();
+    Object.keys(groups).forEach(g=>{const sec=el('div','group');sec.appendChild(el('h3','',g+'  ('+groups[g].length+')'));const grid=el('div','thumbs');
+      groups[g].forEach(r=>{const key=r.file+'@'+r.t;const t=el('div','thumb'+(!firstRenders&&!seenRenders.has(key)?' fresh':''));seenRenders.add(key);const i=el('img');i.loading='lazy';i.src=imgUrl(r);t.append(i,el('div','cap',r.name+' · '+clock(r.t)));t.onclick=()=>showImg(r);grid.appendChild(t);});
+      sec.appendChild(grid);box.appendChild(sec);});
+    firstRenders=false;
+  }catch(e){}
+  if(!once){clearTimeout(btimer);btimer=setTimeout(()=>btick(),view==='blender'?3000:15000);}
+}
+btick();
+if(location.hash === '#blender') document.querySelector('.tab[data-view="blender"]').click();
+</script>
+</body>
+</html>
