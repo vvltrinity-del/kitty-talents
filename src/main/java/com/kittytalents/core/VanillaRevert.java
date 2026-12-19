@@ -167,6 +167,17 @@ public final class VanillaRevert {
         now.forEach(Runnable::run);
     }
 
+    /**
+     * The world can be saved and closed before the force-load window ends. Forced chunks are saved with the world,
+     * so without this they would stay loaded forever, even after Kitty Talents is removed.
+     */
+    @SubscribeEvent
+    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        runPending();
+        for (Forced f : FORCED) f.level().setChunkForced(f.chunk().x, f.chunk().z, false);
+        FORCED.clear();
+    }
+
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;

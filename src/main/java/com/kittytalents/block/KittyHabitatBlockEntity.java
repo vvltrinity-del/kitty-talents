@@ -478,6 +478,12 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, KittyHabitatBlockEntity habitat) {
         if (level.isClientSide) return;
+        // Removal mode: a Habitat that loads after /kittytalents uninstall lets its housed cat out, so the cat
+        // converts to vanilla instead of vanishing with the block when the mod is removed.
+        if (habitat.hasStoredCat() && com.kittytalents.core.VanillaRevert.removing(level.getServer())) {
+            habitat.releaseHousedCat(pos.above());
+            return;
+        }
         Status before = habitat.status;
         tickInner(level, pos, habitat);
         if (habitat.status != before) { // keep the client copy (Jade, screens) in step with the status
