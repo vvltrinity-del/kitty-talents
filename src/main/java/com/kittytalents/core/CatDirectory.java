@@ -11,7 +11,22 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
+/**
+ * Where every tamed Talented Cat is, and (6.1) a full copy of each cat as it was last saved, so the Producer Stick can
+ * summon a cat from any dimension and rebuild one whose dimension is gone.
+ *
+ * <p>The snapshot is the cat's own {@code saveWithoutId} output, taken every time the cat is serialised (chunk save,
+ * unload, dimension change, Cat Carrier, Habitat) and on {@link #updateCat}. One snapshot per cat; an entry is dropped
+ * when its cat dies or is no longer tamed.
+ *
+ * <p>{@link Entry#generation} tombstones old copies: a rebuild bumps it and writes it into the new cat, and a cat that
+ * loads with an older generation is a stale copy and is discarded on join.
+ */
 public class CatDirectory extends SavedData {
+    public static final String DATA_NAME = "kittytalents_cats";
+    /** The generation counter written into the cat's own NBT. */
+    public static final String KEY_GENERATION = "KTGeneration";
+
     public static class Entry {
         public UUID catUUID;
         public UUID ownerUUID;
@@ -21,6 +36,16 @@ public class CatDirectory extends SavedData {
         public BlockPos bedPos;
         public String bedDimension;
         public long lastSeenTick;
+        /** The cat as it was last saved ({@code saveWithoutId}, minus "id" and "Passengers"); null before the first save. */
+        @Nullable public CompoundTag snapshot;
+        /** Game time (overworld) of the snapshot. */
+        public long snapshotTick;
+        /** Bumped by every rebuild; a loaded cat with a lower one is a stale copy. */
+        public long generation;
+        /** Non-empty while the cat lives inside an item or block ("Cat Carrier", "Habitat") rather than as an entity. */
+        public String heldIn = "";
+        /** A rebuilt cat that has since died: kept as uuid + generation only, so older copies stay tombstoned. */
+        public boolean retired;
 
         public Entry(UUID catUUID, UUID ownerUUID, String name, String dimension, BlockPos pos, BlockPos bedPos, String bedDimension) {
             this.catUUID = catUUID;
@@ -51,6 +76,13 @@ public class CatDirectory extends SavedData {
             }
             tag.putString("BedDim", bedDimension);
             tag.putLong("LastSeen", lastSeenTick);
+            if (snapshot != null) {
+                tag.put("Snapshot", snapshot.copy());
+                tag.putLong("SnapshotTick", snapshotTick);
+            }
+            tag.putLong("Generation", generation);
+            if (!heldIn.isEmpty()) tag.putString("HeldIn", heldIn);
+            if (retired) tag.putBoolean("Retired", true);
             return tag;
         }
 
@@ -64,6 +96,13 @@ public class CatDirectory extends SavedData {
             String bedDim = tag.getString("BedDim");
             Entry e = new Entry(catUUID, ownerUUID, name, dim, pos, bedPos, bedDim);
             e.lastSeenTick = tag.getLong("LastSeen");
+            if (tag.contains("Snapshot", Tag.TAG_COMPOUND)) {
+                e.snapshot = tag.getCompound("Snapshot").copy();
+                e.snapshotTick = tag.getLong("SnapshotTick");
+            }
+            e.generation = tag.getLong("Generation");
+            e.heldIn = tag.getString("HeldIn");
+            e.retired = tag.getBoolean("Retired");
             return e;
         }
     }
@@ -74,7 +113,7 @@ public class CatDirectory extends SavedData {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(
                 CatDirectory::load,
                 CatDirectory::new,
-                "kittytalents_cats"
+                DATA_NAME
         );
     }
 
@@ -98,9 +137,55 @@ public class CatDirectory extends SavedData {
         return tag;
     }
 
+    /**
+     * Refreshes the cat's entry and its snapshot. Serialising the cat runs {@link TalentedCat#saveWithoutId}, which
+     * records the snapshot through {@link #recordSave}.
+     */
     public void updateCat(TalentedCat cat) {
+        if (cat.getOwnerUUID() == null) {
+            forget(cat.getUUID());
+            return;
+        }
+        if (isStale(cat)) return;
+        cat.saveWithoutId(new CompoundTag());
+    }
+
+    /** Refreshes where the cat is without serialising it (cheap; used when a cat joins a level). */
+    public void updateLocation(TalentedCat cat) {
         UUID owner = cat.getOwnerUUID();
-        if (owner == null) return;
+        if (owner == null) {
+            forget(cat.getUUID());
+            return;
+        }
+        if (isStale(cat)) return;
+        Entry e = entryFor(cat, owner);
+        e.heldIn = "";
+        e.lastSeenTick = cat.level().getGameTime();
+        setDirty();
+    }
+
+    /**
+     * Called with the cat's freshly written NBT every time it is serialised on the server. Keeps the snapshot equal to
+     * what was just written (to disk, a Carrier or a Habitat).
+     */
+    public void recordSave(TalentedCat cat, CompoundTag saved) {
+        UUID owner = cat.getOwnerUUID();
+        if (owner == null) {
+            forget(cat.getUUID());
+            return;
+        }
+        if (isStale(cat)) return;
+        Entry e = entryFor(cat, owner);
+        CompoundTag snap = saved.copy();
+        snap.remove("id");
+        snap.remove("Passengers");
+        e.snapshot = snap;
+        e.snapshotTick = cat.level().getGameTime();
+        e.lastSeenTick = e.snapshotTick;
+        setDirty();
+    }
+
+    private Entry entryFor(TalentedCat cat, UUID owner) {
         String name = cat.getName().getString();
         String dim = cat.level().dimension().location().toString();
         BlockPos pos = cat.blockPosition();
@@ -108,13 +193,57 @@ public class CatDirectory extends SavedData {
         String bedDim = cat.getHomeBedDimension();
         Entry e = entries.computeIfAbsent(cat.getUUID(), id -> new Entry(id, owner, name, dim, pos, bedPos, bedDim));
         e.ownerUUID = owner;
-        e.name = name;
+        e.retired = false;
+        e.name = name != null && !name.isBlank() ? name : "Cat";
         e.dimension = dim;
         e.pos = pos;
         e.bedPos = bedPos;
-        e.bedDimension = bedDim;
-        e.lastSeenTick = cat.level().getGameTime();
+        e.bedDimension = bedDim != null ? bedDim : "";
+        return e;
+    }
+
+    /** Marks the cat as stored in an item or block (its snapshot was just taken by that store). */
+    public void markHeld(UUID catUUID, String holder) {
+        Entry e = entries.get(catUUID);
+        if (e == null) return;
+        e.heldIn = holder == null ? "" : holder;
         setDirty();
+    }
+
+    /** True if this cat is an older copy of a cat that has since been rebuilt. */
+    public boolean isStale(TalentedCat cat) {
+        Entry e = entries.get(cat.getUUID());
+        return e != null && cat.getGeneration() < e.generation;
+    }
+
+    /**
+     * Drops a cat's entry and snapshot (it died, or is no longer tamed). A cat that was ever rebuilt keeps a bare
+     * tombstone (uuid and generation, no snapshot or owner) so a copy saved before the rebuild can never come back.
+     */
+    public void forget(UUID catUUID) {
+        Entry e = entries.get(catUUID);
+        if (e == null) return;
+        if (e.generation > 0) {
+            if (e.retired) return;
+            e.retired = true;
+            e.snapshot = null;
+            e.ownerUUID = null;
+            e.pos = null;
+            e.bedPos = null;
+            e.heldIn = "";
+        } else {
+            entries.remove(catUUID);
+        }
+        setDirty();
+    }
+
+    /** Raises the generation for a rebuild and returns it; every copy saved before now becomes stale. */
+    public long nextGeneration(UUID catUUID) {
+        Entry e = entries.get(catUUID);
+        if (e == null) throw new IllegalStateException("No directory entry for " + catUUID);
+        e.generation++;
+        setDirty();
+        return e.generation;
     }
 
     /** Every known cat (5.0 safe removal reaches unloaded ones through this). */
@@ -125,7 +254,7 @@ public class CatDirectory extends SavedData {
     public List<Entry> getCatsForOwner(UUID ownerUUID) {
         List<Entry> result = new ArrayList<>();
         for (Entry e : entries.values()) {
-            if (ownerUUID.equals(e.ownerUUID)) {
+            if (!e.retired && ownerUUID.equals(e.ownerUUID)) {
                 result.add(e);
             }
         }

@@ -181,10 +181,11 @@ public class CatTestHarness {
             }
 
             // 8. Companion CatModes Verification
-            if (CatMode.values().length >= 20) {
+            // 12 modes since the 4.0 mode rework (the old ">= 20" predates it and failed on every build).
+            if (CatMode.values().length >= 12) {
                 result.pass("Cat Mode Engine: All " + CatMode.values().length + " companion modes registered and operational");
             } else {
-                result.fail("Expected >= 20 CatModes, found " + CatMode.values().length);
+                result.fail("Expected >= 12 CatModes, found " + CatMode.values().length);
             }
 
             // 9. Neko Night Event System Verification

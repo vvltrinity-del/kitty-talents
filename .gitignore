@@ -31,3 +31,6 @@ run-render
 # python
 __pycache__/
 *.pyc
+
+# Compile-time mod jars are other people's work: download them yourself (see libs/README.md)
+libs/*.jar

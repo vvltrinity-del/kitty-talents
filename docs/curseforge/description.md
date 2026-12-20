@@ -2,6 +2,12 @@
 
 If you know Doggy Talents: this is the cat version, with combat roles, jobs and automation on top.
 
+## ✨ New in 6.1
+- **Enchantments on cats & combat rebalance:** Protection variants, Thorns, and weapon post-hit enchantments now work on cats; removed double-counted armor/weapon stats and rebalanced scaling, talents, combos, elements, and ability multipliers.
+- **Modded armor on cats:** modded armor and resource-pack retextures now display on cats.
+- **Producer Stick across dimensions & zero-loss Rebuild:** call cats To Self or send them To Bed across dimensions, or **Rebuild** a cat from its full Cat Directory snapshot (gear, pack, talents, and add-on data like DMK's `kittytalents_dmz`) if its dimension is gone or it can't be found. Generation tombstones prevent duplicate copies.
+- **Safe removal fixes:** far-away Habitat cats are no longer lost on `/kittytalents uninstall`, and force-loaded chunks are released cleanly if the server stops early.
+
 ## ✨ New in 5.x
 - **5.3:** **`Guard Base`** whistle command, **Captain priority on Cat Trees**, **patrols of 2** around bases and nearby Cat Trees, approximate in-base enemy awareness, and dry-land targeting that skips out-of-bounds mobs, unfilled holes, and rivers.
 - **5.2:** cats carry **TaCZ guns in their mouths**, **Captains glow** in their tier's colour, **Advanced Netherite** armor gets its own cat textures, and helmet chin straps are fixed.
@@ -53,7 +59,7 @@ Press **TWINE** to take direct control of your cat while your body sleeps safely
 ## 🧰 Tools and blocks
 - **Kitty Whistle:** 32 commands (including **Guard Base**) for all your nearby cats at once, with a favourites row.
 - **Base Pin:** mark your bases, give cats guard posts, and let Guard cats patrol in pairs of 2 around your base and nearby Cat Trees (with Captains taking Cat Tree priority).
-- Also: Cat Laser Pointer, Producer Stick, Kitty Tracker Radar, Locator Orbs, Pet Carrier, Catnip Treat Bag and Kitty Work Clipboard.
+- Also: Cat Laser Pointer, **Producer Stick** (cross-dimension conduct and zero-loss Rebuild), Kitty Tracker Radar, Locator Orbs, Pet Carrier, Catnip Treat Bag and Kitty Work Clipboard.
 - Blocks: Kitty Habitat, Treat Oven, Cat Rice Mill, Cat Food Bowl, Automated Feeding Station, Comfy Cat Bed, Cat Tree, Cat Scratching Post, Feline Bathtub, Kitten Incubator and Kitty Work Station.
 
 ## 👥 Multiplayer
