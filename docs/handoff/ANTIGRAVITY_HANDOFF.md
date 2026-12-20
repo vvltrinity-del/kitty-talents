@@ -23,12 +23,12 @@ you must run before going on. If a check fails, fix the cause; never skip it or 
 |---|---|
 | `main` (`d348316`) | 6.0.1 + PR #1 and PR #2 (enchantments on cats, combat rebalance). `gradle.properties` still says `mod_version=6.0.1`; `docs/CHANGELOG_6.1.0.md` is marked **draft**. |
 | `claude/modded-armor-textures` (pushed, `105a63c`), the main checkout | 5 commits ahead of `main`: modded armor / resource-pack retextures on cats, opt-in Warden arena test, dashboard collector + live viewer, cat uninstall fixes with a full-path GameTest. **This is the 6.1.0 branch.** |
-| `claude/determined-banach-c99089` (`21ce2d3`, local only), worktree `.claude/worktrees/determined-banach-c99089` | One commit: Producer Stick across dimensions + zero-loss cat Rebuild, 10 GameTests. Not on any other branch yet. |
+| `claude/determined-banach-c99089` (`21ce2d3`, local only), worktree `.claude/worktrees/determined-banach-c99089` | One commit, finished by Gemini: Producer Stick across dimensions + zero-loss cat Rebuild, 10 GameTests, changelog entry; 243/243 GameTests passed on a fresh world. Clean, not pushed. Not on any other branch yet. |
 | `mc-26.3` (worktree `scratch/KittyTalents-26.3`) | Clean, pushed. |
 | `mc-26.3-fabric` (worktree `scratch/KittyTalents-26.3-fabric`) | **61 uncommitted files**, Fabric 26.3 port WIP; does not compile. |
 | detached worktree in Claude's scratchpad (`.../scratchpad/kt-main`) | Temporary build copy of `main`. Remove it (see "Everything left"). |
 
-Known test issue: `testTrustedCaptainsDontCountTowardYourOwn` fails in about 2 of 3 runs (details in Commit 2).
+Known test issue: tests fail at random when `run-gametest/world` is reused between runs (details in Commit 2).
 
 ### Kitty Talents DMZ, "DMK" (`scratch/KittyTalentsDMZ`, local git only, no remote)
 
@@ -64,36 +64,37 @@ Uninstall/reinstall must still bring back the *same* cat. `testUninstallReinstal
 `testVanillaRevertRoundTrip` must both pass. If a tombstone blocks a reinstall, fix the tombstone check; don't
 loosen the test.
 
-**Check:** full check passes, including all 10 `KittyProducerStickGameTests`. Then
+**Check:** delete `run-gametest/world`, then run the full check. It must pass, including all 10 `KittyProducerStickGameTests`. Then
 `git cherry-pick --continue`, which keeps the original message and attribution.
 
-## Commit 2: fix the flaky Captain test
+## Commit 2: start every GameTest run from a fresh world
 
-`KittyPassFourGameTests.testTrustedCaptainsDontCountTowardYourOwn` fails at "your old Captain steps down".
+The real cause of the "flaky" tests is that `run-gametest/world` is kept between runs, so entities from earlier runs
+pile up (Gemini found this too, with the leftover leads). Claude checked it on 2026-12-19: a fresh world passed
+**236/236**, including `testTrustedCaptainsDontCountTowardYourOwn`. The very next run on the same world failed
+`kittycombat.twine_cast_shadow_strike`. Before that, the Captain test failed in 2 of 3 runs on the old world.
 
-Likely cause: `TalentedCat.promoteToCaptain()` demotes the owner's previous Captain by scanning
-`level.getEntities(TALENTED_CAT, ...)`. That scan only sees entities in sections that are already loaded and
-accessible, and a cat spawned that same tick into a fresh GameTest structure is sometimes missed. `CaptainRecord`
-already stores the previous Captain's UUID.
+Fix it in the build so nobody has to remember to wipe the world by hand:
+1. In `build.gradle`, make `runGameTestServer` delete `run-gametest/world` before it starts, e.g.
+   ```groovy
+   tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+       doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky
+   }
+   ```
+   Keep `run-gametest/` itself; it holds the logs that `tools/dashboard/collect.py` reads.
+2. Optional hardening, only if it stays small: in `TalentedCat.promoteToCaptain()`, read the previous Captain's UUID
+   from `CaptainRecord` *before* `set(...)` and clear that cat's flag via `ServerLevel.getEntity(UUID)`, keeping the
+   existing scan. This covers a previous Captain the section scan can't see. Don't change any test assertions.
 
-Fix:
-1. In `promoteToCaptain()`, read `CaptainRecord.get(sl).captainOf(owner)` **before** `set(...)`. If it is a
-   different UUID, look it up across all levels with `ServerLevel.getEntity(UUID)`, which works whatever the section
-   state, and clear its flag. Keep the existing scan as a backstop.
-2. Make the flag self-correcting: in the cat's server tick, cheaply (every 20 ticks), if `isCaptain()` but
-   `CaptainRecord` names another cat for this owner, clear the flag. That also covers a Captain that was unloaded
-   when it was replaced.
-3. Don't change the test's assertions.
-
-**Check:** run the full check **5 times in a row**; the Captain test must pass every time. Commit:
+**Check:** run `runGameTestServer` **3 times in a row** without wiping anything by hand; every run must say "All N
+required tests passed". Commit:
 
 ```
-Fix Captain hand-over missing a just-spawned cat
+Start every GameTest run from a fresh world
 
-promoteToCaptain demoted the previous Captain only by scanning loaded entity
-sections, which can miss a cat spawned the same tick. It now also looks the
-previous Captain up by UUID from CaptainRecord, and a cat whose Captain flag
-disagrees with CaptainRecord clears it on its next check.
+run-gametest/world was kept between runs, so entities from earlier runs piled
+up and made Captain, twine and Rebuild tests fail at random. The run now
+deletes the world first.
 ```
 
 ## Commit 3: release 6.1.0
@@ -105,7 +106,7 @@ disagrees with CaptainRecord clears it on its next check.
    - **Modded armor on cats** (`9eddce8`): modded armor and resource-pack retextures now show on cats.
    - **Safe removal fixes** (`666bca3`): far-away Habitat cats are no longer lost on uninstall, and force-loaded
      chunks no longer stay forced if the world closes early.
-   - **Captain fix** (Commit 2).
+   - **Test reliability** (Commit 2): GameTest runs start from a fresh world.
    - **For developers**: the opt-in Warden arena stress test (`-PwardenArena`) and `tools/dashboard/`
      (`collect.py`, `live.py`). These are not part of the jar.
    - The Producer Stick / Rebuild section is already there from Commit 1.
