@@ -11,24 +11,19 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModItems;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
 
 /** 5.0 pass 2 bug fixes. */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyFiveFixGameTests {
 
     /** Placing a Cat Tree the way the item does (only the lower half, then setPlacedBy) builds the top half too. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testCatTreePlacementBuildsTopHalf(GameTestHelper h) {
         BlockPos lower = new BlockPos(3, 2, 3);
         var state = ModBlocks.CAT_TREE.get().defaultBlockState();
@@ -42,7 +37,7 @@ public class KittyFiveFixGameTests {
     }
 
     /** A ridden Sky Feline's fall belongs to the rider: the server-side AI glide must not change its speed. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testRiddenSkyFelineIsNotAiGlided(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
@@ -50,7 +45,7 @@ public class KittyFiveFixGameTests {
             c.tame(fp);
             c.setCatMode(CatMode.STAY);
             c.setTalentLevel(Talents.SKY_FELINE, 3);
-            fp.startRiding(c, true);
+            fp.startRiding(c, true, true);
             h.assertTrue(c.getControllingPassenger() == fp, "player should be riding");
             c.setOnGround(false);
             c.fallDistance = 5.0F;
@@ -69,19 +64,19 @@ public class KittyFiveFixGameTests {
     }
 
     /** Reloading a Habitat's tag (the client does it on every status update) sets its energy, never adds to it. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testHabitatEnergyReloadDoesNotGrow(GameTestHelper h) {
         var be = new KittyHabitatBlockEntity(BlockPos.ZERO, ModBlocks.KITTY_HABITAT.get().defaultBlockState());
         be.getEnergyStorage().receiveEnergy(300, false);
-        CompoundTag tag = be.saveWithoutMetadata();
-        be.load(tag);
-        be.load(tag);
+        CompoundTag tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
+        be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
+        be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
         h.assertTrue(be.getEnergyStorage().getEnergyStored() == 300, "energy after two reloads: " + be.getEnergyStorage().getEnergyStored());
         h.succeed();
     }
 
     /** Cats never pick fish or bats as a target, even in Hunting mode (they used to leave a fight to swim after cod). */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testHuntingCatIgnoresFishAndBats(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(1, 2, 1));
         try {
@@ -103,28 +98,28 @@ public class KittyFiveFixGameTests {
     }
 
     /** A 4.0 cat with bought ranks in a reworked talent gets those points back on load (Feline Reflexes 3 = 4 points). */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testReworkedTalentIsRefundedOnLoad(GameTestHelper h) {
         TalentedCat old = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         old.setTalentLevel(Talents.FELINE_REFLEXES, 3);
         old.setSkillPoints(2);
-        CompoundTag tag = old.saveWithoutId(new CompoundTag());
+        CompoundTag tag = com.kittytalents.util.NbtCompat.saveEntity(old);
         tag.remove(com.kittytalents.talent.TalentRevisions.TAG); // what a 4.0 save looks like
         old.discard();
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(3, 2, 2));
-        c.load(tag);
+        com.kittytalents.util.NbtCompat.loadEntity(c, tag);
         h.assertTrue(c.getTalentLevel(Talents.FELINE_REFLEXES) == 0, "reflexes should be reset, is " + c.getTalentLevel(Talents.FELINE_REFLEXES));
         h.assertTrue(c.getSkillPoints() == 6, "2 + 4 refunded points expected, got " + c.getSkillPoints());
-        CompoundTag again = c.saveWithoutId(new CompoundTag());
+        CompoundTag again = com.kittytalents.util.NbtCompat.saveEntity(c);
         c.setTalentLevel(Talents.FELINE_REFLEXES, 2);
-        again.put("Talents", c.saveWithoutId(new CompoundTag()).getCompoundOrEmpty("Talents"));
-        c.load(again);
+        again.put("Talents", com.kittytalents.util.NbtCompat.saveEntity(c).getCompoundOrEmpty("Talents"));
+        com.kittytalents.util.NbtCompat.loadEntity(c, again);
         h.assertTrue(c.getTalentLevel(Talents.FELINE_REFLEXES) == 2, "a 5.0 save must not be refunded again");
         h.succeed();
     }
 
     /** With the default follower limit (4), a fifth cat told to follow sits down instead. */
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testFollowerLimitSitsTheFifthCat(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(15, 2, 15));
         TalentedCat[] cats = new TalentedCat[5];
@@ -152,19 +147,19 @@ public class KittyFiveFixGameTests {
     }
 
     /** kittyTalentsCatDeath on: a downed cat bleeds out after 60 s (here: loaded with 5 ticks left). */
-    @GameTest(template = "empty", timeoutTicks = 60, batch = "catdeath")
+    @KTGameTest(template = "empty", timeoutTicks = 60, batch = "catdeath")
     public static void testDownedCatBleedsOutWithCatDeathRule(GameTestHelper h) {
         var rules = h.getLevel().getGameRules();
-        rules.getRule(com.kittytalents.registry.ModGameRules.CAT_DEATH).set(true, h.getLevel().getServer());
+        rules.set(com.kittytalents.registry.ModGameRules.CAT_DEATH.get(), true, h.getLevel().getServer());
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
-        CompoundTag tag = c.saveWithoutId(new CompoundTag());
+        CompoundTag tag = com.kittytalents.util.NbtCompat.saveEntity(c);
         tag.putBoolean("Incapacitated", true);
         tag.putInt("DownedTicks", com.kittytalents.registry.ModGameRules.bleedOutTicks(h.getLevel()) - 5);
-        c.load(tag);
+        com.kittytalents.util.NbtCompat.loadEntity(c, tag);
         h.assertTrue(c.isIncapacitated(), "cat should be downed");
         h.succeedWhen(() -> {
             h.assertTrue(!c.isAlive(), "the downed cat should have bled out");
-            rules.getRule(com.kittytalents.registry.ModGameRules.CAT_DEATH).set(false, h.getLevel().getServer());
+            rules.set(com.kittytalents.registry.ModGameRules.CAT_DEATH.get(), false, h.getLevel().getServer());
         });
     }
 }

@@ -376,7 +376,7 @@ public final class TwineMoves {
         double dodgeSpeed = 1.15D + (cat.getTalentLevel(Talents.FELINE_AGILITY) * 0.05D);
         cat.setDeltaMovement(dodgeDir.x * dodgeSpeed, 0.22D, dodgeDir.z * dodgeSpeed);
         cat.needsSync = true;
-        cat.setInvulnerableTime(15); // Dodge i-frames
+        cat.damageCooldownTime = 15; // Dodge i-frames (26.x hit cooldown; invulnerableTime would be full invulnerability)
 
         level.playSound(null, cat.getX(), cat.getY(), cat.getZ(), ModSounds.CAT_DODGE.get(), SoundSource.PLAYERS, 0.9F, 1.2F);
 

@@ -8,7 +8,8 @@
     "LivingEntityMixin",
     "PlayerMixin",
     "ServerLevelMixin",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "RegistryDataLoaderGameTestMixin"
   ],
   "client": [
     "client.LocalPlayerMixin",

@@ -9,15 +9,12 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModItems;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.server.level.ServerPlayer;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -26,18 +23,16 @@ import static com.kittytalents.test.KittyTalentGameTests.leave;
  * 4.0 Phase 5: the Gear tab's real slots. Clicks go through {@link CatTalentMenu#clicked} exactly as a client's
  * container clicks do on the server, so these cover drag (pick up + place), shift-click and plain click.
  */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyGearGameTests {
 
-    private static TalentedCat ownedCat(GameTestHelper h, FakePlayer owner) {
+    private static TalentedCat ownedCat(GameTestHelper h, ServerPlayer owner) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.tame(owner);
         c.setCatMode(CatMode.STAY);
         return c;
     }
 
-    private static CatTalentMenu open(FakePlayer p, TalentedCat c) {
+    private static CatTalentMenu open(ServerPlayer p, TalentedCat c) {
         CatTalentMenu menu = new CatTalentMenu(1, p.getInventory(), c);
         p.containerMenu = menu;
         return menu;
@@ -49,19 +44,19 @@ public class KittyGearGameTests {
     }
 
     /** Drag: pick the stack up from the inventory slot, drop it on the gear slot. */
-    private static void drag(CatTalentMenu m, FakePlayer p, int inv, int gearSlot) {
+    private static void drag(CatTalentMenu m, ServerPlayer p, int inv, int gearSlot) {
         m.clicked(menuIndex(inv), 0, ContainerInput.PICKUP, p);
         m.clicked(gearSlot, 0, ContainerInput.PICKUP, p);
     }
 
-    private static void give(FakePlayer p, int inv, Item item, int count) {
+    private static void give(ServerPlayer p, int inv, Item item, int count) {
         p.getInventory().setItem(inv, new ItemStack(item, count));
     }
 
     /** Every slot accepts its own kind of item and rejects the others, by drag. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testEachGearSlotAcceptsTheRightItems(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = ownedCat(h, p);
             c.setTalentLevel(Talents.CAT_ARMORY, 5);
@@ -90,9 +85,9 @@ public class KittyGearGameTests {
     }
 
     /** 5.0: basic gear needs no talent; diamond (rank 1) and netherite (rank 3) are gated by drag and shift-click alike. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testRankGatedGearIsRefusedEveryWay(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = ownedCat(h, p);
             CatTalentMenu m = open(p, c);
@@ -120,9 +115,9 @@ public class KittyGearGameTests {
     }
 
     /** Shift-click moves items both ways; gear slots hold one item; swapping puts the old item on the cursor. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testShiftClickBothWaysAndSwap(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = ownedCat(h, p);
             c.setTalentLevel(Talents.CAT_ARMORY, 5);
@@ -149,10 +144,10 @@ public class KittyGearGameTests {
     }
 
     /** A player without EQUIP permission can't take or put gear through the menu. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testStrangerCannotUseGearSlots(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
-        FakePlayer stranger = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer stranger = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat c = ownedCat(h, owner);
             c.setEquippedWeapon(new ItemStack(Items.WOODEN_SWORD));

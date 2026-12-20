@@ -117,9 +117,17 @@ public class ForgeEvents {
     /** Persistent-data key: the day number of the owner's last morning gifts (5.1.1). */
     public static final String GIFT_DAY_KEY = "kittytalents_gift_day";
 
-    public static void onPlayerWakeUp(Player player) {
+    /**
+     * Forge's PlayerWakeUpEvent, from {@code Player#stopSleepInBed} ({@code ServerPlayerMixin}): {@code wakeImmediately}
+     * and {@code updateLevel} are its two arguments; both false only when the night passed.
+     */
+    public static void onPlayerWakeUp(Player player, boolean wakeImmediately, boolean updateLevel) {
         Level level = player.level();
         if (!level.isClientSide()) {
+            // 5.1.1 (player report): gifts only come when the night actually passed. Leaving the bed by hand
+            // (updateLevel) or being woken early (wakeImmediately) used to gift too, so sleep-and-leave farmed gifts
+            // without limit. The day guard keeps it to one round of gifts per morning whatever wakes the player.
+            if (wakeImmediately || updateLevel) return;
             long day = level.getOverworldClockTime() / 24000L;
             var data = com.kittytalents.platform.Attachments.persistentData(player);
             if (data.contains(GIFT_DAY_KEY) && data.getLongOr(GIFT_DAY_KEY, Long.MIN_VALUE) == day) return;

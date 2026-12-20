@@ -80,6 +80,12 @@ public final class KittyTalents implements ModInitializer {
 
         com.kittytalents.compat.tacz.TacZCompat.isLoaded();
         com.kittytalents.compat.curios.CuriosCompat.init();
+        // Game test servers only (-Dfabric-api.gametest): the stand-in addon, a deterministic world, and the tests.
+        if (com.kittytalents.test.FabricGameTestRegistration.enabled()) {
+            com.kittytalents.test.TestAddon.register();
+            com.kittytalents.test.GameTestWorldSetup.init();
+            com.kittytalents.test.FabricGameTestRegistration.registerFunctions();
+        }
         LOGGER.info("Kitty Talents initialized successfully!");
     }
 
@@ -170,9 +176,7 @@ public final class KittyTalents implements ModInitializer {
             ForgeEvents.onPlayerChangedDimension(player, from, to);
         });
         EntityTrackingEvents.START_TRACKING.register(ForgeEvents::onStartTracking);
-        EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
-            if (entity instanceof Player player) ForgeEvents.onPlayerWakeUp(player);
-        });
+        // Waking up: ServerPlayerMixin#kt$wakeUp (it needs stopSleepInBed's arguments, which STOP_SLEEPING lacks).
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, be) -> ForgeEvents.onBlockBreak(level, pos, state));
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
                 hit == null ? net.minecraft.world.InteractionResult.PASS : ForgeEvents.onEntityInteract(player, entity, hand));

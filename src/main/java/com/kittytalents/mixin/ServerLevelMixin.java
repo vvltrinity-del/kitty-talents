@@ -13,6 +13,14 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class ServerLevelMixin {
     @WrapMethod(method = "addEntity")
     private boolean kt$addFresh(Entity entity, Operation<Boolean> original) {
+        // 6.1: a stale copy of a cat rebuilt with the Producer Stick is refused, as Forge's cancelled join does
+        // (Fabric's load event cannot cancel; copies loaded with a chunk are discarded by CatRecovery instead).
+        if (entity instanceof com.kittytalents.entity.TalentedCat cat
+                && com.kittytalents.core.CatDirectory.get((ServerLevel) (Object) this).isStale(cat)) {
+            com.kittytalents.KittyTalents.LOGGER.info("[Cat Directory] Refused a stale copy of {} ({}): the cat was rebuilt",
+                    cat.getName().getString(), cat.getUUID());
+            return false;
+        }
         return FabricHooks.addingFresh(() -> original.call(entity));
     }
 

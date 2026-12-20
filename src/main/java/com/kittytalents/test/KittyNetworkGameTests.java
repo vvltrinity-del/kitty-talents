@@ -12,16 +12,12 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.talent.Talents;
 import com.kittytalents.work.CatJob;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.item.DyeColor;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Phase 7: malicious-packet tests. Each packet's server handler ({@code apply}) is fed what a modified client could
@@ -29,8 +25,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * control without a session. Every refusal must leave the cat unchanged. Plus the Twine lifecycle edge cases: the
  * player's body must always be restored.
  */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyNetworkGameTests {
 
     private static TalentedCat cat(GameTestHelper h, BlockPos pos, ServerPlayer owner) {
@@ -40,7 +34,7 @@ public class KittyNetworkGameTests {
         return c;
     }
 
-    private static FakePlayer join(GameTestHelper h, BlockPos rel) {
+    private static ServerPlayer join(GameTestHelper h, BlockPos rel) {
         return KittyTalentGameTests.joinFakeOwner(h, rel);
     }
 
@@ -53,7 +47,7 @@ public class KittyNetworkGameTests {
 
     // ------------------------------------------------------------------ matrix
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testPermissionMatrix(GameTestHelper h) {
         for (CatAction a : CatAction.values()) {
             h.assertTrue(CatPermissions.allows(CatPermissions.Role.OWNER, a), "Owner must be allowed " + a);
@@ -71,10 +65,10 @@ public class KittyNetworkGameTests {
     // ------------------------------------------------------------------ wrong owner
 
     /** A stranger (not owner, not co-owner) can't change anything about someone else's cat. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testStrangerPacketsAreRefused(GameTestHelper h) {
-        FakePlayer owner = join(h, new BlockPos(3, 2, 2));
-        FakePlayer stranger = join(h, new BlockPos(2, 2, 3));
+        ServerPlayer owner = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer stranger = join(h, new BlockPos(2, 2, 3));
         try {
             stranger.getAbilities().instabuild = true; // so item costs can't be the reason for a refusal
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
@@ -128,11 +122,11 @@ public class KittyNetworkGameTests {
     }
 
     /** Co-owners get the shared actions but not the owner-only ones; they can leave, not kick other co-owners. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testCoOwnerPermissions(GameTestHelper h) {
-        FakePlayer owner = join(h, new BlockPos(3, 2, 2));
-        FakePlayer trusted = join(h, new BlockPos(2, 2, 3));
-        FakePlayer other = join(h, new BlockPos(1, 2, 2));
+        ServerPlayer owner = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer trusted = join(h, new BlockPos(2, 2, 3));
+        ServerPlayer other = join(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
             c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().name());
@@ -156,8 +150,8 @@ public class KittyNetworkGameTests {
             h.assertFalse(c.isTrusted(trusted), "co-owner should be gone after leaving");
             h.assertFalse(PacketChangeCatMode.apply(trusted, id, CatMode.GUARD.ordinal()), "ex-co-owner still has access");
 
-            // Co-owners must be online real players: a FakePlayer name is never accepted.
-            h.assertFalse(PacketManageTrust.apply(owner, id, PacketManageTrust.ADD, trusted.getGameProfile().name()), "FakePlayer added as co-owner");
+            // Co-owners must be online real players: a ServerPlayer name is never accepted.
+            h.assertFalse(PacketManageTrust.apply(owner, id, PacketManageTrust.ADD, trusted.getGameProfile().name()), "ServerPlayer added as co-owner");
             h.assertTrue(PacketManageTrust.apply(owner, id, PacketManageTrust.REMOVE, other.getUUID().toString()) && !c.isTrusted(other), "owner remove");
             h.succeed();
         } finally {
@@ -167,9 +161,9 @@ public class KittyNetworkGameTests {
 
     // ------------------------------------------------------------------ out-of-range values
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testOutOfRangeValuesAreRefused(GameTestHelper h) {
-        FakePlayer owner = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer owner = join(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
             int id = c.getId();
@@ -213,9 +207,9 @@ public class KittyNetworkGameTests {
 
     // ------------------------------------------------------------------ far away
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testFarAwayCatIsRefused(GameTestHelper h) {
-        FakePlayer owner = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer owner = join(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
             int id = c.getId();
@@ -244,9 +238,9 @@ public class KittyNetworkGameTests {
 
     // ------------------------------------------------------------------ non-cat entity ids
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testNonCatEntityIdIsRefused(GameTestHelper h) {
-        FakePlayer owner = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer owner = join(h, new BlockPos(3, 2, 2));
         try {
             Pig pig = h.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 2, 2));
             pig.setNoAi(true);
@@ -275,10 +269,10 @@ public class KittyNetworkGameTests {
 
     // ------------------------------------------------------------------ Twine control
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTwineControlNeedsTheSession(GameTestHelper h) {
-        FakePlayer owner = join(h, new BlockPos(3, 2, 2));
-        FakePlayer trusted = join(h, new BlockPos(2, 2, 3));
+        ServerPlayer owner = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer trusted = join(h, new BlockPos(2, 2, 3));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
             c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().name());
@@ -318,7 +312,7 @@ public class KittyNetworkGameTests {
         h.assertFalse(TwineManager.isPlayerTwined(p.getUUID()), "player still twined " + when);
         h.assertFalse(c.isTwined(), "cat still twined " + when);
         h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "body not restored " + when);
-        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || p.getPersistentData().contains(TwineManager.BODY_TAG), "body record left " + when);
+        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || com.kittytalents.platform.Attachments.persistentData(p).contains(TwineManager.BODY_TAG), "body record left " + when);
     }
 
     private static TalentedCat twine(GameTestHelper h, ServerPlayer p, BlockPos pos) {
@@ -330,9 +324,9 @@ public class KittyNetworkGameTests {
 
     // ------------------------------------------------------------------ Twine edge cases
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTwineEndsWhenCatIsRemovedOrDies(GameTestHelper h) {
-        FakePlayer p = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat a = twine(h, p, new BlockPos(2, 2, 2));
             a.discard(); // chunk unload, dimension change and habitats all go through Entity#remove
@@ -347,22 +341,22 @@ public class KittyNetworkGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTwineEndsOnPlayerDeathLogoutAndDimensionChange(GameTestHelper h) {
-        FakePlayer p = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
-            var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
             TalentedCat a = twine(h, p, new BlockPos(2, 2, 2));
-            bus.post(new net.minecraftforge.event.entity.living.LivingDeathEvent(p, p.damageSources().genericKill()));
+            com.kittytalents.platform.event.KTEvents.LIVING_DEATH.post(new com.kittytalents.platform.event.LivingDeathEvent(p, p.damageSources().genericKill()));
             assertRestored(h, p, a, "after the player died");
 
             TalentedCat b = twine(h, p, new BlockPos(4, 2, 2));
-            bus.post(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+            com.kittytalents.event.ForgeEvents.onPlayerLogout(p); // what ServerPlayConnectionEvents.DISCONNECT calls
             assertRestored(h, p, b, "after logout");
 
             TalentedCat c = twine(h, p, new BlockPos(2, 2, 4));
-            bus.post(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,
-                    net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER));
+            // what AFTER_PLAYER_CHANGE_LEVEL calls
+            com.kittytalents.event.ForgeEvents.onPlayerChangeDim(p);
+            com.kittytalents.event.ForgeEvents.onPlayerChangedDimension(p, h.getLevel(), h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER));
             assertRestored(h, p, c, "after a dimension change");
             h.succeed();
         } finally {
@@ -371,9 +365,9 @@ public class KittyNetworkGameTests {
     }
 
     /** Switching cats keeps one session; a late end call for the old cat must not end the new one. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testSwitchingCatsKeepsOneSession(GameTestHelper h) {
-        FakePlayer p = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat a = twine(h, p, new BlockPos(2, 2, 2));
             TalentedCat b = cat(h, new BlockPos(4, 2, 2), p);
@@ -391,15 +385,15 @@ public class KittyNetworkGameTests {
     }
 
     /** Crash safety: body flags saved in player data are restored on the next login. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testBodyFlagsRestoredOnLogin(GameTestHelper h) {
-        FakePlayer p = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
             TwineManager.hideDormantBody(p); // what a session does, then the server "crashes" before ending it
-            h.assertTrue(p.isInvisible() && p.isInvulnerable() && p.getPersistentData().contains(TwineManager.BODY_TAG), "body should be hidden");
+            h.assertTrue(p.isInvisible() && p.isInvulnerable() && com.kittytalents.platform.Attachments.persistentData(p).contains(TwineManager.BODY_TAG), "body should be hidden");
             TwineManager.restoreOnLogin(p);
             h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "login did not restore the body");
-            h.assertFalse(p.getPersistentData().contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
+            h.assertFalse(com.kittytalents.platform.Attachments.persistentData(p).contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
             h.succeed();
         } finally {
             leave(h, p);
@@ -407,10 +401,10 @@ public class KittyNetworkGameTests {
     }
 
     /** Removing a co-owner who is twined with the cat ends their session. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testRemovedCoOwnerLosesTwine(GameTestHelper h) {
-        FakePlayer owner = join(h, new BlockPos(3, 2, 2));
-        FakePlayer trusted = join(h, new BlockPos(2, 2, 3));
+        ServerPlayer owner = join(h, new BlockPos(3, 2, 2));
+        ServerPlayer trusted = join(h, new BlockPos(2, 2, 3));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), owner);
             c.addTrustedPlayer(trusted.getUUID(), trusted.getGameProfile().name());

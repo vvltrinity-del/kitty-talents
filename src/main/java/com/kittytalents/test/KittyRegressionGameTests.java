@@ -15,7 +15,6 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModItems;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -23,8 +22,6 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -34,8 +31,6 @@ import static com.kittytalents.test.KittyTalentGameTests.leave;
  * food bowl, revival, mounting, weapons, whistle, statistics, breeding), driven through the same entry points the game
  * uses (CatInteractions#handle for right-clicks, packet apply() for screen actions).
  */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyRegressionGameTests {
 
     private static TalentedCat ownedCat(GameTestHelper h, net.minecraft.world.entity.player.Player owner, BlockPos pos) {
@@ -49,7 +44,7 @@ public class KittyRegressionGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, stack);
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTamingWithCatnipTreat(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -57,7 +52,7 @@ public class KittyRegressionGameTests {
             h.assertTrue(!c.isTame(), "Fresh cat should be wild");
             hold(fp, new ItemStack(ModItems.CATNIP_TREAT.get(), 2));
             CatInteractions.handle(c, fp, InteractionHand.MAIN_HAND);
-            h.assertTrue(c.isTame() && fp.getUUID().equals(c.getOwnerUUID()), "Catnip Treat should tame the cat to the player");
+            h.assertTrue(c.isTame() && (c.getOwnerReference() != null && fp.getUUID().equals(c.getOwnerReference().getUUID())), "Catnip Treat should tame the cat to the player");
             h.assertTrue(fp.getMainHandItem().getCount() == 1, "One treat should be used");
             h.assertTrue(c.getSkillPoints() >= c.startingSkillPoints(), "A newly tamed cat gets its starting points");
             h.succeed();
@@ -67,7 +62,7 @@ public class KittyRegressionGameTests {
     }
 
     /** 4.0 Phase 3: skins come from data/<ns>/kittytalents/skins; a pack skin can be picked; old numbers map to names. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testSkinsAreDatapackDrivenAndMigrate(GameTestHelper h) {
         h.assertTrue(com.kittytalents.skin.CatSkins.all().size() >= 17, "The 17 built-in skins should load from the datapack, got "
                 + com.kittytalents.skin.CatSkins.all().size());
@@ -93,11 +88,11 @@ public class KittyRegressionGameTests {
             TalentedCat c = ownedCat(h, fp, new BlockPos(2, 2, 2));
             h.assertFalse(PacketChangeCatSkin.apply(fp, c.getId(), "testpack:sunset"), "Unknown skin must be refused");
             var list = new java.util.ArrayList<>(before);
-            list.add(new com.kittytalents.skin.CatSkins.Skin(new net.minecraft.resources.ResourceLocation("testpack", "sunset"), "Sunset",
-                    new net.minecraft.resources.ResourceLocation("testpack", "textures/sunset.png"), 5, java.util.List.of()));
+            list.add(new com.kittytalents.skin.CatSkins.Skin(net.minecraft.resources.Identifier.fromNamespaceAndPath("testpack", "sunset"), "Sunset",
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("testpack", "textures/sunset.png"), 5, java.util.List.of()));
             com.kittytalents.skin.CatSkins.set(list);
             h.assertTrue(PacketChangeCatSkin.apply(fp, c.getId(), "testpack:sunset") && "testpack:sunset".equals(c.getSkin()), "Pack skin should apply");
-            var saved = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var saved = com.kittytalents.util.NbtCompat.saveEntity(c);
             h.assertTrue("testpack:sunset".equals(saved.getStringOr("Skin", "")), "Skin should save by name");
             h.succeed();
         } finally {
@@ -106,7 +101,7 @@ public class KittyRegressionGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testNamingCollarAndSkinFromScreenAndDye(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -134,7 +129,7 @@ public class KittyRegressionGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testFeedingRestoresHungerAndHealth(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -153,11 +148,11 @@ public class KittyRegressionGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @KTGameTest(template = "empty", timeoutTicks = 300)
     public static void testHungryCatEatsFromFoodBowl(GameTestHelper h) {
         BlockPos bowlPos = new BlockPos(5, 2, 5);
         h.setBlock(bowlPos, ModBlocks.CAT_FOOD_BOWL.get());
-        CatFoodBowlBlockEntity bowl = (CatFoodBowlBlockEntity) h.getBlockEntity(bowlPos);
+        CatFoodBowlBlockEntity bowl = h.getBlockEntity(bowlPos, CatFoodBowlBlockEntity.class);
         h.assertTrue(bowl != null, "Bowl block entity should exist");
         bowl.getInventory().insertItem(0, new ItemStack(Items.COOKED_SALMON, 8), false);
         // A real owner: vanilla's sit goal keeps a tamed cat with no owner sitting forever.
@@ -173,7 +168,7 @@ public class KittyRegressionGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testGoldenAppleRevivesDownedCat(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -192,7 +187,7 @@ public class KittyRegressionGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testCatMountTalentLetsOwnerRide(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -212,7 +207,7 @@ public class KittyRegressionGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testRightClickSwordEquipsWeapon(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -226,7 +221,7 @@ public class KittyRegressionGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testWhistleOnlyCommandsYourCats(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         var other = joinFakeOwner(h, new BlockPos(6, 2, 6));
@@ -245,22 +240,22 @@ public class KittyRegressionGameTests {
         }
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testKillStatisticsAreRecorded(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
-        c.setTame(true);
+        c.setTame(true, true);
         c.setCatMode(CatMode.STAY);
         Zombie z = h.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 2));
         z.setHealth(1.0F);
         int kills = c.getTotalKills(), hostile = c.getHostileKills();
-        c.doHurtTarget(z);
+        c.doHurtTarget((net.minecraft.server.level.ServerLevel) c.level(), z);
         h.assertTrue(!z.isAlive(), "Zombie on 1 HP should die");
         h.assertTrue(c.getTotalKills() == kills + 1 && c.getHostileKills() == hostile + 1, "Kill counters should rise");
         h.assertTrue(c.getDamageDealt() > 0, "Damage dealt should be recorded");
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testBreedingTwoCatsGivesTamedTalentedKitten(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -269,7 +264,7 @@ public class KittyRegressionGameTests {
             var child = a.getBreedOffspring(h.getLevel(), b);
             h.assertTrue(child instanceof TalentedCat, "Offspring should be a Talented Cat");
             TalentedCat kitten = (TalentedCat) child;
-            h.assertTrue(kitten.isTame() && fp.getUUID().equals(com.kittytalents.util.Owners.uuid(kitten)), "Kitten should belong to the parents' owner");
+            h.assertTrue(kitten.isTame() && (kitten.getOwnerReference() != null && fp.getUUID().equals(kitten.getOwnerReference().getUUID())), "Kitten should belong to the parents' owner");
             h.assertTrue(kitten.getProductionTier() != null && kitten.getCatVariant() != null, "Kitten needs a tier and variant");
             h.succeed();
         } finally {
@@ -283,18 +278,19 @@ public class KittyRegressionGameTests {
     }
 
     /** Test-only RegisterCatGoalsEvent listener (the way an addon would use the API). */
-    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = KittyTalents.MODID)
     public static final class ApiListener {
-        @net.minecraftforge.eventbus.api.SubscribeEvent
+        /** GameTest runs only ({@link FabricGameTestRegistration#registerFunctions}): real games never get the marker goal. */
+        static void register() {
+            com.kittytalents.api.event.RegisterCatGoalsEvent.BUS.addListener(ApiListener::addMarker);
+        }
+
         public static void addMarker(com.kittytalents.api.event.RegisterCatGoalsEvent event) {
-            // GameTest runs only: this class ships in the jar, real games must not get the marker goal.
-            if (System.getProperty("forge.enabledGameTestNamespaces") == null) return;
             event.addGoal(com.kittytalents.api.CatGoalBand.NEEDS, new ApiMarkerGoal());
         }
     }
 
     /** Addon goals arrive once per cat, in the requested band, and are not duplicated when the cat is reloaded. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testAddonGoalsRegisterOncePerCat(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         java.util.function.Supplier<java.util.List<Integer>> markers = () -> c.goalSelector.getAvailableGoals().stream()
@@ -302,17 +298,17 @@ public class KittyRegressionGameTests {
         h.assertTrue(markers.get().equals(java.util.List.of(com.kittytalents.api.CatGoalBand.NEEDS.priority())),
                 "Expected one marker goal in NEEDS, got " + markers.get());
         // Reload the same entity into the level (what a chunk reload does): no extra goals.
-        net.minecraft.nbt.CompoundTag tag = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        c.load(tag);
+        net.minecraft.nbt.CompoundTag tag = com.kittytalents.util.NbtCompat.saveEntity(c);
+        com.kittytalents.util.NbtCompat.loadEntity(c, tag);
         h.assertTrue(markers.get().size() == 1, "Reloading must not add the goal again: " + markers.get());
         h.succeed();
     }
 
     /** Inferno Cat mastery "Phoenix": a rank-5 cat takes no fire damage of any kind (playtest report). */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testInfernoMasteryMakesCatFireImmune(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
-        c.setTame(true);
+        c.setTame(true, true);
         c.setCatMode(CatMode.STAY);
         var ds = h.getLevel().damageSources();
         c.setTalentLevel(Talents.INFERNO_CAT, Talents.INFERNO_CAT.getMaxLevel() - 1);
@@ -322,7 +318,7 @@ public class KittyRegressionGameTests {
         c.setTalentLevel(Talents.INFERNO_CAT, Talents.INFERNO_CAT.getMaxLevel());
         StringBuilder hurtBy = new StringBuilder();
         for (var src : java.util.List.of(ds.onFire(), ds.inFire(), ds.lava(), ds.hotFloor())) {
-            c.setInvulnerableTime(0);
+            c.damageCooldownTime = 0; // 26.x hit cooldown (1.20.1: setInvulnerableTime(0))
             float before = c.getHealth();
             c.hurt(src, 3.0F);
             if (c.getHealth() < before) hurtBy.append(src.getMsgId()).append(' ');
@@ -338,7 +334,7 @@ public class KittyRegressionGameTests {
     }
 
     /** Passive talents keep working while the cat sits (playtest: Flameward did nothing for a sitting cat). */
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @KTGameTest(template = "empty", timeoutTicks = 100)
     public static void testPassiveTalentsWorkWhileSitting(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         TalentedCat c = ownedCat(h, fp, new BlockPos(2, 2, 2));
@@ -353,7 +349,7 @@ public class KittyRegressionGameTests {
     }
 
     /** Playtest crash: following cats crossing a dimension ran the portal search and threw a NullPointerException. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testFollowingCatsComeAlongThroughDimensions(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -403,7 +399,7 @@ public class KittyRegressionGameTests {
         return apiTalent;
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testAddonTalentAndAbilityThroughApi(GameTestHelper h) {
         var t = apiTalent();
         var fp = joinFakeOwner(h, new BlockPos(3, 2, 2));
@@ -424,10 +420,10 @@ public class KittyRegressionGameTests {
             c.hurt(h.getLevel().damageSources().generic(), 4.0F);
             h.assertTrue(Math.abs((hp - c.getHealth()) - 2.0F) < 0.01F, "Addon effect should halve 4 damage to 2, took " + (hp - c.getHealth()));
 
-            net.minecraft.nbt.CompoundTag tag = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            net.minecraft.nbt.CompoundTag tag = com.kittytalents.util.NbtCompat.saveEntity(c);
             tag.remove("UUID");
             TalentedCat copy = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
-            copy.load(tag);
+            com.kittytalents.util.NbtCompat.loadEntity(copy, tag);
             h.assertTrue(copy.getTalentLevel(t) == 1, "Addon talent rank should survive save/load");
 
             var ability = com.kittytalents.ability.CatAbilities.get("kttest_purr_test");
@@ -443,10 +439,10 @@ public class KittyRegressionGameTests {
     }
 
     /** Playtest: Sky Feline AI cats were flung around (glide multiplied horizontal speed every falling tick). */
-    @GameTest(template = "arena", timeoutTicks = 60)
+    @KTGameTest(template = "arena", timeoutTicks = 60)
     public static void testSkyFelineGlideNeverSpeedsUp(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(16, 22, 16));
-        c.setTame(true);
+        c.setTame(true, true);
         c.setCatMode(CatMode.WANDER);
         c.setNoAi(true); // physics only
         c.setTalentLevel(Talents.SKY_FELINE, Talents.SKY_FELINE.getMaxLevel());
@@ -462,7 +458,7 @@ public class KittyRegressionGameTests {
     }
 
     /** Playtest: Twined Sky Feline climbed slowly while Space was held, then shot off on release and untwined. */
-    @GameTest(template = "arena", timeoutTicks = 100)
+    @KTGameTest(template = "arena", timeoutTicks = 100)
     public static void testTwinedSkyFelineClimbsAndGlides(GameTestHelper h) {
         var fp = joinFakeOwner(h, new BlockPos(16, 2, 18));
         TalentedCat c = ownedCat(h, fp, new BlockPos(16, 2, 16));
@@ -491,7 +487,7 @@ public class KittyRegressionGameTests {
     // ---- 4.0 Phase 2: 3D blocks ----
 
     /** Every block keeps a solid hitbox in every facing (shapes are rotated from the north model). */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testBlockFacingAndShapes(GameTestHelper h) {
         var blocks = java.util.List.of(ModBlocks.CAT_FOOD_BOWL.get(), ModBlocks.CAT_BED.get(), ModBlocks.CAT_SCRATCHER.get(),
                 ModBlocks.CAT_BATH.get(), ModBlocks.CAT_RICE_MILL.get(), ModBlocks.KITTY_HABITAT.get(), ModBlocks.FEEDING_STATION.get(),
@@ -509,11 +505,11 @@ public class KittyRegressionGameTests {
     }
 
     /** The bowl's model shows how full it is. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testFoodBowlShowsFillLevel(GameTestHelper h) {
         BlockPos pos = new BlockPos(3, 2, 3);
         h.setBlock(pos, ModBlocks.CAT_FOOD_BOWL.get());
-        CatFoodBowlBlockEntity bowl = (CatFoodBowlBlockEntity) h.getBlockEntity(pos);
+        CatFoodBowlBlockEntity bowl = h.getBlockEntity(pos, CatFoodBowlBlockEntity.class);
         java.util.function.IntSupplier fill = () -> h.getLevel().getBlockState(h.absolutePos(pos)).getValue(com.kittytalents.block.CatFoodBowlBlock.FOOD);
         h.assertTrue(fill.getAsInt() == 0, "Empty bowl shows empty");
         bowl.getInventory().insertItem(0, new ItemStack(Items.COOKED_COD, 4), false);
@@ -527,7 +523,7 @@ public class KittyRegressionGameTests {
     }
 
     /** Cat Tree: placed and broken as a pair, drops one item. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testCatTreeIsTwoBlocksTall(GameTestHelper h) {
         BlockPos lower = new BlockPos(3, 2, 3);
         var tree = ModBlocks.CAT_TREE.get().defaultBlockState();
@@ -546,7 +542,7 @@ public class KittyRegressionGameTests {
     }
 
     /** A wandering cat finds a Cat Tree, hops onto the perch and keeps watch (hostiles glow). */
-    @GameTest(template = "arena", timeoutTicks = 400)
+    @KTGameTest(template = "arena", timeoutTicks = 400)
     public static void testCatPerchesOnCatTreeAndKeepsWatch(GameTestHelper h) {
         com.kittytalents.ai.goal.CatPerchGoal.setSearchChanceForTests(1);
         var fp = joinFakeOwner(h, new BlockPos(20, 2, 20));

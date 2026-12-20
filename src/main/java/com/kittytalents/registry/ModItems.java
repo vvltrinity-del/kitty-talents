@@ -209,7 +209,7 @@ public class ModItems {
             () -> new ProductivityUpgradeItem(new Item.Properties().setId(ITEMS.key("upgrade_productivity_6")), ProductivityUpgradeItem.Tier.DIRE));
 
     public static final RegistryObject<Item> UPGRADE_SMELTER = ITEMS.register("upgrade_smelter",
-            () -> new SmelterUpgradeItem(new Item.Properties().setId(ITEMS.key("upgrade_smelter")).stacksTo(16).rarity(Rarity.UNCOMMON)));
+            () -> new SmelterUpgradeItem(new Item.Properties().setId(ITEMS.key("upgrade_smelter")).stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     // 6.0 Tactical & Cosmetic Accessories
     public static final RegistryObject<Item> TACTICAL_VISOR = ITEMS.register("tactical_visor",

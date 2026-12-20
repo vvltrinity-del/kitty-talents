@@ -1675,7 +1675,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     @Override
     public EntityDimensions getDefaultDimensions(Pose pose) {
-        EntityDimensions d = super.getDefaultDimensions(pose).scale(getCatScale());
+        // 26.x vanilla Cat gives every baby one fixed box; ours grows with the growth stage, as on 1.20.1.
+        EntityDimensions base = this.isBaby() ? this.getType().getDimensions().scale(getAgeScale()) : super.getDefaultDimensions(pose);
+        EntityDimensions d = base.scale(getCatScale());
         return d.withEyeHeight(d.height() * 0.85F);
     }
 
@@ -1796,7 +1798,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             // Nekomata Dual Strike Perk
             if (getMutation() == CatBreedingManager.MutationType.NEKOMATA && entity.isAlive() && !this.isDualStriking) {
                 this.isDualStriking = true;
-                entity.setInvulnerableTime(0);
+                // 26.x: the hit cooldown is damageCooldownTime (invulnerableTime is now full invulnerability).
+                if (entity instanceof LivingEntity le) le.damageCooldownTime = 0;
                 doHurtTarget(level, entity);
                 this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.85F, 1.4F);
                 this.isDualStriking = false;
@@ -2332,8 +2335,15 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         CompoundTag tag = com.kittytalents.util.NbtCompat.read(input);
-        // Upgrade old saves in place before reading any field (ForgeData is already loaded into com.kittytalents.platform.Attachments.persistentData(this)).
-        CatSchema.migrate(tag, com.kittytalents.platform.Attachments.persistentData(this));
+        // A cat saved by a Forge build keeps its persistent data in root.ForgeData, which Forge loads into
+        // getPersistentData() and Fabric does not: take it into the attachment so the migration below sees it.
+        CompoundTag persistent = com.kittytalents.platform.Attachments.persistentData(this);
+        CompoundTag forgeData = tag.getCompoundOrEmpty("ForgeData");
+        for (String key : forgeData.keySet()) {
+            if (!persistent.contains(key)) persistent.put(key, forgeData.get(key).copy());
+        }
+        // Upgrade old saves in place before reading any field.
+        CatSchema.migrate(tag, persistent);
         this.generation = tag.getLongOr(com.kittytalents.core.CatDirectory.KEY_GENERATION, 0L);
         if (tag.contains("CatLevel")) setCatLevel(tag.getIntOr("CatLevel", 0));
         setCatXp(tag.getIntOr("CatXp", 0));

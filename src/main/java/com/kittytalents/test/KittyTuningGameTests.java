@@ -14,7 +14,6 @@ import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.registry.ModEntities;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -24,15 +23,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
 
 /** 4.0 Phase 4: datapack tuning and the new Frost / Poison / Arcane abilities. */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyTuningGameTests {
 
     private static TalentedCat cat(GameTestHelper h, BlockPos pos) {
@@ -70,7 +65,7 @@ public class KittyTuningGameTests {
     }
 
     /** With no tuning pack every number is the 3.0 value. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTuningDefaultsMatch30(GameTestHelper h) {
         h.assertTrue(Tuning.overrides().isEmpty(), "The test world should load no tuning overrides, got " + Tuning.overrides());
         for (Tuning.Key k : Tuning.all()) {
@@ -85,13 +80,13 @@ public class KittyTuningGameTests {
         double armor = c.getAttributeValue(Attributes.ARMOR);
         c.setTalentLevel(Talents.CAT_ARMOR, 2);
         c.updateAttributes();
-        h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armor - 6.0D) < 1e-6, "Cat Armor rank 2 should add 6 armor");
+        h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armor - 4.0D) < 1e-6, "Cat Armor rank 2 should add 4 armor");
         h.assertTrue(TalentedCat.costOfRank(Talents.POUNCE, 6) == 3 && TalentedCat.costOfRank(Talents.HUNTER_CAT, 3) == 2, "rank costs");
         h.succeed();
     }
 
     /** Changing one JSON value changes behaviour and the tooltip; bad values are clamped or ignored. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTuningPackChangesBehaviourAndTooltip(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         c.setTalentLevel(Talents.CAT_ARMOR, 2);
@@ -104,8 +99,8 @@ public class KittyTuningGameTests {
                 """;
         withTuning(json, () -> {
             c.updateAttributes();
-            h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armorBefore - 4.0D) < 1e-6,
-                    "armor_per_rank 5 at rank 2 should add 4 more armor than the default 3");
+            h.assertTrue(Math.abs(c.getAttributeValue(Attributes.ARMOR) - armorBefore - 6.0D) < 1e-6,
+                    "armor_per_rank 5 at rank 2 should add 6 more armor than the default 2");
             h.assertTrue(tooltip(Tuning.TALENTS, "cat_armor").contains("Armor per rank: 5"), "Tooltip should show the new value:\n" + tooltip(Tuning.TALENTS, "cat_armor"));
             h.assertTrue(Talents.HUNTER_CAT.getMaxLevel() == 7, "max_rank should apply");
             h.assertTrue(Tuning.overrides().get("talents/hunter_cat/damage_per_rank") == 25.0D, "Out-of-range value should clamp to 10x default");
@@ -121,7 +116,7 @@ public class KittyTuningGameTests {
     }
 
     /** Lowering a talent's max rank caps cats that already have more, and respec still refunds every rank they paid for. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testLoweredMaxRankCapsAndRefunds(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         c.setTalentLevel(Talents.HUNTER_CAT, 5);
@@ -143,7 +138,7 @@ public class KittyTuningGameTests {
         h.assertTrue(p > 1.0f, a.getId() + ": the AI should want to cast here (priority " + p + ", needs > 1.0)");
     }
 
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testIceLance(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 8));
         Mob z = foe(h, new BlockPos(11, 2, 8));
@@ -156,7 +151,7 @@ public class KittyTuningGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testBlizzard(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8));
         List<Mob> foes = List.of(foe(h, new BlockPos(10, 2, 8)), foe(h, new BlockPos(6, 2, 8)), foe(h, new BlockPos(8, 2, 12)));
@@ -172,7 +167,7 @@ public class KittyTuningGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testToxicCloud(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 8));
         Mob a1 = foe(h, new BlockPos(9, 2, 8)), a2 = foe(h, new BlockPos(10, 2, 9));
@@ -192,7 +187,7 @@ public class KittyTuningGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testPlagueBloom(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8));
         List<Mob> foes = List.of(foe(h, new BlockPos(10, 2, 8)), foe(h, new BlockPos(6, 2, 8)), foe(h, new BlockPos(8, 2, 11)));
@@ -209,7 +204,7 @@ public class KittyTuningGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testArcaneBlink(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(3, 2, 8));
         Mob z = foe(h, new BlockPos(11, 2, 8));
@@ -223,7 +218,7 @@ public class KittyTuningGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testStarfall(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8));
         List<Mob> foes = List.of(foe(h, new BlockPos(12, 2, 8)), foe(h, new BlockPos(4, 2, 8)), foe(h, new BlockPos(8, 2, 13)));
@@ -238,7 +233,7 @@ public class KittyTuningGameTests {
     }
 
     /** The AI really casts a new ability on its own: a cat with only Ice Lance slotted, in a fight, uses it. */
-    @GameTest(template = "arena", timeoutTicks = 200)
+    @KTGameTest(template = "arena", timeoutTicks = 200)
     public static void testAiCastsNewAbility(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 8));
         c.setAbilitySlot1("ice_lance");

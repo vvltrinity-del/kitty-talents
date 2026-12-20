@@ -24,10 +24,6 @@ sourceSets.main.java {
     exclude 'com/kittytalents/compat/jei/**'
     // Developer harnesses (render matrix, screenshots, perf scene, galleries) are not ported.
     exclude 'com/kittytalents/client/debug/**'
-    // The 1.20.1 @GameTest classes are not ported (26.x game tests are data-driven).
-    exclude 'com/kittytalents/test/*GameTests.java'
-    exclude 'com/kittytalents/test/GameTestWorldSetup.java'
-    exclude 'com/kittytalents/test/TestAddon.java'
 }
 
 loom {
@@ -42,6 +38,16 @@ loom {
         }
         server {
             runDir 'run-server'
+        }
+        // All game tests on a fresh server: ./gradlew runGameTestServer [-PgameTests=<id filter>]
+        // (report in run-gametest/gametest-report.xml). The tests register only under -Dfabric-api.gametest.
+        gameTestServer {
+            server()
+            name 'Game Test Server'
+            runDir 'run-gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${file('run-gametest/gametest-report.xml')}"
+            if (project.hasProperty('gameTests')) vmArg "-Dfabric-api.gametest.filter=${project.property('gameTests')}"
         }
     }
 }
@@ -84,4 +90,8 @@ tasks.named('test', Test).configure {
 
 jar {
     from('LICENSE.txt') { rename { "${it}_${mod_id}" } }
+}
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky (as on 1.20.1)
 }

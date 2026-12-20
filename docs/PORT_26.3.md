@@ -2,11 +2,11 @@
 
 > **Minecraft 26.3 (Wilderness Bound) · Fabric · Java 25.** Branch `mc-26.3-fabric`. The 1.20.1 version stays on `main`.
 
-This is a Fabric 26.3 port of **Kitty Talents 6.1.0**. The talents, worker jobs, combat, Twine, cat care, blocks,
-companion screens, cinematics, Producer Stick recovery and modded armor rendering match 6.1.0; the loader layer uses
+This is a Fabric 26.3 port of **Kitty Talents 6.1.1**. The talents, worker jobs, combat, Twine, cat care, blocks,
+companion screens, cinematics, Producer Stick recovery and modded armor rendering match 6.1.1; the loader layer uses
 Fabric API and small platform shims under `com.kittytalents.platform`.
 
-## What's included up to 6.1.0
+## What's included up to 6.1.1
 
 - **5.1–5.3:** Smelter Upgrade (`upgrade_smelter`), habitat catalysts and multi-output rolling, morning gift guards, portal follower transfer, `GUARD_BASE` patrol/perch/defense AI, `CARE`/`RESET_STATS` co-owner permissions, Advanced Netherite cat armor textures, and improved Habitat screen energy bar and tooltips.
 - **6.0–6.0.1:** Cinematics, Impact Frames, Cutscene Director, Cat Emotes (`H` key + `/ktcinematics`, `/ktemote`), Tactical Visor / Kitsune Mask / Combat Bandana accessories, Captain Focus-Fire squad combos, wall-safe targeting, smooth AI speed easing, Nine Lives / Guardian Revive triggers, and packet title clamping.
@@ -15,20 +15,47 @@ Fabric API and small platform shims under `com.kittytalents.platform`.
   - Modded armor and resource-pack retextures on cats via `DataComponents.EQUIPPABLE`, `EquipmentAssetManager`, and `CatArmorUvRemap`.
   - Cross-dimension Producer Stick (`To Self` / `To Bed`) with zero-loss `Rebuild` from `CatDirectory` snapshots and `KTGeneration` anti-duplication tombstones.
   - Safe removal fixes: late-loading Habitats release housed cats in removal mode and forced chunks are released on server stop.
+- **6.1.1:** fixes for port bugs the 26.3 GameTests found (Producer Stick Rebuild on loaded cats, hit cooldown and dodge, kitten hitbox, Habitat extras, never-cast ability cooldowns); see `docs/CHANGELOG_6.1.1.md`.
 
 ## Build
 
 ```
-JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-6.1.0+fabric.jar
+JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-6.1.1+fabric.jar
 ./gradlew runServer                       # dev server in run-server/
+./gradlew runGameTestServer               # the GameTest suite (report in run-gametest/)
 ```
+
+## How it was tested
+
+- `./gradlew build`: compiles, unit tests pass.
+- `./gradlew runGameTestServer`: the 1.20.1 GameTest suite, ported (245 tests, all but the TaCZ Warden arena), passes
+  245/245. It found port bugs, fixed: see `docs/notes/2026-12-20-gametests-26.3-fabric.md`.
+
+## What changed for players
+
+- **Game rules** live in a registry now: `/gamerule kittytalents:cat_death`, `kittytalents:follower_limit`,
+  `kittytalents:bleed_out_seconds` (1.20.1: `kittyTalentsCatDeath`, ...).
+- **Accessory items** (hats, bowtie, wings, visor, mask, bandana) show their flat item icon in inventories. On the cat
+  they are still the 3D models.
+- **Cats wearing an Elytra** show it in its rest pose (it does not flap).
+- **Spawn egg** uses the vanilla cat egg look.
+- **Key bindings** are in their own "Kitty Talents" category, with the same default keys.
+- **Datapack skins** that point at vanilla cat textures need the 26.x names (`minecraft:textures/entity/cat/cat_tabby.png`,
+  not `tabby.png`); the built-in skins are updated.
 
 ## Not ported (left out of this build)
 
 - **GeckoLib 4 runtime dependency.** `GeckoLibReloadBridge` drives all 13 skeletal animation clips procedurally on
   `KTCatModel` directly (gated behind Cat Animations, default OFF), with classic gun recoil/reload fallbacks.
 - **TacZ, Curios, JEI, Jade, Create and Farmer's Delight integrations.** The hooks are inert stubs.
-- **The in-game GameTests** and developer render/screenshot harnesses.
+- **The developer render/screenshot harnesses**, and the two Warden arena GameTest classes (they need TaCZ).
 - **The Patchouli handbook.**
+- **Claim protection for worker cats.** Worker cats break and place blocks directly, so they raise none of the player
+  break/place events claim mods listen to. The `allowWorkerBlockBreaking` config still turns block breaking off.
+
+## Saves
+
+1.20.1 worlds are not supported. Mod data keeps its old keys (cats, blocks and world data save the same fields), but
+this was only tested on fresh 26.3 worlds.
 
 *This mod was created with AI.*

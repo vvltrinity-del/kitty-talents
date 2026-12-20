@@ -98,7 +98,7 @@ public class ApotheosisCompat {
         // 5. Armor Pierce
         double armorPierce = getAttributeValue(cat, "armor_pierce");
         if (armorPierce > 0.0D) {
-            living.setInvulnerableTime(0);
+            living.damageCooldownTime = 0; // 26.x hit cooldown
             damage += (float) (armorPierce * 2.0D);
         }
 
