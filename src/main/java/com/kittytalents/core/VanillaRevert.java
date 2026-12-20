@@ -125,6 +125,8 @@ public final class VanillaRevert {
         if (cat.hasCustomName()) vanilla.setCustomName(cat.getCustomName());
         vanilla.setPersistenceRequired();
         vanilla.getPersistentData().put(TAG, data);
+        // 6.1: the vanilla cat now carries this cat; drop its Producer Stick snapshot so it can't be rebuilt twice.
+        CatDirectory.get(level).forget(cat.getUUID());
         cat.discard();
         level.addFreshEntity(vanilla);
         return true;
