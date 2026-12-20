@@ -48,10 +48,10 @@ public enum ProductionTier {
      * +4.5 toughness, +6.75 attack damage.
      */
     public int statStep() { return ordinal(); }
-    public double bonusHealth() { return statStep() * 4.0D; }
-    public double bonusArmor() { return statStep() * 1.0D; }
-    public double bonusToughness() { return statStep() * 0.5D; }
-    public double bonusDamage() { return statStep() * 0.75D; }
+    public double bonusHealth() { return statStep() * 3.0D; }
+    public double bonusArmor() { return statStep() * 0.5D; }
+    public double bonusToughness() { return statStep() * 0.25D; }
+    public double bonusDamage() { return statStep() * 0.5D; }
     public String getDisplayName() { return displayName; }
     public int getColorValue() { return colorValue; }
     public ChatFormatting getFormatting() { return formatting; }

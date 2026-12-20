@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 public class TalentedCatRenderer extends MobRenderer<TalentedCat, TalentedCatRenderState, KTCatModel> {
     public TalentedCatRenderer(EntityRendererProvider.Context context) {
         super(context, new KTCatModel(context.bakeLayer(KTCatModel.MAIN)), 0.4F);
+        CatArmorTextures.setEquipmentAssets(context.getEquipmentAssets());
         this.addLayer(new TalentedCatArmorLayer(this, context.getModelSet()));
         this.addLayer(new TalentedCatCollarLayer(this, context.getModelSet()));
         this.addLayer(new TalentedCatWeaponLayer(this));

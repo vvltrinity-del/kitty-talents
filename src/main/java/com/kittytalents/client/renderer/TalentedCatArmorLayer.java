@@ -19,8 +19,16 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.equipment.Equippable;
+
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 
 public class TalentedCatArmorLayer extends KTCatLayer {
     /** Helmet, chest and front-leg guards: a shell 0.3 px out from the skin. */
@@ -71,6 +79,8 @@ public class TalentedCatArmorLayer extends KTCatLayer {
                 default -> model.showOnly(model.leftFrontLeg, model.rightFrontLeg);
             }
 
+            if (renderFromItemTexture(poseStack, buffer, packedLight, stack, slot, model)) return;
+
             boolean isLeather = isLeatherArmor(stack);
             Identifier tex = getFelineArmorLocation(cat, stack, slot, null);
 
@@ -94,6 +104,66 @@ public class TalentedCatArmorLayer extends KTCatLayer {
             renderItem(poseStack, stack, ItemDisplayContext.HEAD, packedLight, cat);
             poseStack.popPose();
         }
+    }
+
+    /**
+     * Renders the piece with a cat-shaped copy of its own equipment armor texture ({@link CatArmorTextures}) when that
+     * is the better look: always for armor we have no hand-made cat texture for (modded materials), and for vanilla
+     * and Advanced Netherite materials when a resource pack replaces the equipment texture, unless the pack also ships
+     * its own {@code kittytalents} cat texture. Returns false to use the built-in cat textures.
+     */
+    private boolean renderFromItemTexture(PoseStack poseStack, KTBuffers buffer, int packedLight,
+                                          ItemStack stack, EquipmentSlot slot, KTCatModel model) {
+        List<EquipmentClientInfo.Layer> layers = CatArmorTextures.getLayers(stack, slot);
+        if (layers.isEmpty()) return false;
+        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+        if (equippable == null || equippable.assetId().isEmpty()) return false;
+        String assetId = equippable.assetId().get().identifier().toString();
+        EquipmentClientInfo.LayerType layerType = CatArmorTextures.layerType(slot);
+        Identifier primarySource = layers.get(0).getTextureLocation(layerType);
+        if (hasBespokeTexture(assetId)) {
+            boolean retextured = CatArmorTextures.isPackOverride(primarySource);
+            if (!retextured || CatArmorTextures.isPackOverride(getFelineArmorLocation(null, stack, slot, null))) {
+                return false;
+            }
+        }
+        boolean renderedAny = false;
+        for (EquipmentClientInfo.Layer layer : layers) {
+            Identifier source = layer.getTextureLocation(layerType);
+            Optional<Identifier> tex = CatArmorTextures.catTexture(source, slot);
+            if (tex.isEmpty()) continue;
+            float r = 1.0F, g = 1.0F, b = 1.0F;
+            if (layer.dyeable().isPresent()) {
+                int defaultColor = layer.dyeable().get().colorWhenUndyed().orElse(0xFFFFFF);
+                int color = DyedItemColor.getOrDefault(stack, defaultColor);
+                r = (float) (color >> 16 & 255) / 255.0F;
+                g = (float) (color >> 8 & 255) / 255.0F;
+                b = (float) (color & 255) / 255.0F;
+            }
+            renderModel(poseStack, buffer, packedLight, !renderedAny && stack.hasFoil(), model, r, g, b, tex.get());
+            renderedAny = true;
+        }
+        return renderedAny;
+    }
+
+    private static final Set<String> VANILLA_MATERIALS = Set.of("leather", "chainmail", "iron", "gold", "diamond", "turtle_scute", "turtle", "netherite");
+
+    /**
+     * Whether a hand-made cat texture exists for this exact equipment asset id: vanilla materials and Advanced
+     * Netherite. Anything else falls through to its own equipment texture when present.
+     */
+    public static boolean hasBespokeTexture(String assetId) {
+        String material = assetId.toLowerCase(Locale.ROOT);
+        String namespace = "minecraft";
+        int idx = material.indexOf(':');
+        if (idx != -1) {
+            namespace = material.substring(0, idx);
+            material = material.substring(idx + 1);
+        }
+        if (namespace.equals("minecraft")) {
+            return VANILLA_MATERIALS.contains(material) || material.matches("netherite_(iron|gold|emerald|diamond)");
+        }
+        return namespace.equals("advancednetherite");
     }
 
     private void renderModel(PoseStack poseStack, KTBuffers buffer, int packedLight, boolean hasFoil, KTCatModel model, float red, float green, float blue, Identifier texture) {

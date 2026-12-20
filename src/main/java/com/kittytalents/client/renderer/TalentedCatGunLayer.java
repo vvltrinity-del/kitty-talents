@@ -36,9 +36,19 @@ public class TalentedCatGunLayer extends KTCatLayer {
         poseStack.pushPose();
         this.getParentModel().translateToAnchor(KTCatModel.Anchor.MOUTH, poseStack);
         poseStack.translate(MOUTH_X, MOUTH_Y, MOUTH_Z);
-        if (cat.getReloadTicks() > 0) {
-            poseStack.rotate(Axis.ZP.rotationDegrees(22.0F));
-            poseStack.rotate(Axis.XP.rotationDegrees(-12.0F));
+        boolean posed = com.kittytalents.client.cinematics.GeckoLibReloadBridge.applyToGunAndRenderMag(
+                poseStack, buffer, packedLight, cat, partialTicks);
+        if (!posed) {
+            int sinceShot = cat.ticksSinceShot();
+            if (sinceShot >= 0 && sinceShot < 5) {
+                float kick = Math.max(0.0F, Math.min(1.0F, 1.0F - (sinceShot + partialTicks) / 5.0F));
+                poseStack.translate(0.0D, 0.0D, kick * 0.05D);
+                poseStack.rotate(Axis.XP.rotationDegrees(kick * 10.0F));
+            }
+            if (cat.getReloadTicks() > 0) {
+                poseStack.rotate(Axis.ZP.rotationDegrees(22.0F));
+                poseStack.rotate(Axis.XP.rotationDegrees(-12.0F));
+            }
         }
         poseStack.rotate(Axis.XP.rotationDegrees(-90.0F));
         poseStack.scale(SCALE, SCALE, SCALE);

@@ -69,6 +69,20 @@ public final class CinematicTriggers {
                 CinematicEventType.ANIM_EMOTE_SALUTE, captain.getId(), 0xFFF59E0B, "", "", 1.0F, false));
     }
 
+    public static void onNineLivesRevive(TalentedCat cat) {
+        if (cat == null || cat.level().isClientSide()) return;
+        String sub = cat.getDisplayName().getString() + " defied death!";
+        PacketHandler.sendNear(cat, 32.0D, new PacketCinematicEvent(
+                CinematicEventType.NINE_LIVES_CLUTCH, cat.getId(), 0xFFFDE047, "NINE LIVES", sub, 1.3F, true));
+    }
+
+    public static void onOwnerSaved(TalentedCat cat, net.minecraft.server.level.ServerPlayer owner) {
+        if (cat == null || owner == null || cat.level().isClientSide()) return;
+        String sub = cat.getDisplayName().getString() + " saved " + owner.getDisplayName().getString() + "!";
+        PacketHandler.sendNear(owner, 32.0D, new PacketCinematicEvent(
+                CinematicEventType.NINE_LIVES_CLUTCH, cat.getId(), 0xFF34D399, "GUARDIAN REVIVE", sub, 1.4F, true));
+    }
+
     public static int elementAccentArgb(FelineElement element) {
         if (element == null) return 0xFFA855F7;
         return switch (element) {

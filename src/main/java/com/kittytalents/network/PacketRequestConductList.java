@@ -3,6 +3,7 @@ package com.kittytalents.network;
 import com.kittytalents.core.CatDirectory;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -30,47 +31,66 @@ public class PacketRequestConductList extends PacketBase {
 
     @Override
     protected void handleServer(ServerPlayer player) {
-        ServerLevel level = player.level();
-        CatDirectory dir = CatDirectory.get(level);
+        PacketHandler.sendToPlayer(new PacketSyncConductList(buildList(player), defaultToBed), player);
+    }
+
+    /** Builds the Producer Stick list for a player across all dimensions (6.1). */
+    public static List<PacketSyncConductList.ConductCatDto> buildList(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
+        CatDirectory dir = CatDirectory.get(player.level());
         UUID ownerUUID = player.getUUID();
 
-        // Ensure any loaded cats in current level are registered
-        for (TalentedCat cat : level.getEntitiesOfClass(TalentedCat.class, player.getBoundingBox().inflate(128.0D))) {
-            if (cat.isOwnedBy(player) || cat.isTrusted(ownerUUID)) {
-                dir.updateCat(cat);
+        // Ensure loaded cats in every dimension are registered with fresh snapshots
+        for (ServerLevel l : server.getAllLevels()) {
+            for (net.minecraft.world.entity.Entity en : l.getAllEntities()) {
+                if (en instanceof TalentedCat cat && cat.isOwnedBy(player)) {
+                    dir.updateCat(cat);
+                }
             }
         }
 
+        long now = server.overworld().getGameTime();
         List<CatDirectory.Entry> entries = dir.getCatsForOwner(ownerUUID);
         List<PacketSyncConductList.ConductCatDto> dtos = new ArrayList<>();
         Set<UUID> seen = new HashSet<>();
 
         for (CatDirectory.Entry e : entries) {
             seen.add(e.catUUID);
-            dtos.add(new PacketSyncConductList.ConductCatDto(
+            TalentedCat live = PacketConductCat.findLoaded(server, e.catUUID);
+            PacketSyncConductList.ConductCatDto dto = new PacketSyncConductList.ConductCatDto(
                     e.catUUID,
                     e.name,
-                    e.dimension,
-                    e.pos,
-                    e.bedPos,
-                    e.bedDimension
-            ));
+                    live != null ? live.level().dimension().identifier().toString() : e.dimension,
+                    live != null ? live.blockPosition() : e.pos,
+                    live != null ? live.getHomeBedPos() : e.bedPos,
+                    live != null ? live.getHomeBedDimension() : e.bedDimension
+            );
+            dto.loaded = live != null;
+            dto.dimensionMissing = PacketConductCat.levelOf(server, dto.dimension) == null;
+            dto.heldIn = e.heldIn;
+            dto.canRebuild = e.snapshot != null && ownerUUID.equals(e.ownerUUID);
+            dto.snapshotAgeSeconds = e.snapshot != null ? Math.max(0L, (now - e.snapshotTick) / 20L) : -1L;
+            dtos.add(dto);
         }
 
-        // Also check if any trusted cat isn't in owner directory
-        for (net.minecraft.world.entity.Entity en : level.getAllEntities()) {
-            if (en instanceof TalentedCat cat && !seen.contains(cat.getUUID()) && (cat.isOwnedBy(player) || cat.isTrusted(ownerUUID))) {
-                dtos.add(new PacketSyncConductList.ConductCatDto(
-                        cat.getUUID(),
-                        cat.getName().getString(),
-                        cat.level().dimension().identifier().toString(),
-                        cat.blockPosition(),
-                        cat.getHomeBedPos(),
-                        cat.getHomeBedDimension()
-                ));
+        // Also include trusted cats loaded in any dimension
+        for (ServerLevel l : server.getAllLevels()) {
+            for (net.minecraft.world.entity.Entity en : l.getAllEntities()) {
+                if (en instanceof TalentedCat cat && !seen.contains(cat.getUUID()) && (cat.isOwnedBy(player) || cat.isTrusted(ownerUUID))) {
+                    seen.add(cat.getUUID());
+                    PacketSyncConductList.ConductCatDto dto = new PacketSyncConductList.ConductCatDto(
+                            cat.getUUID(),
+                            cat.getName().getString(),
+                            cat.level().dimension().identifier().toString(),
+                            cat.blockPosition(),
+                            cat.getHomeBedPos(),
+                            cat.getHomeBedDimension()
+                    );
+                    dto.loaded = true;
+                    dtos.add(dto);
+                }
             }
         }
-
-        PacketHandler.sendToPlayer(new PacketSyncConductList(dtos, defaultToBed), player);
+        return dtos;
     }
 }

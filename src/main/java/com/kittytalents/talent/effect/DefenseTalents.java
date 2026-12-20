@@ -42,9 +42,9 @@ final class DefenseTalents {
     /** Takes 12%/rank less damage (min 40% taken). Mastery "Bulwark": absorbs 25% of the damage its owner takes. */
     static final class GuardianCat implements TalentEffect {
         private static final com.kittytalents.core.tuning.Tuning.Key PER =
-                com.kittytalents.core.tuning.Tuning.talent("guardian_cat", "damage_reduction_per_rank", 0.12, "Damage reduction per rank");
+                com.kittytalents.core.tuning.Tuning.talent("guardian_cat", "damage_reduction_per_rank", 0.06, "Damage reduction per rank");
         private static final com.kittytalents.core.tuning.Tuning.Key FLOOR =
-                com.kittytalents.core.tuning.Tuning.talent("guardian_cat", "min_damage_taken", 0.4, "Min damage taken");
+                com.kittytalents.core.tuning.Tuning.talent("guardian_cat", "min_damage_taken", 0.7, "Min damage taken");
         private static final com.kittytalents.core.tuning.Tuning.Key SHARE =
                 com.kittytalents.core.tuning.Tuning.talent("guardian_cat", "mastery_owner_share", 0.25, "Mastery: owner damage absorbed");
         @Override public float modifyIncomingDamage(TalentContext ctx, DamageSource src, float amt) {
@@ -62,9 +62,9 @@ final class DefenseTalents {
     /** +3 armor, +1.5 toughness, +15% knockback resistance per rank. Mastery "Living Armor": worn armor repairs itself (free Mending). */
     static final class CatArmor implements TalentEffect {
         private static final com.kittytalents.core.tuning.Tuning.Key ARMOR =
-                com.kittytalents.core.tuning.Tuning.talent("cat_armor", "armor_per_rank", 3.0, "Armor per rank");
+                com.kittytalents.core.tuning.Tuning.talent("cat_armor", "armor_per_rank", 2.0, "Armor per rank");
         private static final com.kittytalents.core.tuning.Tuning.Key TOUGH =
-                com.kittytalents.core.tuning.Tuning.talent("cat_armor", "toughness_per_rank", 1.5, "Toughness per rank");
+                com.kittytalents.core.tuning.Tuning.talent("cat_armor", "toughness_per_rank", 1.0, "Toughness per rank");
         private static final com.kittytalents.core.tuning.Tuning.Key KB =
                 com.kittytalents.core.tuning.Tuning.talent("cat_armor", "knockback_resist_per_rank", 0.15, "Knockback resistance per rank");
         @Override public boolean worksWhileResting() { return true; }

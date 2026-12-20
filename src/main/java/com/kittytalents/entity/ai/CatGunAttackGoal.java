@@ -23,6 +23,8 @@ public class CatGunAttackGoal extends Goal {
     private boolean strafeClockwise = false;
     private int navCooldown = 0;
     private int noLosTicks = 0;
+    /** True after a pathfind toward a hidden target failed; repaths then wait for navCooldown. */
+    private boolean lastPathFailed = false;
 
     public CatGunAttackGoal(TalentedCat cat, double speedModifier, float attackRadiusMin, float attackRadiusMax) {
         this.cat = cat;
@@ -98,6 +100,7 @@ public class CatGunAttackGoal extends Goal {
         this.shootCooldown = 5;
         this.strafeTime = 0;
         this.noLosTicks = 0;
+        this.lastPathFailed = false;
     }
 
     @Override
@@ -118,8 +121,30 @@ public class CatGunAttackGoal extends Goal {
 
         double maxDistSq = attackRadiusMax * attackRadiusMax;
         double minDistSq = attackRadiusMin * attackRadiusMin;
+        boolean hasLos = cat.getSensing().hasLineOfSight(target);
 
-        if (distSq > maxDistSq) {
+        if (hasLos) {
+            noLosTicks = 0;
+        }
+        if (!hasLos) {
+            noLosTicks++;
+            if (noLosTicks >= 60) {
+                cat.setTarget(null);
+                cat.getNavigation().stop();
+                return;
+            }
+            navCooldown++;
+            if (navCooldown >= 15 || (cat.getNavigation().isDone() && !lastPathFailed)) {
+                navCooldown = 0;
+                var path = cat.getNavigation().createPath(target, 1);
+                if (path != null && path.canReach()) {
+                    lastPathFailed = !cat.getNavigation().moveTo(path, speedModifier);
+                } else {
+                    lastPathFailed = true;
+                    cat.getNavigation().stop();
+                }
+            }
+        } else if (distSq > maxDistSq) {
             navCooldown++;
             if (navCooldown >= 15 || cat.getNavigation().isDone()) {
                 navCooldown = 0;
@@ -153,8 +178,7 @@ public class CatGunAttackGoal extends Goal {
         if (shootCooldown > 0) {
             shootCooldown--;
         } else {
-            if (cat.getSensing().hasLineOfSight(target)) {
-                noLosTicks = 0;
+            if (hasLos) {
                 if (!isAllyInLineOfFire(target)) {
                     boolean fired = TacZCompat.shootGunAtTarget(cat, target);
                     if (fired) {

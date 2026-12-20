@@ -209,6 +209,35 @@ public final class GeckoLibReloadBridge {
         }
     }
 
+    public static boolean applyToGunAndRenderMag(com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                                 com.kittytalents.client.renderer.KTBuffers buffer,
+                                                 int packedLight, TalentedCat cat, float partialTicks) {
+        ActiveClip ac = activeFor(cat);
+        if (ac == null || (ac.clip != SkeletalClip.GUN_RECOIL && ac.clip != SkeletalClip.GUN_RELOAD)) {
+            return false;
+        }
+        float t = Math.max(0.0F, (cat.level().getGameTime() - ac.startedAtTick) + partialTicks);
+        float dur = Math.max(1.0F, ac.clip.durationTicks());
+        float p = Mth.clamp(t / dur, 0.0F, 1.0F);
+        float in = Mth.clamp(t / 2.0F, 0.0F, 1.0F);
+        float out = Mth.clamp((dur - t) / 2.0F, 0.0F, 1.0F);
+        float w = Math.min(in, out);
+        w = w * w * (3.0F - 2.0F * w);
+
+        if (ac.clip == SkeletalClip.GUN_RECOIL) {
+            float kick = (1.0F - p) * w;
+            poseStack.translate(0.0D, 0.0D, kick * 0.06D);
+            poseStack.rotate(com.mojang.math.Axis.XP.rotationDegrees(kick * 12.0F));
+            return true;
+        }
+        // GUN_RELOAD: cant the gun aside with a rhythmic tilt pulse while reloading.
+        float pulse = Mth.sin(p * (float) Math.PI * 3.0F) * 0.5F + 0.5F;
+        poseStack.translate(0.0D, 0.02D * pulse * w, 0.0D);
+        poseStack.rotate(com.mojang.math.Axis.ZP.rotationDegrees((26.0F + 10.0F * pulse) * w));
+        poseStack.rotate(com.mojang.math.Axis.XP.rotationDegrees((-10.0F - 6.0F * pulse) * w));
+        return true;
+    }
+
     public static void clearAll() {
         ACTIVE.clear();
     }

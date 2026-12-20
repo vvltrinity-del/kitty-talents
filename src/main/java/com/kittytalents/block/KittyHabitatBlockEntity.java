@@ -358,6 +358,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         catNbt.merge(com.kittytalents.util.NbtCompat.saveEntity(cat));
         this.storedCat = catNbt;
         this.housedHunger = cat.getHunger();
+        if (level instanceof ServerLevel sl) com.kittytalents.core.CatDirectory.get(sl).markHeld(cat.getUUID(), "Habitat");
 
         assignWorker(
                 cat.getUUID(),
@@ -389,8 +390,11 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             BlockPos target = spawnPos != null ? spawnPos : worldPosition.above();
             cat.snapTo(target.getX() + 0.5D, target.getY() + 0.1D, target.getZ() + 0.5D, 0.0F, 0.0F);
             cat.setOrderedToSit(false);
-            sl.addFreshEntity(cat);
-            sl.playSound(null, target, com.kittytalents.util.CatSounds.purreow(), SoundSource.NEUTRAL, 1.0F, 1.1F);
+            if (sl.addFreshEntity(cat)) {
+                sl.playSound(null, target, com.kittytalents.util.CatSounds.purreow(), SoundSource.NEUTRAL, 1.0F, 1.1F);
+            } else {
+                cat = null; // 6.1: refused as a stale copy (the cat was rebuilt with the Producer Stick)
+            }
         }
         this.storedCat = new CompoundTag();
         removeWorker();
@@ -450,7 +454,24 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, KittyHabitatBlockEntity habitat) {
         if (level.isClientSide()) return;
+        // Removal mode: a Habitat that loads after /kittytalents uninstall lets its housed cat out, so the cat
+        // converts to vanilla instead of vanishing with the block when the mod is removed.
+        if (habitat.hasStoredCat() && com.kittytalents.core.VanillaRevert.removing(level.getServer())) {
+            habitat.releaseHousedCat(pos.above());
+            return;
+        }
         Status before = habitat.status;
+        // 6.1: a housed cat that was rebuilt elsewhere with the Producer Stick is a stale copy; let it go.
+        if (habitat.hasStoredCat() && level.getGameTime() % 100L == 0L && level instanceof ServerLevel sl
+                && com.kittytalents.util.NbtCompat.hasUUID(habitat.storedCat, "UUID")) {
+            java.util.UUID housedId = com.kittytalents.util.NbtCompat.getUUID(habitat.storedCat, "UUID");
+            var entry = housedId == null ? null : com.kittytalents.core.CatDirectory.get(sl).getEntry(housedId);
+            if (entry != null && habitat.storedCat.getLongOr(com.kittytalents.core.CatDirectory.KEY_GENERATION, 0L) < entry.generation) {
+                habitat.storedCat = new CompoundTag();
+                habitat.removeWorker();
+                habitat.setChanged();
+            }
+        }
         tickInner(level, pos, habitat);
         if (habitat.status != before) { // keep the client copy (Jade, screens) in step with the status
             habitat.setChanged();

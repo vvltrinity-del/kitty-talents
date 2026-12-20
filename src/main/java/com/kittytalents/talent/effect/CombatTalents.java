@@ -151,7 +151,7 @@ final class CombatTalents {
     /** +2.5 attack damage/rank; rank 3+ ignites targets. Mastery "Blademaster": the equipped weapon repairs itself. */
     static final class CatArmory implements TalentEffect {
         private static final com.kittytalents.core.tuning.Tuning.Key PER =
-                com.kittytalents.core.tuning.Tuning.talent("cat_armory", "attack_damage_per_rank", 2.5, "Attack damage per rank");
+                com.kittytalents.core.tuning.Tuning.talent("cat_armory", "attack_damage_per_rank", 1.5, "Attack damage per rank");
         private static final com.kittytalents.core.tuning.Tuning.Key FIRE =
                 com.kittytalents.core.tuning.Tuning.talent("cat_armory", "burn_seconds", 4, "Burn seconds (rank 3+)");
         @Override public boolean worksWhileResting() { return true; }

@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
 
 /** Toxic Cloud (4.0, Poison skill): a burst of toxic spores around the target; Poisons and Weakens every foe in it. */
 public class ToxicCloudAbility extends CatAbility {
-    static final Tuning.Key DAMAGE = Tuning.ability("toxic_cloud", "damage_mult", 0.6, "Damage x attack");
+    static final Tuning.Key DAMAGE = Tuning.ability("toxic_cloud", "damage_mult", 0.48, "Damage x attack");
     static final Tuning.Key RADIUS = Tuning.ability("toxic_cloud", "radius", 4.5, "Radius");
     static final Tuning.Key POISON = Tuning.ability("toxic_cloud", "poison_ticks", 140, "Poison ticks");
     private static final double CAST_RANGE = 8.0D;

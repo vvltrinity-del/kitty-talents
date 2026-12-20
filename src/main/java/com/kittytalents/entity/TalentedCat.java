@@ -1117,7 +1117,38 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (!this.level().isClientSide() && isTwined()) {
             TwineManager.endForCat(this, "Your cat is gone - untwined.");
         }
+        // 6.1: a dead cat has nothing left to summon or rebuild.
+        if (reason == Entity.RemovalReason.KILLED && this.level() instanceof ServerLevel sl) {
+            com.kittytalents.core.CatDirectory dir = com.kittytalents.core.CatDirectory.get(sl);
+            if (!dir.isStale(this)) dir.forget(this.getUUID());
+        }
         super.remove(reason);
+    }
+
+    /** Rebuild generation (6.1): see {@link com.kittytalents.core.CatDirectory.Entry#generation}. */
+    private long generation;
+    private boolean savingSnapshot;
+
+    public long getGeneration() { return generation; }
+
+    public void setGeneration(long generation) { this.generation = generation; }
+
+    /**
+     * Every server-side serialisation of a tamed cat refreshes its Cat Directory snapshot, so the snapshot always
+     * equals the copy that was just written (chunk save/unload, dimension change, Cat Carrier, Habitat).
+     */
+    @Override
+    public void saveWithoutId(ValueOutput output) {
+        super.saveWithoutId(output);
+        if (!savingSnapshot && this.level() instanceof ServerLevel sl && this.getOwnerUUID() != null
+                && this.getRemovalReason() != Entity.RemovalReason.KILLED && !this.dead) {
+            savingSnapshot = true;
+            try {
+                com.kittytalents.core.CatDirectory.get(sl).recordSave(this, com.kittytalents.util.NbtCompat.saveEntity(this));
+            } finally {
+                savingSnapshot = false;
+            }
+        }
     }
 
     public void doJump() {
@@ -1689,14 +1720,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void updateAttributes() {
         // Base values; talents add on top through TalentEngine (Cat Armory, Cat Armor, Feline Agility, ...).
         com.kittytalents.talent.effect.AttributeTotals t = new com.kittytalents.talent.effect.AttributeTotals(
-                20.0D + getCatLevel() * 0.6D, 0.3D, 4.0D, 2.0D);
-        for (int i = 1; i <= 4; i++) {
-            ItemStack armorItem = getArmorSlotItem(i);
-            if (GearCompat.isArmor(armorItem)) {
-                t.armor += GearCompat.armor(armorItem);
-                t.armorToughness += GearCompat.toughness(armorItem);
-            }
-        }
+                20.0D + getCatLevel() * 0.5D, 0.3D, 4.0D, 2.0D);
+        // Worn armor and the held weapon are NOT added here: vanilla already applies their attribute modifiers
+        // (armor, toughness, attack damage) through getItemBySlot. Adding armor defense here counted every piece twice.
         // Production tier: each step up (Standard -> Netherite) adds health, armor, toughness and damage.
         ProductionTier tier = getProductionTier();
         t.maxHealth += tier.bonusHealth();
@@ -1751,8 +1777,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
 
         if (!getEquippedWeapon().isEmpty()) {
-            damage += 4.0F;
-            // Sharpness, Smite, Bane... (fire aspect and knockback apply after the hit, below).
+            // Sharpness, Smite, Bane... (the weapon's own attack damage already reaches ATTACK_DAMAGE via attributes).
             damage = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDamage(level, getEquippedWeapon(), entity,
                     this.damageSources().mobAttack(this), damage);
             GearCompat.damage(this, getEquippedWeapon(), 1, () -> {
@@ -1773,6 +1798,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (hurt) {
             if (!getEquippedWeapon().isEmpty()) {
                 net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffectsWithItemSource(level, entity, attack, getEquippedWeapon());
+            } else {
+                net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, entity, attack);
             }
             // Damage dealt and kills are counted in ForgeEvents (LivingHurtEvent / LivingDeathEvent) so gun, ability
             // and pounce hits count too; counting here as well recorded every melee kill twice.
@@ -1867,6 +1894,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 this.playSound(SoundEvents.TOTEM_USE, 1.0F, 1.0F);
                 this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
                 this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
+                com.kittytalents.cinematics.CinematicTriggers.onNineLivesRevive(this);
                 return false;
             }
 
@@ -2314,6 +2342,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         talents.save(tag);
         com.kittytalents.talent.TalentRevisions.save(tag);
         tag.put("JobData", jobData.save());
+        if (generation > 0) tag.putLong(com.kittytalents.core.CatDirectory.KEY_GENERATION, generation);
         com.kittytalents.util.NbtCompat.write(output, tag);
     }
 
@@ -2323,6 +2352,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         CompoundTag tag = com.kittytalents.util.NbtCompat.read(input);
         // Upgrade old saves in place before reading any field (ForgeData is already loaded into getPersistentData()).
         CatSchema.migrate(tag, getPersistentData());
+        this.generation = tag.getLongOr(com.kittytalents.core.CatDirectory.KEY_GENERATION, 0L);
         if (tag.contains("CatLevel")) setCatLevel(tag.getIntOr("CatLevel", 0));
         setCatXp(tag.getIntOr("CatXp", 0));
         this.startingPointsGranted = tag.getBooleanOr("StartingPointsGranted", false);
