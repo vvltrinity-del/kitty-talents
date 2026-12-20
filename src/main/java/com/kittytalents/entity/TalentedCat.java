@@ -644,8 +644,13 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public boolean promoteToCaptain() {
         if (this.level().isClientSide || getOwnerUUID() == null || getBondLevel() < CAPTAIN_BOND) return false;
         if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
-            com.kittytalents.core.living.CaptainRecord.get(sl).set(getOwnerUUID(), getUUID());
+            var record = com.kittytalents.core.living.CaptainRecord.get(sl);
+            java.util.UUID prev = record.captainOf(getOwnerUUID());
+            record.set(getOwnerUUID(), getUUID());
             for (var l : sl.getServer().getAllLevels()) {
+                if (prev != null && !prev.equals(getUUID()) && l.getEntity(prev) instanceof TalentedCat oldCaptain && oldCaptain != this) {
+                    oldCaptain.setCaptainFlag(false);
+                }
                 for (TalentedCat other : l.getEntities(com.kittytalents.registry.ModEntities.TALENTED_CAT.get(),
                         c -> c != this && c.isCaptain() && getOwnerUUID().equals(c.getOwnerUUID()))) other.setCaptainFlag(false);
             }
