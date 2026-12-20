@@ -238,11 +238,6 @@ public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalent
         return fullItemCap.get();
     }
 
-    /** Forge Energy on the Forge build; Fabric has no shared energy API, so it is internal here. */
-    public IEnergyStorage getEnergyStorage() {
-        return energyStorage;
-    }
-
     @Override
     protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
         super.saveAdditional(output);

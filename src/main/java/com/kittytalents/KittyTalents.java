@@ -138,6 +138,16 @@ public final class KittyTalents implements ModInitializer {
             if (success) ForgeEvents.onDatapackReloaded(server);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ForgeEvents.onServerStopped());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> {
+            if (be instanceof com.kittytalents.block.KittyHabitatBlockEntity) {
+                com.kittytalents.core.living.HabitatModifiers.loaded(level, be.getBlockPos());
+            }
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> {
+            if (be instanceof com.kittytalents.block.KittyHabitatBlockEntity) {
+                com.kittytalents.core.living.HabitatModifiers.unloaded(level, be.getBlockPos());
+            }
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> ForgeEvents.onCommandsRegister(dispatcher));
 
         // ---- players

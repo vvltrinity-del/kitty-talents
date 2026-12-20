@@ -42,6 +42,24 @@ public class NekoNightManager {
 
     private static final Set<ResourceKey<Level>> ACTIVE_DIMENSIONS = Collections.synchronizedSet(new HashSet<>());
     private static final Map<ResourceKey<Level>, Long> LAST_CHECKED_DAY = new ConcurrentHashMap<>();
+    /** Clock time each active Neko Night started at; it ends at the first morning (23500) after that. */
+    private static final Map<ResourceKey<Level>, Long> STARTED_AT = new ConcurrentHashMap<>();
+
+    /** The first morning (time of day 23500) after {@code start}. */
+    static long morningAfter(long start) {
+        long dayStart = Math.floorDiv(start, 24000L) * 24000L;
+        long morning = dayStart + 23500L;
+        return start < morning ? morning : morning + 24000L;
+    }
+
+    /**
+     * Whether a Neko Night that started at {@code start} is over at {@code now}. It runs until the next morning, so a
+     * forced start during the day (/kittytalents nekonight start) lasts through the coming night instead of ending on
+     * the next tick. Time set backwards past the start also ends it.
+     */
+    static boolean isOver(long start, long now) {
+        return now < start || now >= morningAfter(start);
+    }
 
     /**
      * Checks whether Neko Night is currently active in the given level.
@@ -51,11 +69,19 @@ public class NekoNightManager {
         return ACTIVE_DIMENSIONS.contains(level.dimension());
     }
 
+    /** Forgets every Neko Night: the static maps must not leak into the next world (singleplayer world switch). */
+    public static void clearAll() {
+        ACTIVE_DIMENSIONS.clear();
+        LAST_CHECKED_DAY.clear();
+        STARTED_AT.clear();
+    }
+
     /**
      * Starts Neko Night for the specified ServerLevel.
      */
     public static void startNekoNight(ServerLevel level) {
         ACTIVE_DIMENSIONS.add(level.dimension());
+        STARTED_AT.put(level.dimension(), level.getOverworldClockTime());
 
         // Broadcast announcement to all players in the level
         Component alert = Component.literal("§d§l[Neko Night]§r §eA mystical Neko Night has begun... The moon glows with feline spirit!§r");
@@ -74,6 +100,7 @@ public class NekoNightManager {
      * Stops Neko Night for the specified ServerLevel.
      */
     public static void stopNekoNight(ServerLevel level) {
+        STARTED_AT.remove(level.dimension());
         if (ACTIVE_DIMENSIONS.remove(level.dimension())) {
             Component alert = Component.literal("§d§l[Neko Night]§r §bThe morning sun rises, and the spirits of Neko Night fade away...§r");
             for (ServerPlayer player : level.players()) {
@@ -138,9 +165,10 @@ public class NekoNightManager {
             }
         }
 
-        // When night ends (morning at ~23500 / 0), end Neko Night
-        if (isNekoNight(level) && (timeOfDay < 12500L || timeOfDay > 23500L)) {
-            stopNekoNight(level);
+        // Morning after it started (~23500): Neko Night ends.
+        if (isNekoNight(level)) {
+            long start = STARTED_AT.computeIfAbsent(level.dimension(), k -> dayTime);
+            if (isOver(start, dayTime)) stopNekoNight(level);
         }
     }
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {

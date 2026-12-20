@@ -176,7 +176,7 @@ public class PacketConductCat extends PacketBase {
     }
 
     /** Conduct requests waiting for a far-away cat's area to finish loading. */
-    static final class Pending {
+    public static final class Pending {
         private record Req(UUID player, UUID cat, Action action, long deadline) {}
         private static final java.util.List<Req> QUEUE = new java.util.ArrayList<>();
 

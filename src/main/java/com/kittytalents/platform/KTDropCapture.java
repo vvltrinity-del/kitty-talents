@@ -1,4 +1,4 @@
-package com.kittytalents.mixin;
+package com.kittytalents.platform;
 
 import net.minecraft.world.entity.item.ItemEntity;
 import org.jspecify.annotations.Nullable;

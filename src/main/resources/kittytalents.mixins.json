@@ -10,7 +10,12 @@
     "ServerLevelMixin",
     "ServerPlayerMixin"
   ],
-  "client": [],
+  "client": [
+    "client.LocalPlayerMixin",
+    "client.MinecraftMixin",
+    "client.CameraMixin",
+    "client.LivingEntityRendererMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

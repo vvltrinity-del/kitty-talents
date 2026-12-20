@@ -182,6 +182,7 @@ public class ForgeEvents {
     }
     public static void onServerStopped() {
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
+        NekoNightManager.clearAll();
     }
     public static void onPlayerLogout(net.minecraft.server.level.ServerPlayer sp) {
         {

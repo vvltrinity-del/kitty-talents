@@ -47,7 +47,7 @@ public class PlayerReviveCompat {
                 // Ignore fallback to generic revive
             }
         }
-        player.setForcedPose(null);
+        player.setPose(net.minecraft.world.entity.Pose.STANDING);
         com.kittytalents.platform.Attachments.persistentData(player).remove("playerrevive:bleeding");
         if (player.getHealth() < 4.0F) {
             player.setHealth(10.0F);

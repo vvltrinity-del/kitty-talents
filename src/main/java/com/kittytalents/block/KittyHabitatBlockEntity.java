@@ -254,23 +254,6 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
 
     public com.kittytalents.core.living.HabitatModifiers.Mods getModifiers() { return mods; }
 
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        com.kittytalents.core.living.HabitatModifiers.loaded(level, worldPosition);
-    }
-
-    @Override
-    public void setRemoved() {
-        super.setRemoved();
-        com.kittytalents.core.living.HabitatModifiers.unloaded(level, worldPosition);
-    }
-
-    @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
-        com.kittytalents.core.living.HabitatModifiers.unloaded(level, worldPosition);
-    }
     public CompoundTag getStoredCatTag() { return storedCat; }
 
     /**
@@ -678,11 +661,6 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             return topSideHandler.get();
         }
         return itemHandler.get();
-    }
-
-    /** Forge Energy on the Forge build; Fabric has no shared energy API, so it is internal here. */
-    public IEnergyStorage getEnergyStorage() {
-        return energyStorage;
     }
 
     @Override

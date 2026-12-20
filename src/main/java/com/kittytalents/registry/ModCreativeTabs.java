@@ -13,7 +13,7 @@ public class ModCreativeTabs {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, KittyTalents.MODID);
 
     public static final RegistryObject<CreativeModeTab> KITTY_TALENTS_TAB = CREATIVE_MODE_TABS.register("kitty_talents_tab",
-            () -> CreativeModeTab.builder()
+            () -> net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab.builder()
                     .icon(() -> new ItemStack(ModItems.CATNIP_TREAT.get()))
                     .title(Component.translatable("itemGroup.kittytalents"))
                     .displayItems((parameters, output) -> {

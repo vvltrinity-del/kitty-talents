@@ -1,6 +1,7 @@
 package com.kittytalents.mixin;
 
 import com.kittytalents.platform.event.KTEvents;
+import com.kittytalents.platform.KTDropCapture;
 import com.kittytalents.platform.event.LivingAttackEvent;
 import com.kittytalents.platform.event.LivingDamageEvent;
 import com.kittytalents.platform.event.LivingDeathEvent;
