@@ -41,6 +41,9 @@ public class CatCarrierItem extends Item {
                 stack.getOrCreateTag().put("StoredCat", catTag);
                 stack.getTag().putString("CatName", cat.getName().getString());
                 stack.getTag().putInt("CatLevel", cat.getCatLevel());
+                if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+                    com.kittytalents.core.CatDirectory.get(sl).markHeld(cat.getUUID(), "Cat Carrier");
+                }
 
                 cat.discard();
 
@@ -66,12 +69,20 @@ public class CatCarrierItem extends Item {
                 if (cat != null) {
                     cat.load(catTag);
                     cat.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
-                    level.addFreshEntity(cat);
+                    boolean added = level.addFreshEntity(cat);
 
                     stack.getTag().remove("StoredCat");
                     stack.getTag().remove("CatName");
                     stack.getTag().remove("CatLevel");
 
+                    if (!added) {
+                        // 6.1: the cat was rebuilt with the Producer Stick while it sat in here; this copy is stale.
+                        if (player != null) {
+                            player.displayClientMessage(Component.literal(cat.getName().getString()
+                                    + " was rebuilt with the Producer Stick, so this older copy faded away.").withStyle(ChatFormatting.GRAY), true);
+                        }
+                        return InteractionResult.sidedSuccess(level.isClientSide);
+                    }
                     level.playSound(null, pos, SoundEvents.CAT_PURREOW, SoundSource.PLAYERS, 1.0F, 1.0F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Released " + cat.getName().getString() + " from carrier.").withStyle(ChatFormatting.YELLOW), true);

@@ -1,4 +1,4 @@
-# Kitty Talents 6.1.0 (draft): enchantments on cats and a combat rebalance
+# Kitty Talents 6.1.0
 
 ## Enchantments now work on cats
 - **Armor enchantments apply.** Protection, Fire / Blast / Projectile Protection and Thorns on a cat's armor used to do
@@ -38,3 +38,34 @@ Netherite sword, Brave, Kindred bond:
 - **A Warden swing (30)** lands for about 4.2 without enchanted armor (was 2.4 at most). With Protection IV on all four
   pieces it is about 1.5, because Protection now works too.
 - The Warden arena test (`KittyWardenArenaGameTests`, local only) has not been rerun against these numbers.
+
+## Producer Stick across dimensions and zero-loss Rebuild
+- **Cross-dimension conducting (`To Self` and `To Bed`, both ways):** finds loaded cats in any dimension; for unloaded
+  cats, checks owner permission before adding a region ticket in the cat's saved dimension and moves via
+  `CatTeleport.moveTo`.
+- **Zero-loss Rebuild from Cat Directory snapshots:** `CatDirectory` now stores each cat's full `saveWithoutId`
+  snapshot (talents, gear, inventories, and add-on `ForgeData` such as DMK's `kittytalents_dmz`), refreshed on every
+  server-side save. Owners can rebuild a cat whose dimension is missing or that cannot be found where it was saved
+  (double-click confirm in `ProducerStickScreen`); a leashed cat hands back its lead as an item.
+- **Anti-duplication tombstones:** Rebuilding increments the cat's `KTGeneration`; `CatRecovery` refuses older copies
+  on join (even after the rebuilt cat dies), `CatCarrierItem` refuses stale copies, `KittyHabitatBlockEntity` drops
+  cats rebuilt elsewhere, and `VanillaRevert` forgets reverted cats.
+- **New GameTests:** `KittyProducerStickGameTests` (10 tests covering cross-dimension conduct, far-cat search,
+  zero-loss rebuild with DMK data, tombstones, directory upkeep, list flags, and permission refusals).
+
+## Modded armor on cats
+- Modded armor pieces and resource-pack retextures now render properly on cats (`9eddce8`).
+
+## Safe removal fixes
+- Habitats that load while removal mode is on release their housed cat instead of losing it on uninstall (`666bca3`).
+- Chunks force-loaded by `/kittytalents uninstall` are released when the server stops, so they no longer stay forced
+  if the world closes early (`666bca3`).
+- New end-to-end uninstall/reinstall GameTest coverage (`testUninstallReinstallCommands`).
+
+## Test reliability
+- `runGameTestServer` now deletes `run-gametest/world` before starting so leftover entities from earlier runs do not
+  cause random failures in Captain, Twine, or Rebuild tests.
+
+## For developers
+- Added the opt-in Warden arena stress test (`-PwardenArena`) and `tools/dashboard/` (`collect.py`, `live.py`).
+  These are not included in the release jar.

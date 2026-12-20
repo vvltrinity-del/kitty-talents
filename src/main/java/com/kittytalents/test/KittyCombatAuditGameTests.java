@@ -527,11 +527,15 @@ public class KittyCombatAuditGameTests {
             CatAbility a = CatAbilities.getDefaultAbilityForElement(e);
             h.assertTrue(a != null && a.getCategory() == CatAbility.Category.SKILL, e + " suggests " + (a == null ? null : a.getId()) + ", not a skill");
         }
+        // Abilities other tests register through the addon API ("kttest_" ids) last for the whole run and are not part of the catalog.
+        java.util.function.Predicate<CatAbility> builtIn = a -> !a.getId().startsWith("kttest_");
         for (CatAbility a : CatAbilities.getAll()) {
+            if (!builtIn.test(a)) continue;
             h.assertTrue(a.getEnergyCost() > 0 && a.getCooldownTicks() > 0, a.getId() + ": cost " + a.getEnergyCost() + ", cooldown " + a.getCooldownTicks());
         }
-        h.assertTrue(CatAbilities.getUltimates().size() == 8 && CatAbilities.getSkills().size() == 13, "8 ultimates and 13 skills, got "
-                + CatAbilities.getUltimates().size() + " and " + CatAbilities.getSkills().size());
+        long ultimates = CatAbilities.getUltimates().stream().filter(builtIn).count();
+        long skills = CatAbilities.getSkills().stream().filter(builtIn).count();
+        h.assertTrue(ultimates == 8 && skills == 13, "8 ultimates and 13 skills, got " + ultimates + " and " + skills);
         h.succeed();
     }
 }

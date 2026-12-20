@@ -644,8 +644,13 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public boolean promoteToCaptain() {
         if (this.level().isClientSide || getOwnerUUID() == null || getBondLevel() < CAPTAIN_BOND) return false;
         if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
-            com.kittytalents.core.living.CaptainRecord.get(sl).set(getOwnerUUID(), getUUID());
+            var record = com.kittytalents.core.living.CaptainRecord.get(sl);
+            java.util.UUID prev = record.captainOf(getOwnerUUID());
+            record.set(getOwnerUUID(), getUUID());
             for (var l : sl.getServer().getAllLevels()) {
+                if (prev != null && !prev.equals(getUUID()) && l.getEntity(prev) instanceof TalentedCat oldCaptain && oldCaptain != this) {
+                    oldCaptain.setCaptainFlag(false);
+                }
                 for (TalentedCat other : l.getEntities(com.kittytalents.registry.ModEntities.TALENTED_CAT.get(),
                         c -> c != this && c.isCaptain() && getOwnerUUID().equals(c.getOwnerUUID()))) other.setCaptainFlag(false);
             }
@@ -1110,7 +1115,33 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (!this.level().isClientSide && isTwined()) {
             TwineManager.endForCat(this, "Your cat is gone - untwined.");
         }
+        // A dead cat has nothing left to summon or rebuild.
+        if (reason == Entity.RemovalReason.KILLED && this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            com.kittytalents.core.CatDirectory dir = com.kittytalents.core.CatDirectory.get(sl);
+            if (!dir.isStale(this)) dir.forget(this.getUUID());
+        }
         super.remove(reason);
+    }
+
+    /** Rebuild generation (6.1): see {@link com.kittytalents.core.CatDirectory.Entry#generation}. */
+    private long generation;
+
+    public long getGeneration() { return generation; }
+
+    public void setGeneration(long generation) { this.generation = generation; }
+
+    /**
+     * Every server-side serialisation of a tamed cat (chunk save or unload, dimension change, Cat Carrier, Habitat)
+     * refreshes its Cat Directory snapshot, so the snapshot always equals the copy that was just written.
+     */
+    @Override
+    public CompoundTag saveWithoutId(CompoundTag tag) {
+        CompoundTag saved = super.saveWithoutId(tag);
+        if (this.level() instanceof net.minecraft.server.level.ServerLevel sl && this.getOwnerUUID() != null
+                && this.getRemovalReason() != Entity.RemovalReason.KILLED && !this.dead) {
+            com.kittytalents.core.CatDirectory.get(sl).recordSave(this, saved);
+        }
+        return saved;
     }
 
     public void doJump() {
@@ -2394,6 +2425,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         talents.save(tag);
         com.kittytalents.talent.TalentRevisions.save(tag);
         tag.put("JobData", jobData.save());
+        if (generation > 0) tag.putLong(com.kittytalents.core.CatDirectory.KEY_GENERATION, generation);
     }
 
     @Override
@@ -2401,6 +2433,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         super.readAdditionalSaveData(tag);
         // Upgrade old saves in place before reading any field (ForgeData is already loaded into getPersistentData()).
         CatSchema.migrate(tag, getPersistentData());
+        this.generation = tag.getLong(com.kittytalents.core.CatDirectory.KEY_GENERATION);
         if (tag.contains("CatLevel")) setCatLevel(tag.getInt("CatLevel"));
         setCatXp(tag.getInt("CatXp"));
         this.startingPointsGranted = tag.getBoolean("StartingPointsGranted");
