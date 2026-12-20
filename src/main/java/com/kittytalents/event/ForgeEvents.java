@@ -138,11 +138,20 @@ public class ForgeEvents {
         return false;
     }
 
+    /** Persistent-data key: the day number of the owner's last morning gifts (5.1.1). */
+    public static final String GIFT_DAY_KEY = "kittytalents_gift_day";
+
     @SubscribeEvent
     public static void onPlayerWakeUp(PlayerWakeUpEvent event) {
         Player player = event.getEntity();
         Level level = player.level();
         if (!level.isClientSide()) {
+            // 5.1.1: gifts only come when the night actually passed, once per morning.
+            if (event.wakeImmediately() || event.updateLevel()) return;
+            long day = level.getOverworldClockTime() / 24000L;
+            var data = player.getPersistentData();
+            if (data.contains(GIFT_DAY_KEY) && data.getLongOr(GIFT_DAY_KEY, Long.MIN_VALUE) == day) return;
+            data.putLong(GIFT_DAY_KEY, day);
             List<TalentedCat> cats = level.getEntitiesOfClass(
                     TalentedCat.class,
                     player.getBoundingBox().inflate(12.0D),
@@ -373,21 +382,15 @@ public class ForgeEvents {
         List<TalentedCat> followers = new java.util.ArrayList<>();
         for (net.minecraft.world.entity.Entity entity : fromLevel.getAllEntities()) {
             if (entity instanceof TalentedCat cat && cat.isAlive() && !cat.isIncapacitated() && !cat.isOrderedToSit()
-                    && !cat.isTwined() && !cat.isPassenger() && cat.isPrimaryOwner(player)) {
-                com.kittytalents.entity.CatMode mode = cat.getCatMode();
-                if (mode == com.kittytalents.entity.CatMode.FOLLOW || mode == com.kittytalents.entity.CatMode.GUARD
-                        || mode == com.kittytalents.entity.CatMode.TACTICAL || mode == com.kittytalents.entity.CatMode.AGGRESSIVE) {
-                    followers.add(cat);
-                }
+                    && !cat.isTwined() && !cat.isPassenger() && cat.isPrimaryOwner(player)
+                    && cat.getCatMode().followsOwner()) {
+                followers.add(cat);
             }
         }
         net.minecraft.world.phys.Vec3 arrival = player.position();
         List<net.minecraft.world.entity.Entity> moved = new java.util.ArrayList<>();
         for (TalentedCat cat : followers) {
-            // An explicit transition: no portal search, no portal sound.
-            net.minecraft.world.entity.Entity copy = cat.teleport(new net.minecraft.world.level.portal.TeleportTransition(
-                    toLevel, arrival, net.minecraft.world.phys.Vec3.ZERO, cat.getYRot(), cat.getXRot(),
-                    net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+            net.minecraft.world.entity.Entity copy = com.kittytalents.util.CatTeleport.moveTo(cat, toLevel, arrival);
             if (copy != null) moved.add(copy);
         }
         return moved;

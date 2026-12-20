@@ -111,7 +111,15 @@ public class TalentedCatArmorLayer extends KTCatLayer {
             if ("overlay".equals(type) && material.contains("leather")) {
                 return Identifier.fromNamespaceAndPath("kittytalents", "textures/models/armor/cat_armor_leather_overlay.png");
             }
-            if (material.contains("netherite")) {
+            if (material.contains("netherite_diamond")) {
+                return Identifier.fromNamespaceAndPath("kittytalents", "textures/models/armor/cat_armor_netherite_diamond.png");
+            } else if (material.contains("netherite_emerald")) {
+                return Identifier.fromNamespaceAndPath("kittytalents", "textures/models/armor/cat_armor_netherite_emerald.png");
+            } else if (material.contains("netherite_gold")) {
+                return Identifier.fromNamespaceAndPath("kittytalents", "textures/models/armor/cat_armor_netherite_gold.png");
+            } else if (material.contains("netherite_iron")) {
+                return Identifier.fromNamespaceAndPath("kittytalents", "textures/models/armor/cat_armor_netherite_iron.png");
+            } else if (material.contains("netherite")) {
                 return Identifier.fromNamespaceAndPath("kittytalents", "textures/models/armor/cat_armor_netherite.png");
             } else if (material.contains("diamond")) {
                 return Identifier.fromNamespaceAndPath("kittytalents", "textures/models/armor/cat_armor_diamond.png");

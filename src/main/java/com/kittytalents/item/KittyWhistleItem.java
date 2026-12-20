@@ -61,7 +61,7 @@ public class KittyWhistleItem extends Item {
             List<TalentedCat> cats = level.getEntitiesOfClass(
                     TalentedCat.class,
                     new AABB(player.blockPosition()).inflate(radius),
-                    c -> c.isOwnedBy(player) && !c.isIncapacitated()
+                    c -> com.kittytalents.core.perm.CatPermissions.can(player, c, com.kittytalents.core.perm.CatAction.COMMAND) && !c.isIncapacitated()
             );
 
             WhistleCommand cmd = getCommand(held);
@@ -106,7 +106,7 @@ public class KittyWhistleItem extends Item {
                             cat.setTarget(null);
                             cat.setOrderedToSit(false);
                             cat.setCatMode(CatMode.WANDER);
-                            cat.teleportTo(home.getX() + 0.5D, home.getY() + 0.5D, home.getZ() + 0.5D);
+                            com.kittytalents.util.CatTeleport.sendHome(cat, 0.5D);
                         }
                     }
                     case STOP_ATTACK -> {

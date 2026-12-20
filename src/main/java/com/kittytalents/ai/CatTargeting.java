@@ -189,12 +189,19 @@ public final class CatTargeting {
         // --- Proactive targets by policy ---
         boolean hostile = e instanceof Enemy && !(e instanceof NeutralMob n && !n.isAngryAt(cat, (net.minecraft.server.level.ServerLevel) cat.level())
                 && (owner == null || !n.isAngryAt(owner, (net.minecraft.server.level.ServerLevel) cat.level())));
+        com.kittytalents.core.base.BaseAreas.Area guardedBase = (policy == TargetPolicy.AREA_DEFENSE) ? com.kittytalents.core.base.BasePatrol.guardedAreaOf(cat) : null;
         switch (policy) {
             case AREA_DEFENSE -> {
-                BlockPos anchor = cat.getModeAnchor();
-                double reach = mode.anchorRadius() + 6.0D;
-                if (hostile && anchor != null && e.distanceToSqr(anchor.getX() + 0.5D, anchor.getY(), anchor.getZ() + 0.5D) <= reach * reach) {
-                    score += 65.0F;
+                if (guardedBase != null) {
+                    if (com.kittytalents.core.base.BaseDefense.isValidBaseTarget(cat, guardedBase, e)) {
+                        score += 65.0F;
+                    }
+                } else {
+                    BlockPos anchor = cat.getModeAnchor();
+                    double reach = mode.anchorRadius() + 6.0D;
+                    if (hostile && anchor != null && e.distanceToSqr(anchor.getX() + 0.5D, anchor.getY(), anchor.getZ() + 0.5D) <= reach * reach) {
+                        score += 65.0F;
+                    }
                 }
             }
             case HUNT -> {
@@ -205,6 +212,15 @@ public final class CatTargeting {
                 if (hostile) score += 60.0F;
             }
             default -> {}
+        }
+
+        // Base guards without a ranged gun must never wade across rivers or target hole-trapped mobs.
+        if (policy == TargetPolicy.AREA_DEFENSE && !cat.hasEquippedGun()) {
+            if (com.kittytalents.core.base.BaseTerrainSafety.isEntityInWater(e)) return 0.0F;
+            if (guardedBase != null && (com.kittytalents.core.base.BaseTerrainSafety.isTrappedInHoleOrPocket(cat.level(), e, guardedBase, cat)
+                    || !com.kittytalents.core.base.BaseDefense.isCachedDryReachable(cat, e))) {
+                return 0.0F;
+            }
         }
 
         // Pest control talents: pests are fair game in any mode that defends (not mere self-defense).

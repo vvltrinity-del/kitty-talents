@@ -100,9 +100,11 @@ public class HabitatProductionRecipe implements Recipe<KittyRecipeInput> {
             Codec.STRING.optionalFieldOf("tier", "").forGetter(HabitatProductionRecipe::getTierId),
             Codec.STRING.optionalFieldOf("variant", "").forGetter(HabitatProductionRecipe::getVariantId),
             Ingredient.CODEC.optionalFieldOf("catalyst").forGetter(HabitatProductionRecipe::getCatalyst),
-            Codec.INT.optionalFieldOf("duration", 160).forGetter(HabitatProductionRecipe::getDuration),
+            Codec.INT.optionalFieldOf("duration").forGetter(r -> Optional.of(r.getDuration())),
+            Codec.INT.optionalFieldOf("ticks").forGetter(r -> Optional.empty()),
             WeightedOutput.CODEC.listOf().optionalFieldOf("outputs", List.of()).forGetter(HabitatProductionRecipe::getOutputs)
-    ).apply(i, HabitatProductionRecipe::new));
+    ).apply(i, (tier, variant, catalyst, duration, ticks, outputs) ->
+            new HabitatProductionRecipe(tier, variant, catalyst, duration.or(() -> ticks).orElse(160), outputs)));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, HabitatProductionRecipe> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, HabitatProductionRecipe::getTierId,

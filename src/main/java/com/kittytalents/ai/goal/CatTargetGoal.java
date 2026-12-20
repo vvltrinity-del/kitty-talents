@@ -61,6 +61,10 @@ public class CatTargetGoal extends Goal {
     /** Drop targets that died, became friendly, or ran far out of range. */
     private boolean isStillValid(LivingEntity t) {
         if (!t.isAlive() || CatTargeting.isFriendly(cat, t)) return false;
+        com.kittytalents.core.base.BaseAreas.Area area = com.kittytalents.core.base.BasePatrol.guardedAreaOf(cat);
+        if (area != null && !CatTargeting.isTargeting(t, cat) && !CatTargeting.recentlyHurtBy(cat, t)) {
+            if (!com.kittytalents.core.base.BaseDefense.isValidBaseTarget(cat, area, t)) return false;
+        }
         double r = CatTargeting.scanRadius(cat) + 8.0D;
         return cat.distanceToSqr(t) <= r * r;
     }

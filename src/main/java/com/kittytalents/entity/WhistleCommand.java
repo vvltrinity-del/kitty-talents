@@ -31,7 +31,8 @@ public enum WhistleCommand {
     FLY("Mount Takeoff", "Mount or takeoff if equipped with flight gear."),
     INVENTORY("Open Cat Pack", "Opens the nearest cat's pack inventory."),
     CLOCK_IN("Clock In (Work)", "Commands bound worker cats to clock in and resume their jobs."),
-    CLOCK_OUT("Clock Out (Rest)", "Commands worker cats to clock out, return to station, and sit.");
+    CLOCK_OUT("Clock Out (Rest)", "Commands worker cats to clock out, return to station, and sit."),
+    GUARD_BASE("Guard Base", "Commands cats to patrol and defend your Base Pin areas on dry land.");
 
     private final String displayName;
     private final String description;

@@ -76,7 +76,9 @@ public class CatRetreatGoal extends Goal {
             return;
         }
         BlockPos home = cat.getHomeBedPos();
-        if (home != null) cat.getNavigation().moveTo(home.getX() + 0.5D, home.getY(), home.getZ() + 0.5D, 1.5D);
+        if (home != null && com.kittytalents.util.CatTeleport.isHomeBedHere(cat)) {
+            cat.getNavigation().moveTo(home.getX() + 0.5D, home.getY(), home.getZ() + 0.5D, 1.5D);
+        }
     }
 
     @Override

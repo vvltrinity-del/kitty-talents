@@ -311,6 +311,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.lookControl = new TalentedCatLookControl(this);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.FENCE, 0.0F);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.DOOR_OPEN, 0.0F);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 8.0F);
         if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) {
             nav.setCanOpenDoors(true);
             nav.getNodeEvaluator().setCanPassDoors(true);
@@ -584,6 +585,52 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     public boolean isCaptain() { return this.entityData.get(DATA_CAPTAIN); }
 
+    /**
+     * 5.2: a Captain glows (vanilla glowing outline) in its production tier's colour instead of wearing a crown.
+     * Client-side only so the server's Glowing effect state is untouched; never while invisible.
+     */
+    @Override
+    public boolean isCurrentlyGlowing() {
+        if (this.level().isClientSide() && isCaptain() && !isInvisible()) return true;
+        return super.isCurrentlyGlowing();
+    }
+
+    @Override
+    public int getTeamColor() {
+        if (isCaptain()) return getProductionTier().getColorValue();
+        return super.getTeamColor();
+    }
+
+    // 5.3: Base defense & Cat Tree priority state
+    private int guardedBaseId = -1;
+    private @Nullable BlockPos priorityCatTree = null;
+    private @Nullable BlockPos baseInvestigatePos = null;
+    private long baseInvestigateUntil = 0L;
+    public @Nullable BlockPos claimedCatTree = null;
+    public transient boolean perchedOnCatTree = false;
+    private int reloadTicks = 0;
+
+    public int getGuardedBaseId() { return guardedBaseId; }
+    public void setGuardedBaseId(int id) { this.guardedBaseId = id; }
+    public @Nullable BlockPos getPriorityCatTree() { return priorityCatTree; }
+    public void setPriorityCatTree(@Nullable BlockPos pos) { this.priorityCatTree = pos; }
+    public @Nullable BlockPos getBaseInvestigatePos() {
+        if (baseInvestigatePos != null && this.level().getGameTime() > baseInvestigateUntil) {
+            baseInvestigatePos = null;
+        }
+        return baseInvestigatePos;
+    }
+    public void setBaseInvestigatePos(@Nullable BlockPos pos, long untilGameTime) {
+        this.baseInvestigatePos = pos;
+        this.baseInvestigateUntil = untilGameTime;
+    }
+    public void clearBaseInvestigatePos() {
+        this.baseInvestigatePos = null;
+        this.baseInvestigateUntil = 0L;
+    }
+    public int getReloadTicks() { return reloadTicks; }
+    public void setReloadTicks(int ticks) { this.reloadTicks = Math.max(0, ticks); }
+
     public int getWisps() { return this.entityData.get(DATA_WISPS); }
 
     /** True if this cat was promoted in the role it has now (RolePromotions). */
@@ -727,10 +774,18 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
     }
 
+    private int clientShotTick = -100;
+
+    /** Ticks since this cat last fired a gun, on either side (gun recoil kick uses it). */
+    public int ticksSinceShot() {
+        return this.level().isClientSide() ? this.tickCount - clientShotTick : this.tickCount - getLastShotTick();
+    }
+
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_GROWTH.equals(key)) this.refreshDimensions();
+        if (DATA_LAST_SHOT_TICK.equals(key) && this.level().isClientSide() && this.tickCount > 0) clientShotTick = this.tickCount;
     }
 
     /** Damage multiplier from bond: Soulmates near the owner. */
@@ -2215,6 +2270,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         tag.putString(com.kittytalents.core.persist.CatSchema.KEY_SKIN, getSkin());
         tag.putString("Trait", getTrait().id);
         tag.putBoolean("Captain", isCaptain());
+        tag.putInt("GuardedBaseId", guardedBaseId);
         tag.putInt("Wisps", getWisps());
         tag.putString("PromotedRole", this.entityData.get(DATA_PROMOTED));
         tag.putInt("Bond", getBondPoints());
@@ -2314,6 +2370,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             this.entityData.set(DATA_CLOCKED_IN, jobData.isClockedIn());
             this.entityData.set(DATA_WORK_STATUS, jobData.getStatusMessage());
         }
+        if (tag.contains("GuardedBaseId")) this.guardedBaseId = tag.getIntOr("GuardedBaseId", -1);
         updateAttributes();
         this.refreshDimensions();
         // Cats tamed before the starting pool existed get it once (the flag is saved afterwards).
