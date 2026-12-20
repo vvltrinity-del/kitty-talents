@@ -1,4 +1,4 @@
-# Kitty Talents 6.1.0 (draft): enchantments on cats and a combat rebalance
+# Kitty Talents 6.1.0
 
 ## Enchantments now work on cats
 - **Armor enchantments apply.** Protection, Fire / Blast / Projectile Protection and Thorns on a cat's armor used to do
@@ -52,3 +52,20 @@ Netherite sword, Brave, Kindred bond:
   cats rebuilt elsewhere, and `VanillaRevert` forgets reverted cats.
 - **New GameTests:** `KittyProducerStickGameTests` (10 tests covering cross-dimension conduct, far-cat search,
   zero-loss rebuild with DMK data, tombstones, directory upkeep, list flags, and permission refusals).
+
+## Modded armor on cats
+- Modded armor pieces and resource-pack retextures now render properly on cats (`9eddce8`).
+
+## Safe removal fixes
+- Habitats that load while removal mode is on release their housed cat instead of losing it on uninstall (`666bca3`).
+- Chunks force-loaded by `/kittytalents uninstall` are released when the server stops, so they no longer stay forced
+  if the world closes early (`666bca3`).
+- New end-to-end uninstall/reinstall GameTest coverage (`testUninstallReinstallCommands`).
+
+## Test reliability
+- `runGameTestServer` now deletes `run-gametest/world` before starting so leftover entities from earlier runs do not
+  cause random failures in Captain, Twine, or Rebuild tests.
+
+## For developers
+- Added the opt-in Warden arena stress test (`-PwardenArena`) and `tools/dashboard/` (`collect.py`, `live.py`).
+  These are not included in the release jar.

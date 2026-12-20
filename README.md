@@ -1,4 +1,4 @@
-# Kitty Talents 6.0 (Minecraft 1.20.1, Forge 47)
+# Kitty Talents 6.1 (Minecraft 1.20.1, Forge 47)
 
 Kitty Talents turns cats into trainable companions. They level up, learn talents, wear gear, fight with their own
 moves, work jobs, breed into stronger production tiers, and you can take direct control of one with **Twine**.
@@ -48,6 +48,8 @@ pounces** as its opening move, dodges arrows and creeper blasts, and retreats wh
 The **Kitty Whistle** commands all your cats nearby at once (including **Guard Base**). Switch it between "mine only" and "mine + co-owned",
 and right-click a command to pin it to the favourites row. The **Base Pin** marks base areas, assigns guard posts,
 and lets Guard cats patrol in pairs of 2 around your base and nearby Cat Trees (with Captains taking Cat Tree priority).
+The **Producer Stick** conducts cats across dimensions (To Self and To Bed) and can **Rebuild** a cat with zero data loss
+from its Cat Directory snapshot if its dimension is missing or it cannot be found.
 
 ## Jobs and production
 
@@ -125,6 +127,6 @@ own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.c
 
 ## Installing
 
-Put the compile-time jars listed in [libs/README.md](libs/README.md) into `libs/`, then build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.0.1.jar` in your `mods` folder with
+Put the compile-time jars listed in [libs/README.md](libs/README.md) into `libs/`, then build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.1.0.jar` in your `mods` folder with
 Forge 1.20.1 (47.x). Server and clients must run the same build. Worlds from earlier versions load as they are.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).
