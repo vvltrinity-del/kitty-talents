@@ -131,6 +131,15 @@ public class ModItems {
     public static final RegistryObject<Item> PHANTOM_MASK = ITEMS.register("phantom_mask",
             () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("phantom_mask")).stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
 
+    public static final RegistryObject<Item> TACTICAL_VISOR = ITEMS.register("tactical_visor",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("tactical_visor")).stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> KITSUNE_MASK = ITEMS.register("kitsune_mask",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("kitsune_mask")).stacksTo(1).rarity(Rarity.EPIC), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> COMBAT_BANDANA = ITEMS.register("combat_bandana",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("combat_bandana")).stacksTo(1).rarity(Rarity.UNCOMMON), CatAccessoryItem.AccessoryType.BOW));
+
     // Additional Toys & Interactive Items
     public static final RegistryObject<Item> TOY_MOUSE = ITEMS.register("toy_mouse",
             () -> new YarnBallItem(new Item.Properties().setId(ITEMS.key("toy_mouse")).stacksTo(16)));

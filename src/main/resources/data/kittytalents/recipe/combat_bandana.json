@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "R R",
+    "RGR",
+    " S "
+  ],
+  "key": {
+    "R": "minecraft:red_wool",
+    "G": "minecraft:gold_nugget",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "kittytalents:combat_bandana",
+    "count": 1
+  }
+}

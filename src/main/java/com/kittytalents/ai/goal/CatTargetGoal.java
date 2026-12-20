@@ -6,6 +6,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * The ONLY target selector (Phase 3). Replaces the old central goal plus nine vanilla/custom target goals that used
@@ -15,6 +18,10 @@ public class CatTargetGoal extends Goal {
     private final TalentedCat cat;
     private int evalCooldown = 0;
     private LivingEntity pending;
+    private UUID trackedTargetId;
+    private double trackedDistSq = Double.MAX_VALUE;
+    private int stalledBehindWallEvals = 0;
+    private final Map<UUID, Long> unreachableUntil = new HashMap<>();
 
     public CatTargetGoal(TalentedCat cat) {
         this.cat = cat;
@@ -40,7 +47,37 @@ public class CatTargetGoal extends Goal {
         boolean playerNear = cat.level().hasNearbyAlivePlayer(cat.getX(), cat.getY(), cat.getZ(), 48.0D);
         evalCooldown = !playerNear ? 15 : (cat.getTarget() != null || cat.getCatMode().isCombatMode() ? 3 : 6);
 
-        pending = CatTargeting.findBestTarget(cat);
+        long now = cat.level().getGameTime();
+        if (!unreachableUntil.isEmpty()) unreachableUntil.entrySet().removeIf(entry -> now >= entry.getValue());
+
+        LivingEntity current = cat.getTarget();
+        if (current != null && current.isAlive()) {
+            double distSq = cat.distanceToSqr(current);
+            if (!current.getUUID().equals(trackedTargetId)) {
+                trackedTargetId = current.getUUID();
+                trackedDistSq = distSq;
+                stalledBehindWallEvals = 0;
+            } else if (!cat.getSensing().hasLineOfSight(current) && distSq > 16.0D && distSq >= trackedDistSq - 1.5D) {
+                stalledBehindWallEvals++;
+                if (stalledBehindWallEvals >= 6) {
+                    unreachableUntil.put(current.getUUID(), now + 100L);
+                    cat.setTarget(null);
+                    cat.getNavigation().stop();
+                    trackedTargetId = null;
+                    stalledBehindWallEvals = 0;
+                }
+            } else {
+                trackedDistSq = Math.min(trackedDistSq, distSq);
+                stalledBehindWallEvals = 0;
+            }
+        } else {
+            trackedTargetId = null;
+            stalledBehindWallEvals = 0;
+        }
+
+        pending = unreachableUntil.isEmpty()
+                ? CatTargeting.findBestTarget(cat)
+                : CatTargeting.findBestTarget(cat, e -> unreachableUntil.containsKey(e.getUUID()));
         if (pending == null && cat.getTarget() != null && !isStillValid(cat.getTarget())) {
             cat.setTarget(null);
         }

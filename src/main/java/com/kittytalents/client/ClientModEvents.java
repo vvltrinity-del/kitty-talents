@@ -60,6 +60,10 @@ public class ClientModEvents {
                 com.kittytalents.client.hud.CompanionHud.INSTANCE);
         event.getLayeredDraw().add(net.minecraft.resources.Identifier.fromNamespaceAndPath(KittyTalents.MODID, "twine_hud"),
                 com.kittytalents.client.hud.TwineHud.INSTANCE);
+        event.getLayeredDraw().add(net.minecraft.resources.Identifier.fromNamespaceAndPath(KittyTalents.MODID, "impact_frames"),
+                (g, dt) -> com.kittytalents.client.cinematics.ImpactFrameRenderer.renderOverlay(g, dt.getGameTimeDeltaPartialTick(true)));
+        event.getLayeredDraw().add(net.minecraft.resources.Identifier.fromNamespaceAndPath(KittyTalents.MODID, "cutscenes"),
+                (g, dt) -> com.kittytalents.client.cinematics.CutsceneDirector.renderOverlay(g, dt.getGameTimeDeltaPartialTick(true)));
     }
 
     @SubscribeEvent

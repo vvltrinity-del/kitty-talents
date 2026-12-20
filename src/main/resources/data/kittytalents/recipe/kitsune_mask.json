@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "R R",
+    "WAW",
+    " W "
+  ],
+  "key": {
+    "R": "minecraft:red_dye",
+    "W": "minecraft:white_wool",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "kittytalents:kitsune_mask",
+    "count": 1
+  }
+}

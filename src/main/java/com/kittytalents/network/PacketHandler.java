@@ -18,7 +18,7 @@ import java.util.function.Function;
  */
 public class PacketHandler {
     /** 2: Phase 7 (PacketBase port; PacketTwineAction always sends type + data). */
-    private static final int PROTOCOL_VERSION = 5; // 3: 4.0 (Producer Stick conduct packets, stats sync); 4: skins by name, PacketSyncSkins, PacketSyncTuning; 5: Minecraft 26.3
+    private static final int PROTOCOL_VERSION = 6; // 6: 6.0+ cinematics & emotes
     public static final SimpleChannel INSTANCE = ChannelBuilder.named(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "main"))
             .networkProtocolVersion(PROTOCOL_VERSION)
             .simpleChannel();
@@ -58,6 +58,8 @@ public class PacketHandler {
         toClient(PacketSyncBaseAreas.class, PacketSyncBaseAreas::new);
         toServer(PacketBaseAreaAction.class, PacketBaseAreaAction::new);
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
+        toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
+        toServer(PacketCatEmote.class, PacketCatEmote::new);
     }
 
     private static <T extends PacketBase> void toServer(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
@@ -82,5 +84,13 @@ public class PacketHandler {
 
     public static <MSG> void sendToPlayer(MSG message, ServerPlayer player) {
         INSTANCE.send(message, PacketDistributor.PLAYER.with(player));
+    }
+
+    public static <MSG> void sendNear(net.minecraft.world.entity.Entity center, double radius, MSG message) {
+        if (center == null || !(center.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        double r2 = radius * radius;
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(center) <= r2) sendToPlayer(message, p);
+        }
     }
 }

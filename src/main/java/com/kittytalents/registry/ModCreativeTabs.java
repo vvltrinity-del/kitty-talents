@@ -62,6 +62,9 @@ public class ModCreativeTabs {
                         output.accept(ModItems.ANGEL_WINGS.get());
                         output.accept(ModItems.CAT_SCARF.get());
                         output.accept(ModItems.PHANTOM_MASK.get());
+                        output.accept(ModItems.TACTICAL_VISOR.get());
+                        output.accept(ModItems.KITSUNE_MASK.get());
+                        output.accept(ModItems.COMBAT_BANDANA.get());
 
                         // Toys
                         output.accept(ModItems.YARN_BALL.get());

@@ -1974,6 +1974,23 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         com.kittytalents.util.TickCost.add(System.nanoTime() - t);
     }
 
+    /** AI speeds above this are eased toward {@link #AI_SPEED_LIMIT} instead of being clamped (6.0.1). */
+    public static final float AI_SPEED_KNEE = 0.36F;
+    public static final float AI_SPEED_LIMIT = 0.50F;
+
+    @Override
+    public float getSpeed() {
+        float speed = super.getSpeed();
+        if (this.isVehicle() || this.isTwined()) return speed;
+        return softCapAiSpeed(speed);
+    }
+
+    public static float softCapAiSpeed(float speed) {
+        if (speed <= AI_SPEED_KNEE) return speed;
+        float room = AI_SPEED_LIMIT - AI_SPEED_KNEE;
+        return AI_SPEED_KNEE + room * (1.0F - (float) Math.exp(-(speed - AI_SPEED_KNEE) / room));
+    }
+
     /** The Twined player's client moves this cat itself (like a ridden horse); other clients interpolate. */
     @Override
     protected boolean isLocalClientAuthoritative() {

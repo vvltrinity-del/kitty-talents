@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IRI",
+    "GCG"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "G": "minecraft:cyan_stained_glass_pane",
+    "C": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "kittytalents:tactical_visor",
+    "count": 1
+  }
+}
