@@ -22,9 +22,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import com.kittytalents.platform.event.TickEvent;
 
 /**
@@ -84,13 +81,13 @@ public final class TwineInput {
     }
 
     /** Leaving a server or world mid-session: drop the session so the next world starts clean. */
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void onLoggingOut() {
         ClientTwineState.endLocally(Minecraft.getInstance(), false);
     }
-    public static void onMovementInput(MovementInputUpdateEvent event) {
+    /** After the local player's movement keys are read each tick (LocalPlayerMixin). */
+    public static void onMovementInput(net.minecraft.client.player.ClientInput input) {
         if (!ClientTwineState.isTwined()) return;
         // The sleeping body stays still while the player drives the cat.
-        net.minecraft.client.player.ClientInput input = event.getInput();
         input.keyPresses = net.minecraft.world.entity.player.Input.EMPTY;
         input.moveVector = net.minecraft.world.phys.Vec2.ZERO;
     }
@@ -288,20 +285,18 @@ public final class TwineInput {
      * anything else would be the far-away player body swinging its held item. The cat's own attack goes through
      * PacketTwineInput, so vanilla entity attacks are dropped entirely, and clicks on the body or the cat are ignored.
      */
-    public static boolean onAttackKey(InputEvent.InteractionKeyMappingTriggered.Attack event) {
+    /** Before an attack click is handled; true drops it (no swing). */
+    public static boolean onAttackKey() {
         if (!ClientTwineState.isTwined()) return false;
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.hitResult instanceof EntityHitResult)) return false;
-        event.setSwingHand(false);
-        return true;
+        return mc.hitResult instanceof EntityHitResult;
     }
-    public static boolean onUseKey(InputEvent.InteractionKeyMappingTriggered.UseItem event) {
+    /** Before a use click is handled (MinecraftMixin); true drops it (no swing). */
+    public static boolean onUseKey() {
         if (!ClientTwineState.isTwined()) return false;
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.hitResult instanceof EntityHitResult hit)) return false;
         Entity target = hit.getEntity();
-        boolean self = target == mc.player || ClientTwineState.isTwinedWith(target.getId());
-        if (self) event.setSwingHand(false);
-        return self;
+        return target == mc.player || ClientTwineState.isTwinedWith(target.getId());
     }
 }

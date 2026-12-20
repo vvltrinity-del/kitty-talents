@@ -36,7 +36,6 @@ public class CatTreatItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
-        Level level = context.level();
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.translatable("tooltip.kittytalents.treat_levels", minLevel, maxLevel).withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, context, display, tooltipOut, flag);

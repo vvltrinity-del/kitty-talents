@@ -220,8 +220,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void setCatXp(int xp) { this.entityData.set(DATA_XP, Math.max(0, xp)); }
 
     private final com.kittytalents.work.JobData jobData = new com.kittytalents.work.JobData();
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> catItemCapability =
-            net.minecraftforge.common.util.LazyOptional.of(() -> new com.kittytalents.work.CatAmmoAndPackItemHandler(this));
+    private final com.kittytalents.platform.Lazy<com.kittytalents.platform.items.IItemHandler> catItemCapability =
+            com.kittytalents.platform.Lazy.of(() -> new com.kittytalents.work.CatAmmoAndPackItemHandler(this));
 
 
     @Nullable
@@ -1567,18 +1567,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.entityData.set(DATA_LAST_SHOT_TICK, tick);
     }
 
-    @Override
-    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable net.minecraft.core.Direction facing) {
-        if (this.isAlive() && capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
-            return catItemCapability.cast();
-        }
-        return super.getCapability(capability, facing);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        catItemCapability.invalidate();
+    /** The cat's pack and ammo pouch as an inventory (the Forge build exposed it as the ITEM_HANDLER capability). */
+    public @Nullable com.kittytalents.platform.items.IItemHandler getItemHandler() {
+        return this.isAlive() ? catItemCapability.get() : null;
     }
 
     public int getPackSlotCount() {
@@ -2149,7 +2140,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
 
     public void openTalentScreen(ServerPlayer player) {
-        player.openMenu(new SimpleMenuProvider(
+        com.kittytalents.platform.menu.Menus.open(player, new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatTalentMenu(containerId, playerInventory, this),
                 this.getName()
         ), buf -> buf.writeInt(this.getId()));
@@ -2165,7 +2156,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             player.sendSystemMessage(Component.translatable("message.kittytalents.no_pack"));
             return;
         }
-        player.openMenu(new SimpleMenuProvider(
+        com.kittytalents.platform.menu.Menus.open(player, new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatPackMenu(containerId, playerInventory, this),
                 Component.translatable("container.kittytalents.pack", this.getName())
         ), buf -> buf.writeInt(this.getId()));

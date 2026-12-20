@@ -12,6 +12,7 @@
     "client": ["com.kittytalents.client.KittyTalentsClient"]
   },
   "mixins": ["kittytalents.mixins.json"],
+  "accessWidener": "kittytalents.accesswidener",
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "~26.3",

@@ -13,12 +13,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import com.kittytalents.platform.Lazy;
 import com.kittytalents.platform.items.IItemHandler;
 import com.kittytalents.platform.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class KittyFeedingStationBlockEntity extends BlockEntity {
+public class KittyFeedingStationBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
     private final ItemStackHandler inventory = new ItemStackHandler(4) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -34,7 +35,7 @@ public class KittyFeedingStationBlockEntity extends BlockEntity {
         }
     };
 
-    private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
+    private final Lazy<IItemHandler> itemHandler = Lazy.of(() -> inventory);
 
     public KittyFeedingStationBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FEEDING_STATION.get(), pos, state);
@@ -74,17 +75,8 @@ public class KittyFeedingStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemHandler.invalidate();
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        return itemHandler.get();
     }
 
     @Override

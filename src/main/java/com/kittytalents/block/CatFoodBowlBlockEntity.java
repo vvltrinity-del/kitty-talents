@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import com.kittytalents.platform.Lazy;
 import com.kittytalents.platform.items.IItemHandler;
 import com.kittytalents.platform.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
@@ -31,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider {
+public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider , com.kittytalents.platform.items.ItemHandlerProvider{
     public static final int SLOT_COUNT = 5;
 
     public static class BowlItemStackHandler extends ItemStackHandler {
@@ -89,7 +90,7 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     private final BowlItemStackHandler inventory = new BowlItemStackHandler(SLOT_COUNT, this);
-    private final LazyOptional<IItemHandler> handler = LazyOptional.of(() -> inventory);
+    private final Lazy<IItemHandler> handler = Lazy.of(() -> inventory);
     private int feedCooldown = 0;
     private int nearbyCatsCount = 0;
     private UUID ownerUUID = null;
@@ -201,17 +202,8 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return handler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        handler.invalidate();
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        return handler.get();
     }
 
     @Override

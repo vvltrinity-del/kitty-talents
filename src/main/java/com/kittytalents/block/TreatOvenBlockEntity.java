@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import com.kittytalents.platform.energy.EnergyStorage;
 import com.kittytalents.platform.energy.IEnergyStorage;
+import com.kittytalents.platform.Lazy;
 import com.kittytalents.platform.items.IItemHandler;
 import com.kittytalents.platform.items.ItemStackHandler;
 import com.kittytalents.platform.items.RangedWrapper;
@@ -36,7 +37,7 @@ import java.util.Optional;
  * Slot 4: Output
  * Optional FE energy storage (10,000 FE): boosts baking speed up to +100%.
  */
-public class TreatOvenBlockEntity extends BlockEntity {
+public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
     public static final int SLOT_ING_0 = 0;
     public static final int SLOT_ING_1 = 1;
     public static final int SLOT_ING_2 = 2;
@@ -62,11 +63,10 @@ public class TreatOvenBlockEntity extends BlockEntity {
     };
 
     private final EnergyStorage energyStorage = new EnergyStorage(10000, 200, 200);
-    private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energyStorage);
-    private final LazyOptional<IItemHandler> fullItemCap = LazyOptional.of(() -> inventory);
-    private final LazyOptional<IItemHandler> topInputCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 3));
-    private final LazyOptional<IItemHandler> sideFuelCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 4));
-    private final LazyOptional<IItemHandler> bottomOutputCap = LazyOptional.of(() -> new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
+    private final Lazy<IItemHandler> fullItemCap = Lazy.of(() -> inventory);
+    private final Lazy<IItemHandler> topInputCap = Lazy.of(() -> new RangedWrapper(inventory, 0, 3));
+    private final Lazy<IItemHandler> sideFuelCap = Lazy.of(() -> new RangedWrapper(inventory, 0, 4));
+    private final Lazy<IItemHandler> bottomOutputCap = Lazy.of(() -> new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             return stack;
@@ -231,27 +231,16 @@ public class TreatOvenBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ENERGY) {
-            return energyCap.cast();
-        }
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) return bottomOutputCap.cast();
-            if (side == Direction.UP) return topInputCap.cast();
-            if (side != null) return sideFuelCap.cast();
-            return fullItemCap.cast();
-        }
-        return super.getCapability(cap, side);
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        if (side == Direction.DOWN) return bottomOutputCap.get();
+        if (side == Direction.UP) return topInputCap.get();
+        if (side != null) return sideFuelCap.get();
+        return fullItemCap.get();
     }
 
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        energyCap.invalidate();
-        fullItemCap.invalidate();
-        topInputCap.invalidate();
-        sideFuelCap.invalidate();
-        bottomOutputCap.invalidate();
+    /** Forge Energy on the Forge build; Fabric has no shared energy API, so it is internal here. */
+    public IEnergyStorage getEnergyStorage() {
+        return energyStorage;
     }
 
     @Override

@@ -22,6 +22,7 @@ import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import com.kittytalents.platform.Lazy;
 import com.kittytalents.platform.items.IItemHandler;
 import com.kittytalents.platform.items.ItemStackHandler;
 import com.kittytalents.platform.items.RangedWrapper;
@@ -38,7 +39,7 @@ import java.util.UUID;
  * Slots 18..21: Supply Input Slots (4 slots: seeds, saplings, torches, tools, food, ammo)
  * Slots 22..23: Upgrade Slots (2 slots)
  */
-public class KittyWorkStationBlockEntity extends BlockEntity {
+public class KittyWorkStationBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
     public static final int OUTPUT_SLOTS = 18;
     public static final int SUPPLY_START = 18;
     public static final int SUPPLY_END = 22; // exclusive
@@ -63,14 +64,14 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         }
     };
 
-    private final LazyOptional<IItemHandler> fullHandler = LazyOptional.of(() -> inventory);
-    private final LazyOptional<IItemHandler> bottomOutputOnlyHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 0, OUTPUT_SLOTS) {
+    private final Lazy<IItemHandler> fullHandler = Lazy.of(() -> inventory);
+    private final Lazy<IItemHandler> bottomOutputOnlyHandler = Lazy.of(() -> new RangedWrapper(inventory, 0, OUTPUT_SLOTS) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             return stack;
         }
     });
-    private final LazyOptional<IItemHandler> sideSupplyAndOutputHandler = LazyOptional.of(() -> new IItemHandler() {
+    private final Lazy<IItemHandler> sideSupplyAndOutputHandler = Lazy.of(() -> new IItemHandler() {
         @Override
         public int getSlots() {
             return UPGRADE_START; // 0..21
@@ -270,21 +271,10 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) return bottomOutputOnlyHandler.cast();
-            if (side != null) return sideSupplyAndOutputHandler.cast();
-            return fullHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fullHandler.invalidate();
-        bottomOutputOnlyHandler.invalidate();
-        sideSupplyAndOutputHandler.invalidate();
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        if (side == Direction.DOWN) return bottomOutputOnlyHandler.get();
+        if (side != null) return sideSupplyAndOutputHandler.get();
+        return fullHandler.get();
     }
 
     @Override

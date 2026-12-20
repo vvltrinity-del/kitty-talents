@@ -86,7 +86,6 @@ public class CatCarrierItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
-        Level level = context.level();
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         if (hasStoredCat(stack)) {
             String name = com.kittytalents.util.ItemNbt.get(stack).getStringOr("CatName", "");

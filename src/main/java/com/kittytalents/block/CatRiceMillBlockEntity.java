@@ -16,12 +16,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import com.kittytalents.platform.Lazy;
 import com.kittytalents.platform.items.IItemHandler;
 import com.kittytalents.platform.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class CatRiceMillBlockEntity extends BlockEntity {
+public class CatRiceMillBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -32,7 +33,7 @@ public class CatRiceMillBlockEntity extends BlockEntity {
         }
     };
 
-    private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
+    private final Lazy<IItemHandler> itemHandler = Lazy.of(() -> inventory);
     private int waterLevel = 2;
     private int progress = 0;
     private static final int MAX_PROGRESS = 80;
@@ -119,17 +120,8 @@ public class CatRiceMillBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemHandler.invalidate();
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        return itemHandler.get();
     }
 
     @Override

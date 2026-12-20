@@ -34,10 +34,10 @@ public class PacketHandler {
     private static final Map<Class<?>, Integer> IDS = new HashMap<>();
 
     /** A packet on the wire: its id, then its bytes. */
-    public record Payload(Type<Payload> type, PacketBase packet) implements CustomPacketPayload {
+    public record Payload(Type<Payload> channel, PacketBase packet) implements CustomPacketPayload {
         @Override
         public Type<? extends CustomPacketPayload> type() {
-            return type;
+            return channel;
         }
     }
 
@@ -54,8 +54,6 @@ public class PacketHandler {
         });
     }
 
-    /** Client-side receiver, set by the client initializer. */
-    public static Consumer<PacketBase> clientReceiver = p -> { };
 
     private static void register() {
         if (!DECODERS.isEmpty()) return;
