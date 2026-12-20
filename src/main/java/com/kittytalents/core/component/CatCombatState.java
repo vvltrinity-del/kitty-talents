@@ -55,9 +55,16 @@ public final class CatCombatState {
     public void setSlot3(String id) { slot3 = orDefault(id, DEFAULT_SLOT_3); }
     public void setUltimate(String id) { ultimate = orDefault(id, DEFAULT_ULTIMATE); }
 
+    /**
+     * Game time an ability was last cast; {@link #NEVER_CAST} if it never was. That used to be 0, which made every
+     * ability wait out its full cooldown in a new world (ultimates: the first ~25 s), while the HUD showed it ready.
+     */
     public long getCooldown(String abilityId) {
-        return abilityId == null ? 0L : cooldowns.getOrDefault(abilityId.toLowerCase(Locale.ROOT), 0L);
+        return abilityId == null ? NEVER_CAST : cooldowns.getOrDefault(abilityId.toLowerCase(Locale.ROOT), NEVER_CAST);
     }
+
+    /** Far enough in the past that any cooldown is over; small enough that adding a cooldown never overflows. */
+    public static final long NEVER_CAST = Long.MIN_VALUE / 4;
     public void setCooldown(String abilityId, long gameTime) {
         if (abilityId != null) cooldowns.put(abilityId.toLowerCase(Locale.ROOT), gameTime);
     }

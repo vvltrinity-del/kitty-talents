@@ -658,12 +658,12 @@ public class KittyHabitatBlockEntity extends BlockEntity {
                 made.setCount(Math.min(made.getMaxStackSize(), made.getCount() + add));
             }
             habitat.insertOutput(habitat.canInsertOutput(made) ? made : habitat.cachedProducedItem.copy());
-            // 5.1.1: roll extra recipe outputs (outputs[1..]) by chance.
+            // 5.1.1: the recipe's other outputs (outputs[1..]), each by its chance. A Nekomata's double cycle rolls them
+            // twice (as on 1.20.1). They never block the main product: no room, no extra.
             if (habitat.activeRecipe != null && habitat.activeRecipe.getOutputs().size() > 1) {
-                for (int oi = 1; oi < habitat.activeRecipe.getOutputs().size(); oi++) {
-                    var extraOut = habitat.activeRecipe.getOutputs().get(oi);
-                    if (level.getRandom().nextFloat() < extraOut.chance()) {
-                        ItemStack extraStack = extraOut.stack().copy();
+                var extras = habitat.activeRecipe.getOutputs().subList(1, habitat.activeRecipe.getOutputs().size());
+                for (int roll = 0; roll < habitat.cachedCycleMultiplier; roll++) {
+                    for (ItemStack extraStack : rollExtras(extras, level.getRandom())) {
                         if (habitat.hasSmelter()) extraStack = smelted(level, extraStack);
                         if (!extraStack.isEmpty() && habitat.canInsertOutput(extraStack)) habitat.insertOutput(extraStack);
                     }
@@ -738,6 +738,17 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     private static boolean wantsMeal(int hunger, int gain) {
         return hunger < HUNGRY || hunger + gain <= MAX_HUNGER;
+    }
+
+    /** Each extra output by its chance (1 always, 0 never); fresh copies. */
+    public static List<ItemStack> rollExtras(List<HabitatProductionRecipe.WeightedOutput> extras, net.minecraft.util.RandomSource random) {
+        if (extras.isEmpty()) return List.of();
+        List<ItemStack> out = new java.util.ArrayList<>(extras.size());
+        for (HabitatProductionRecipe.WeightedOutput e : extras) {
+            ItemStack stack = e.stack();
+            if (!stack.isEmpty() && (e.chance() >= 1.0F || random.nextFloat() < e.chance())) out.add(stack);
+        }
+        return out;
     }
 
     /** Curious cats' bonus find: one of the tier below's product (a Diamond cat finds an Emerald). */

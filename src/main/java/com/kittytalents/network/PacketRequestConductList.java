@@ -40,12 +40,11 @@ public class PacketRequestConductList extends PacketBase {
         CatDirectory dir = CatDirectory.get(player.level());
         UUID ownerUUID = player.getUUID();
 
-        // Ensure loaded cats in every dimension are registered with fresh snapshots
-        for (ServerLevel l : server.getAllLevels()) {
-            for (net.minecraft.world.entity.Entity en : l.getAllEntities()) {
-                if (en instanceof TalentedCat cat && cat.isOwnedBy(player)) {
-                    dir.updateCat(cat);
-                }
+        // Refresh loaded cats near the player (as on 1.20.1). Far and other-dimension cats refresh their own entries
+        // whenever they are saved; serialising every loaded cat on each list request was needlessly expensive.
+        for (TalentedCat cat : player.level().getEntitiesOfClass(TalentedCat.class, player.getBoundingBox().inflate(128.0D))) {
+            if (cat.isOwnedBy(player) || cat.isTrusted(ownerUUID)) {
+                dir.updateCat(cat);
             }
         }
 
@@ -68,7 +67,7 @@ public class PacketRequestConductList extends PacketBase {
             dto.loaded = live != null;
             dto.dimensionMissing = PacketConductCat.levelOf(server, dto.dimension) == null;
             dto.heldIn = e.heldIn;
-            dto.canRebuild = e.snapshot != null && ownerUUID.equals(e.ownerUUID);
+            dto.canRebuild = e.snapshot != null && !dto.loaded; // a loaded cat is conducted, never rebuilt (1.20.1)
             dto.snapshotAgeSeconds = e.snapshot != null ? Math.max(0L, (now - e.snapshotTick) / 20L) : -1L;
             dtos.add(dto);
         }

@@ -14,7 +14,6 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModItems;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -23,16 +22,12 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.server.level.ServerPlayer;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
 
 /** 4.0 Phase 6 "Living cats": kitten growth, personalities and bond. */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyLivingGameTests {
 
     private static TalentedCat cat(GameTestHelper h, BlockPos pos, CatTrait trait) {
@@ -53,18 +48,18 @@ public class KittyLivingGameTests {
         throw new IllegalStateException("no CatTraitGoal on the cat");
     }
 
-    private static void hold(FakePlayer p, ItemStack stack) {
+    private static void hold(ServerPlayer p, ItemStack stack) {
         p.setItemInHand(InteractionHand.MAIN_HAND, stack);
     }
 
     // ---------------------------------------------------------------- growth
 
     /** Kittens pass through three small stages, food and treats speed growth up, and they end as full adults. */
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @KTGameTest(template = "empty", timeoutTicks = 100)
     public static void testKittenGrowsThroughStages(GameTestHelper h) {
         h.assertTrue(GrowthStage.ofAge(-24000) == GrowthStage.NEWBORN && GrowthStage.ofAge(-12000) == GrowthStage.KITTEN
                 && GrowthStage.ofAge(-4000) == GrowthStage.JUNIOR && GrowthStage.ofAge(0) == GrowthStage.ADULT, "stage thresholds");
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         TalentedCat adult = cat(h, new BlockPos(1, 2, 1), CatTrait.NONE);
         TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatTrait.NONE);
         c.tame(owner);
@@ -72,7 +67,7 @@ public class KittyLivingGameTests {
         h.runAfterDelay(25, () -> {
             try {
                 h.assertTrue(c.getGrowthStage() == GrowthStage.NEWBORN, "a newborn should be synced as NEWBORN, got " + c.getGrowthStage());
-                h.assertTrue(c.getScale() < 0.5F && c.getBbHeight() < adult.getBbHeight() * 0.5F, "newborns are small (scale " + c.getScale() + ")");
+                h.assertTrue(c.getAgeScale() < 0.5F && c.getBbHeight() < adult.getBbHeight() * 0.5F, "newborns are small (age scale " + c.getAgeScale() + ")"); // 26.x: getScale() is the SCALE attribute only
                 h.assertTrue(c.getMaxHealth() < adult.getMaxHealth(), "kittens are weaker than adults");
                 // Fish: 10% of what is left. Treat: 25%.
                 c.setAge(GrowthStage.BABY_AGE); // it aged a little while we waited
@@ -85,7 +80,7 @@ public class KittyLivingGameTests {
                 c.setAge(-1);
                 c.feedGrowth(true);
                 h.assertTrue(c.getAge() == 0 && c.getGrowthStage() == GrowthStage.ADULT && !c.isBaby(), "fully grown");
-                h.assertTrue(Math.abs(c.getMaxHealth() - adult.getMaxHealth()) < 1e-4 && c.getScale() == 1.0F, "adult stats and size");
+                h.assertTrue(Math.abs(c.getMaxHealth() - adult.getMaxHealth()) < 1e-4 && c.getAgeScale() == 1.0F, "adult stats and size");
                 h.assertFalse(c.feedGrowth(true), "adults don't grow");
                 h.succeed();
             } finally {
@@ -95,7 +90,7 @@ public class KittyLivingGameTests {
     }
 
     /** A kitten gets a parent's personality and rank 1 in one talent a parent trained. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testKittenInheritsTraitAndATalent(GameTestHelper h) {
         TalentedCat mum = cat(h, new BlockPos(2, 2, 2), CatTrait.BRAVE);
         TalentedCat dad = cat(h, new BlockPos(3, 2, 2), CatTrait.BRAVE);
@@ -115,33 +110,33 @@ public class KittyLivingGameTests {
     }
 
     /** A cat saved before 4.0 (no Trait / Bond keys) loads as an adult with a rolled personality and zero bond. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testOldSaveGetsTraitAndZeroBond(GameTestHelper h) {
         TalentedCat source = cat(h, new BlockPos(2, 2, 2), CatTrait.NONE);
-        var tag = source.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        var tag = com.kittytalents.util.NbtCompat.saveEntity(source);
         h.assertTrue("none".equals(tag.getStringOr("Trait", "")) && tag.contains("Bond"), "4.0 saves carry Trait and Bond");
         tag.remove("Trait");
         tag.remove("Bond");
         tag.remove("UUID");
         TalentedCat loaded = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
-        loaded.load(tag);
+        com.kittytalents.util.NbtCompat.loadEntity(loaded, tag);
         h.assertTrue(loaded.getTrait() != CatTrait.NONE, "a 3.0 cat should get a rolled personality");
         h.assertTrue(loaded.getBondPoints() == 0 && loaded.getBondLevel() == 0, "bond starts at zero");
         h.assertTrue(loaded.getGrowthStage() == GrowthStage.ADULT && !loaded.isBaby(), "3.0 cats are adults");
         // and it is kept, not re-rolled, on the next save and load
         CatTrait rolled = loaded.getTrait();
         loaded.setBondPoints(80);
-        var again = loaded.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        var again = com.kittytalents.util.NbtCompat.saveEntity(loaded);
         again.remove("UUID");
         TalentedCat third = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(1, 2, 4));
-        third.load(again);
+        com.kittytalents.util.NbtCompat.loadEntity(third, again);
         h.assertTrue(third.getTrait() == rolled && third.getBondPoints() == 80, "trait and bond survive save and load");
         h.succeed();
     }
 
     // ---------------------------------------------------------------- personalities: bonus and quirk numbers
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTraitBonusesAndQuirks(GameTestHelper h) {
         TalentedCat plain = cat(h, new BlockPos(1, 2, 1), CatTrait.NONE);
         double dmg = plain.getAttributeValue(Attributes.ATTACK_DAMAGE), speed = plain.getAttributeValue(Attributes.MOVEMENT_SPEED);
@@ -171,7 +166,7 @@ public class KittyLivingGameTests {
 
         TalentedCat shy = cat(h, new BlockPos(2, 2, 3), CatTrait.SHY);
         TalentedCat target = cat(h, new BlockPos(3, 2, 3), CatTrait.NONE);
-        var arrowAt = h.getLevel().damageSources().arrow(new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), 0, 0, 0), z);
+        var arrowAt = h.getLevel().damageSources().arrow(new net.minecraft.world.entity.projectile.arrow.Arrow(h.getLevel(), 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.ARROW), null), z);
         float a = target.getHealth(), b = shy.getHealth();
         target.hurt(arrowAt, 4.0F);
         shy.hurt(arrowAt, 4.0F);
@@ -184,7 +179,7 @@ public class KittyLivingGameTests {
     }
 
     /** Hunger and Energy over time: Greedy and Playful get hungry faster; Playful recovers Energy faster; Lazy heals at rest. */
-    @GameTest(template = "empty", timeoutTicks = 500)
+    @KTGameTest(template = "empty", timeoutTicks = 500)
     public static void testTraitRatesOverTime(GameTestHelper h) {
         int rate = com.kittytalents.config.KittyTalentsConfig.COMMON.hungerTickRate.get();
         TalentedCat plain = cat(h, new BlockPos(1, 2, 1), CatTrait.NONE);
@@ -214,7 +209,7 @@ public class KittyLivingGameTests {
 
     // ---------------------------------------------------------------- personalities: visible habits
 
-    @GameTest(template = "arena", timeoutTicks = 200)
+    @KTGameTest(template = "arena", timeoutTicks = 200)
     public static void testLazyCatNapsAndPlayfulCatHops(GameTestHelper h) {
         TalentedCat lazy = cat(h, new BlockPos(4, 2, 4), CatTrait.LAZY);
         TalentedCat playful = cat(h, new BlockPos(12, 2, 12), CatTrait.PLAYFUL);
@@ -228,7 +223,7 @@ public class KittyLivingGameTests {
         h.succeedWhen(() -> h.assertTrue(seen[0] && seen[1], "lazy napped: " + seen[0] + ", playful hopped: " + seen[1]));
     }
 
-    @GameTest(template = "arena", timeoutTicks = 300)
+    @KTGameTest(template = "arena", timeoutTicks = 300)
     public static void testCuriousCatInspectsDroppedItem(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 8), CatTrait.CURIOUS);
         BlockPos at = h.absolutePos(new BlockPos(10, 2, 8));
@@ -240,7 +235,7 @@ public class KittyLivingGameTests {
         h.succeedWhen(() -> h.assertTrue(c.distanceTo(item) < 2.0F, "the Curious cat should walk to the item, distance " + c.distanceTo(item)));
     }
 
-    @GameTest(template = "arena", timeoutTicks = 300)
+    @KTGameTest(template = "arena", timeoutTicks = 300)
     public static void testBraveCatStaresDownMonster(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 8), CatTrait.BRAVE);
         c.setCatMode(CatMode.DOCILE); // will not fight: only the habit can make it face the zombie
@@ -251,10 +246,10 @@ public class KittyLivingGameTests {
         h.succeedWhen(() -> h.assertTrue(g.acting() == CatTrait.BRAVE, "the Brave cat should stand and stare at the monster"));
     }
 
-    @GameTest(template = "arena", timeoutTicks = 300)
+    @KTGameTest(template = "arena", timeoutTicks = 300)
     public static void testShyCatBacksAwayAndGreedyCatBegs(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(13, 2, 13));
-        FakePlayer stranger = joinFakeOwner(h, new BlockPos(4, 2, 4));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(13, 2, 13));
+        ServerPlayer stranger = joinFakeOwner(h, new BlockPos(4, 2, 4));
         TalentedCat shy = cat(h, new BlockPos(5, 2, 5), CatTrait.SHY);
         TalentedCat greedy = cat(h, new BlockPos(6, 2, 13), CatTrait.GREEDY);
         shy.setCatMode(CatMode.WANDER);
@@ -282,11 +277,11 @@ public class KittyLivingGameTests {
 
     // ---------------------------------------------------------------- bond
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testBondLevelsGainsAndPerks(GameTestHelper h) {
         h.assertTrue(CatBond.pointsFor(1) == 25 && CatBond.pointsFor(3) == 150 && CatBond.pointsFor(10) == 1375, "level thresholds");
         h.assertTrue(CatBond.levelFor(24) == 0 && CatBond.levelFor(25) == 1 && CatBond.levelFor(149) == 2 && CatBond.levelFor(99999) == 10, "levelFor");
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatTrait.NONE);
             c.tame(owner);
@@ -337,7 +332,7 @@ public class KittyLivingGameTests {
     }
 
     /** Greedy and Playful cats get hungry faster: fewer ticks per hunger point. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTraitHungerRates(GameTestHelper h) {
         TalentedCat plain = cat(h, new BlockPos(1, 2, 1), CatTrait.NONE);
         TalentedCat greedy = cat(h, new BlockPos(2, 2, 1), CatTrait.GREEDY);
@@ -349,10 +344,10 @@ public class KittyLivingGameTests {
     }
 
     /** Bond grows by itself: a kill next to the owner, and a minute spent near the owner. Not when the owner is away. */
-    @GameTest(template = "arena", timeoutTicks = 1400)
+    @KTGameTest(template = "arena", timeoutTicks = 1400)
     public static void testBondFromKillsAndTimeTogether(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(4, 2, 4));
-        FakePlayer away = joinFakeOwner(h, new BlockPos(4, 2, 4));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(4, 2, 4));
+        ServerPlayer away = joinFakeOwner(h, new BlockPos(4, 2, 4));
         BlockPos far = h.absolutePos(new BlockPos(4, 2, 4)).offset(200, 0, 0);
         away.snapTo(far.getX(), far.getY(), far.getZ());
         TalentedCat near = cat(h, new BlockPos(5, 2, 5), CatTrait.NONE);

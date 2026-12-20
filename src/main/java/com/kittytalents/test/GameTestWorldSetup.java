@@ -1,9 +1,13 @@
 package com.kittytalents.test;
 
 import com.kittytalents.KittyTalents;
+import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.eventbus.api.listener.Priority;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -18,25 +22,25 @@ public final class GameTestWorldSetup {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         if (!(event.getServer() instanceof GameTestServer server)) return;
-        GameRules rules = server.getGameRules();
-        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+        ServerLevel overworld = server.overworld();
+        GameRules rules = overworld.getGameRules();
+        rules.set(GameRules.SPAWN_MOBS, false, server);
+        rules.set(GameRules.ADVANCE_TIME, false, server);
         // Mobs killed in one test (e.g. the stress test) must not leave loot that FETCH cats in other tests chase.
-        rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, server);
-        server.overworld().setDayTime(6000L);
+        rules.set(GameRules.MOB_DROPS, false, server);
+        Holder<WorldClock> clock = overworld.dimensionType().defaultClock().orElseThrow();
+        overworld.clockManager().setTotalTicks(clock, 6000L);
         KittyTalents.LOGGER.info("[GameTest] mob spawning off, time fixed at noon");
     }
 
     /**
      * The GameTest world is a generated flat world with villages. Loose gravel and sand from them fell into test
      * arenas and buried a cat's path (testStalksUnawareTargetThenPounces failed about once in 100 attempts with the
-     * cat standing inside gravel). Nothing falls in the test world.
+     * cat standing inside gravel). Nothing falls in the test world. Returning true cancels the join.
      */
-    @SubscribeEvent
-    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity
-                && event.getLevel().getServer() instanceof GameTestServer) {
-            event.setCanceled(true);
-        }
+    @SubscribeEvent(priority = Priority.HIGH)
+    public static boolean onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        return event.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity
+                && event.getLevel().getServer() instanceof GameTestServer;
     }
 }

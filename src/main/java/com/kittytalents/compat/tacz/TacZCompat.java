@@ -262,7 +262,7 @@ public class TacZCompat {
         if (target != null && target.isAlive()) {
             float baseGunDamage = 12.0F + (cat.getTalentLevel(com.kittytalents.talent.Talents.CAT_ARMORY) * 3.5F);
             target.hurt(cat.damageSources().mobAttack(cat), baseGunDamage);
-            target.setInvulnerableTime(0);
+            target.damageCooldownTime = 0; // 26.x hit cooldown
         }
         return true;
     }

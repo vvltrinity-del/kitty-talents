@@ -1692,7 +1692,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     @Override
     public EntityDimensions getDefaultDimensions(Pose pose) {
-        EntityDimensions d = super.getDefaultDimensions(pose).scale(getCatScale());
+        // 26.x vanilla Cat gives every baby one fixed box; ours grows with the growth stage, as on 1.20.1.
+        EntityDimensions base = this.isBaby() ? this.getType().getDimensions().scale(getAgeScale()) : super.getDefaultDimensions(pose);
+        EntityDimensions d = base.scale(getCatScale());
         return d.withEyeHeight(d.height() * 0.85F);
     }
 
@@ -1814,7 +1816,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             // Nekomata Dual Strike Perk
             if (getMutation() == CatBreedingManager.MutationType.NEKOMATA && entity.isAlive() && !this.isDualStriking) {
                 this.isDualStriking = true;
-                entity.setInvulnerableTime(0);
+                // 26.x: the hit cooldown is damageCooldownTime (invulnerableTime is now full invulnerability).
+                if (entity instanceof LivingEntity le) le.damageCooldownTime = 0;
                 doHurtTarget(level, entity);
                 this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.85F, 1.4F);
                 this.isDualStriking = false;

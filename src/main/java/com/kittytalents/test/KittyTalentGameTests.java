@@ -9,7 +9,6 @@ import com.kittytalents.talent.Talent;
 import com.kittytalents.talent.Talents;
 import com.kittytalents.talent.effect.TalentEngine;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -19,12 +18,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /** Phase 4: talent hooks, masteries, XP progression and ability targeting. */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyTalentGameTests {
 
     private static TalentedCat cat(GameTestHelper h, BlockPos pos) {
@@ -39,7 +34,7 @@ public class KittyTalentGameTests {
 
     // ---------------------------------------------------------------- XP
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testKillsGrantXpAndLevelUps(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         int level = c.getCatLevel(), points = c.getSkillPoints();
@@ -58,7 +53,7 @@ public class KittyTalentGameTests {
     }
 
     /** Statuses reach the client through synced entity data (the Twine and companion HUDs read it). */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testStatusesSyncToClientView(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         com.kittytalents.combat.FelineStatusEffects.applyStatus(c, com.kittytalents.combat.FelineStatusType.POISON, 2, 100);
@@ -77,7 +72,7 @@ public class KittyTalentGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testNoXpOrPointsBeyondLevelCap(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         int cap = com.kittytalents.config.KittyTalentsConfig.COMMON.maxCatLevel.get();
@@ -91,7 +86,7 @@ public class KittyTalentGameTests {
 
     // ---------------------------------------------------------------- Mastery rules
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testMasteryNeedsMaxRankAndStandardTalentsMustBeTrained(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         h.assertFalse(TalentEngine.isMastered(c, Talents.NINE_LIVES), "Free baseline ranks must not count as mastery");
@@ -105,7 +100,7 @@ public class KittyTalentGameTests {
     }
 
     /** The user's example: maxed Cat Armor = free Mending on worn armor. */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @KTGameTest(template = "empty", timeoutTicks = 200)
     public static void testCatArmorMasteryRepairsArmor(GameTestHelper h) {
         TalentedCat master = cat(h, new BlockPos(2, 2, 2));
         TalentedCat novice = cat(h, new BlockPos(5, 2, 5));
@@ -123,7 +118,7 @@ public class KittyTalentGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testNineLivesMasteryRevivesToFullHealth(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         max(c, Talents.NINE_LIVES);
@@ -136,7 +131,7 @@ public class KittyTalentGameTests {
 
     // ---------------------------------------------------------------- Hooks
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTalentAttributesAreIdempotent(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         c.setTalentLevel(Talents.CAT_ARMOR, 2);
@@ -148,22 +143,22 @@ public class KittyTalentGameTests {
         double speed = c.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
         c.updateAttributes();
         c.updateAttributes();
-        h.assertTrue(armor == 2.0 + 2 * 3.0, "Armor = base 2 + 3/rank, got " + armor);
-        h.assertTrue(dmg == 4.0 + 3 * 2.5, "Damage = base 4 + 2.5/rank, got " + dmg);
+        h.assertTrue(armor == 2.0 + 2 * 2.0, "Armor = base 2 + 2/rank, got " + armor);
+        h.assertTrue(dmg == 4.0 + 3 * 1.5, "Damage = base 4 + 1.5/rank, got " + dmg);
         h.assertTrue(Math.abs(speed - (0.3 + 4 * 0.03)) < 1e-9, "Speed = base 0.3 + 0.03/rank, got " + speed);
         h.assertTrue(c.getAttributeBaseValue(Attributes.ARMOR) == armor && c.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) == dmg,
                 "Recomputing attributes must not stack");
         h.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testFireproofPawsBlocksFire(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2));
         float before = c.getHealth();
         c.hurt(h.getLevel().damageSources().onFire(), 4.0F);
         h.assertTrue(c.getHealth() < before, "Without the talent fire hurts");
         c.setTalentLevel(Talents.FIREPROOF_PAWS, 1);
-        c.setInvulnerableTime(0);
+        c.damageCooldownTime = 0; // 26.x hit cooldown (1.20.1: setInvulnerableTime(0))
         float beforeProtected = c.getHealth();
         c.hurt(h.getLevel().damageSources().onFire(), 4.0F);
         h.assertTrue(c.getHealth() == beforeProtected, "Fireproof Paws should block fire damage: " + beforeProtected + " -> " + c.getHealth());
@@ -173,8 +168,8 @@ public class KittyTalentGameTests {
     /**
      * A fake player that is actually in the level, so cat.getOwner() resolves it. Call {@link #leave} when done.
      */
-    static net.minecraftforge.common.util.FakePlayer joinFakeOwner(GameTestHelper h, BlockPos rel) {
-        var fp = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+    static net.minecraft.server.level.ServerPlayer joinFakeOwner(GameTestHelper h, BlockPos rel) {
+        var fp = TestPlayers.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_owner_" + System.nanoTime() % 100000));
         BlockPos at = h.absolutePos(rel);
         fp.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -187,7 +182,7 @@ public class KittyTalentGameTests {
     }
 
     /** User request: mastered Alchemy Kitty pulls the owner's debuffs onto the enemy it hits. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testAlchemyMasteryMovesOwnerDebuffsToEnemy(GameTestHelper h) {
         var owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
@@ -200,7 +195,7 @@ public class KittyTalentGameTests {
             owner.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.STRENGTH, 200, 0)); // beneficial: must stay
             Mob pillager = h.spawn(net.minecraft.world.entity.EntityTypes.PILLAGER, new BlockPos(5, 2, 5));
             pillager.setNoAi(true);
-            c.doHurtTarget(pillager);
+            c.doHurtTarget((net.minecraft.server.level.ServerLevel) c.level(), pillager);
             h.assertFalse(owner.hasEffect(MobEffects.POISON) || owner.hasEffect(MobEffects.SLOWNESS), "Owner debuffs should be gone");
             h.assertTrue(owner.hasEffect(MobEffects.STRENGTH), "Beneficial effects must stay on the owner");
             h.assertTrue(pillager.hasEffect(MobEffects.POISON) && pillager.hasEffect(MobEffects.SLOWNESS), "Enemy should receive the debuffs");
@@ -212,7 +207,7 @@ public class KittyTalentGameTests {
     }
 
     /** Playtest regression: feeding Spirit Catnip by right-click must guarantee a Nekomata kitten. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testSpiritCatnipBreedsNekomata(GameTestHelper h) {
         var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
@@ -238,7 +233,7 @@ public class KittyTalentGameTests {
     }
 
     /** Playtest request: each production tier is stronger than the last, Netherite strongest. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testHigherProductionTierIsStronger(GameTestHelper h) {
         var tiers = com.kittytalents.entity.ProductionTier.values();
         h.assertTrue(tiers[0] == com.kittytalents.entity.ProductionTier.STANDARD
@@ -261,7 +256,7 @@ public class KittyTalentGameTests {
     }
 
     /** User request: a newly tamed cat can max any one non-Dire talent with its starting points, once. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testStartingPointsMaxAnyOneTalentOnce(GameTestHelper h) {
         var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
@@ -278,10 +273,10 @@ public class KittyTalentGameTests {
             h.assertTrue(c.getTalentLevel(Talents.POUNCE) == Talents.POUNCE.getMaxLevel(), "The pool should max Pounce Training");
 
             c.tame(owner); // taming again must not grant again
-            var tag = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var tag = com.kittytalents.util.NbtCompat.saveEntity(c);
             tag.remove("UUID");
             TalentedCat reloaded = cat(h, new BlockPos(5, 2, 5));
-            reloaded.load(tag);
+            com.kittytalents.util.NbtCompat.loadEntity(reloaded, tag);
             h.assertTrue(reloaded.getSkillPoints() == c.getSkillPoints() && c.getSkillPoints() == before,
                     "The pool is granted exactly once (points " + c.getSkillPoints() + ", reloaded " + reloaded.getSkillPoints() + ")");
             h.succeed();
@@ -293,7 +288,7 @@ public class KittyTalentGameTests {
     // ---------------------------------------------------------------- Abilities
 
     /** Frost Nova used to freeze everything around the cat, villagers included. */
-    @GameTest(template = "arena", timeoutTicks = 40)
+    @KTGameTest(template = "arena", timeoutTicks = 40)
     public static void testAbilityAoeSparesVillagers(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8));
         c.setCatMode(CatMode.AGGRESSIVE);

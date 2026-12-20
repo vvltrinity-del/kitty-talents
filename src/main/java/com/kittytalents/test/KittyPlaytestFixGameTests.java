@@ -8,30 +8,25 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.talent.Talents;
 import com.kittytalents.work.CatJob;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.server.level.ServerPlayer;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
 
 /** Fixes from the 4.0 playtest (2026-11-10). */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyPlaytestFixGameTests {
 
     /**
      * A Sorter standing on the roof right above its output chest (within 3 blocks, but with a block in between) used
      * to count as "arrived" and deposit through the roof. It must walk down and stand beside the chest.
      */
-    @GameTest(template = "arena", timeoutTicks = 400)
+    @KTGameTest(template = "arena", timeoutTicks = 400)
     public static void testSorterWalksToChestNotAboveIt(GameTestHelper h) {
         BlockPos chestRel = new BlockPos(10, 2, 8);
         h.setBlock(chestRel, Blocks.CHEST);
@@ -64,9 +59,9 @@ public class KittyPlaytestFixGameTests {
     }
 
     /** Mounting makes a sitting cat stand up, and a ridden cat cannot be sat down. */
-    @GameTest(template = "empty", timeoutTicks = 60)
+    @KTGameTest(template = "empty", timeoutTicks = 60)
     public static void testCannotRideASittingCat(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.tame(p);
         c.setTalentLevel(Talents.CAT_MOUNT, 1);
@@ -90,9 +85,9 @@ public class KittyPlaytestFixGameTests {
     }
 
     /** A stick opens the screen and nothing else: neither hand's pass may mount the cat. Twine works from the saddle. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testStickNeverMountsAndTwineDismounts(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
             c.tame(p);

@@ -20,31 +20,26 @@ import com.kittytalents.network.PacketWhistleCommand;
 import com.kittytalents.registry.ModEntities;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.server.level.ServerPlayer;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 
 /** 4.0 Phase 7 "Playing together": co-owner roles and the whistle's scope. */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyTogetherGameTests {
 
-    private static void leave(GameTestHelper h, FakePlayer... players) {
-        for (FakePlayer p : players) {
+    private static void leave(GameTestHelper h, ServerPlayer... players) {
+        for (ServerPlayer p : players) {
             TwineManager.endForPlayer(p, null);
             p.stopRiding();
             KittyTalentGameTests.leave(h, p);
         }
     }
 
-    private static TalentedCat cat(GameTestHelper h, FakePlayer owner, FakePlayer friend, TrustRole role) {
+    private static TalentedCat cat(GameTestHelper h, ServerPlayer owner, ServerPlayer friend, TrustRole role) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.tame(owner);
         c.setCatMode(CatMode.STAY);
@@ -54,9 +49,9 @@ public class KittyTogetherGameTests {
     }
 
     /** The permission matrix per role: Rider rides, Handler also commands and Twines, Full also changes gear and style. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testCoOwnerRoleMatrix(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             for (TrustRole role : TrustRole.values()) {
                 TalentedCat c = cat(h, owner, friend, role);
@@ -76,9 +71,9 @@ public class KittyTogetherGameTests {
     }
 
     /** The same rules through the real entry points: packets, the gear menu, the whistle and right-clicks. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testRolesThroughPacketsAndClicks(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             // Rider: rides, nothing else.
             TalentedCat c = cat(h, owner, friend, TrustRole.RIDER);
@@ -125,20 +120,20 @@ public class KittyTogetherGameTests {
     }
 
     /** Roles are saved; a co-owner saved before 4.0 (no role) is Full, as before. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testRolesSaveAndOldCoOwnersAreFull(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat c = cat(h, owner, friend, TrustRole.RIDER);
-            var tag = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var tag = com.kittytalents.util.NbtCompat.saveEntity(c);
             tag.remove("UUID");
             TalentedCat loaded = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
-            loaded.load(tag);
+            com.kittytalents.util.NbtCompat.loadEntity(loaded, tag);
             h.assertTrue(loaded.getTrustRole(friend.getUUID()) == TrustRole.RIDER, "the role should survive save and load");
             var list = tag.getListOrEmpty("TrustedPlayers");
             for (int i = 0; i < list.size(); i++) list.getCompoundOrEmpty(i).remove("Role"); // a 3.0 save
             TalentedCat old = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(1, 2, 4));
-            old.load(tag);
+            com.kittytalents.util.NbtCompat.loadEntity(old, tag);
             h.assertTrue(old.isTrusted(friend.getUUID()) && old.getTrustRole(friend.getUUID()) == TrustRole.FULL, "3.0 co-owners are Full");
             h.succeed();
         } finally {
@@ -147,9 +142,9 @@ public class KittyTogetherGameTests {
     }
 
     /** Whistle scope: "mine only" leaves out cats the player only co-owns. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testWhistleScope(GameTestHelper h) {
-        FakePlayer me = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        ServerPlayer me = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat mine = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 3));
             mine.tame(me);

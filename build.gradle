@@ -23,10 +23,9 @@ sourceSets.main.java {
     exclude 'com/kittytalents/compat/jei/**'
     // Developer harnesses (render matrix, screenshots, perf scene, galleries) are not ported; gameplay doesn't use them.
     exclude 'com/kittytalents/client/debug/**'
-    // GameTests: 26.3 made game tests data-driven; the 1.20.1 @GameTest classes are not ported yet.
-    exclude 'com/kittytalents/test/*GameTests.java'
-    exclude 'com/kittytalents/test/GameTestWorldSetup.java'
-    exclude 'com/kittytalents/test/TestAddon.java'
+    // Warden arena GameTests need TaCZ, which has no 26.3 build. The other GameTests run (test/KTGameTests).
+    exclude 'com/kittytalents/test/KittyWardenArenaGameTests.java'
+    exclude 'com/kittytalents/test/WardenArenaTacz.java'
 }
 
 minecraft {
@@ -52,6 +51,9 @@ minecraft {
         }
         register('gameTestServer') {
             workingDir = layout.projectDirectory.dir('run-gametest')
+            // JUnit-style results; -PgameTests=<selector> runs a subset (e.g. kittytalents:kittyproducerstickgametests.*).
+            args '--report', 'gametest-report.xml'
+            if (project.hasProperty('gameTests')) args '--tests', project.property('gameTests')
         }
     }
 }
@@ -106,4 +108,8 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('test', Test).configure {
     useJUnitPlatform()
     testLogging { events 'failed'; exceptionFormat 'full' }
+}
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky (as on 1.20.1)
 }

@@ -2,11 +2,11 @@
 
 > **Minecraft 26.3 (Wilderness Bound) · Forge 66.1.8 · Java 25.** Branch `mc-26.3`. The 1.20.1 version stays on `main`.
 
-This is a port of **Kitty Talents 6.1.0** from Forge 1.20.1 to Forge 26.3. The talents, worker jobs, combat, Twine, cat
-care, blocks, companion screens, cinematics, Producer Stick recovery and modded armor rendering match 6.1.0; the code
+This is a port of **Kitty Talents 6.1.1** from Forge 1.20.1 to Forge 26.3. The talents, worker jobs, combat, Twine, cat
+care, blocks, companion screens, cinematics, Producer Stick recovery and modded armor rendering match 6.1.1; the code
 underneath was moved to the new Minecraft 26.3 APIs.
 
-## What's included up to 6.1.0
+## What's included up to 6.1.1
 
 - **5.1–5.3:** Smelter Upgrade (`upgrade_smelter`), habitat catalysts and multi-output rolling, morning gift guards, portal follower transfer, `GUARD_BASE` patrol/perch/defense AI, `CARE`/`RESET_STATS` co-owner permissions, Advanced Netherite cat armor textures, and improved Habitat screen energy bar and tooltips.
 - **6.0–6.0.1:** Cinematics, Impact Frames, Cutscene Director, Cat Emotes (`H` key + `/ktcinematics`, `/ktemote`), Tactical Visor / Kitsune Mask / Combat Bandana accessories, Captain Focus-Fire squad combos, wall-safe targeting, smooth AI speed easing, Nine Lives / Guardian Revive triggers, and packet title clamping.
@@ -15,16 +15,24 @@ underneath was moved to the new Minecraft 26.3 APIs.
   - Modded armor and resource-pack retextures on cats via `DataComponents.EQUIPPABLE`, `EquipmentAssetManager`, and `CatArmorUvRemap`.
   - Cross-dimension Producer Stick (`To Self` / `To Bed`) with zero-loss `Rebuild` from `CatDirectory` snapshots and `KTGeneration` anti-duplication tombstones.
   - Safe removal fixes: late-loading Habitats release housed cats in removal mode and forced chunks are released on server stop.
+- **6.1.1:** fixes for port bugs the 26.3 GameTests found (Producer Stick Rebuild on loaded cats, hit cooldown and dodge, kitten hitbox, Habitat extras, never-cast ability cooldowns); see `docs/CHANGELOG_6.1.1.md`.
 
 ## Build
 
 ```
-JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.0.jar
+JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.1.jar
 ./gradlew runServer                       # dev server in run-server/
 ./gradlew runClient -PtestWorld=<save>    # dev client, optionally straight into run/saves/<save>
 ```
 
 `tools/port263/` holds the migration and server playtest scripts (`playtest_server.py`).
+
+## How it was tested
+
+- `./gradlew build`: compiles, unit tests pass.
+- `./gradlew runGameTestServer`: the 1.20.1 GameTest suite, ported (245 tests, all but the TaCZ Warden arena), passes
+  245/245 on a fresh world, several runs in a row. It found six port bugs, fixed: see
+  `docs/notes/2026-12-20-gametests-26.3.md` for the list, how the tests are wired on 26.x, and how to run one test.
 
 ## What changed for players
 
@@ -44,7 +52,7 @@ JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.0.j
   `KTCatModel` directly (gated behind Cat Animations, default OFF), with classic gun recoil/reload fallbacks.
 - **TacZ, Curios, JEI, Jade, Create and Farmer's Delight integrations.** The hooks are inert stubs: no 26.3 builds of
   those mods were targeted. Cats still use swords, tools and armor.
-- **The in-game GameTests** (26.3 made game tests data-driven) and the developer render/screenshot harnesses.
+- **The developer render/screenshot harnesses**, and the two Warden arena GameTest classes (they need TaCZ).
 - **The Patchouli handbook.**
 - **Claim protection for worker cats.** Forge 66 removed FakePlayer, so worker cats no longer raise the player
   break/place events claim mods listen to. The `allowWorkerBlockBreaking` config still turns block breaking off.

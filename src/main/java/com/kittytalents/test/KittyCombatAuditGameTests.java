@@ -17,10 +17,7 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.talent.Talent;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -33,9 +30,6 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -53,8 +47,6 @@ import java.util.function.Consumer;
  * <p>"Friends" in these tests: a co-owner (trusted player), a villager, a second cat and a tamed wolf of the same
  * owner. None of them may ever be hurt or debuffed by the cat.</p>
  */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyCombatAuditGameTests {
     private static final String ARENA = KittyTalents.MODID + ":arena";
 
@@ -67,15 +59,15 @@ public class KittyCombatAuditGameTests {
 
     /** A Twined (or AI) cat facing east at an enemy, with four friends around it. */
     private static final class Scene {
-        FakePlayer owner, friend;
+        ServerPlayer owner, friend;
         TalentedCat cat, buddy;
         Villager villager;
         Wolf wolf;
         Mob foe, foe2;
         final Map<LivingEntity, Float> friendHp = new LinkedHashMap<>();
 
-        List<FakePlayer> players() {
-            List<FakePlayer> l = new ArrayList<>();
+        List<ServerPlayer> players() {
+            List<ServerPlayer> l = new ArrayList<>();
             if (owner != null) l.add(owner);
             if (friend != null) l.add(friend);
             return l;
@@ -140,7 +132,7 @@ public class KittyCombatAuditGameTests {
         if (e.getHealth() < hpBefore - 0.01F) return "lost health " + hpBefore + " -> " + e.getHealth();
         if (e.isOnFire()) return "was set on fire";
         for (MobEffectInstance i : e.getActiveEffects()) {
-            if (i.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) return "got " + i.getEffect().getDescriptionId();
+            if (i.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) return "got " + i.getEffect().value().getDescriptionId();
         }
         for (FelineStatusType t : FelineStatusType.values()) {
             if (!t.isBeneficial() && FelineStatusEffects.hasStatus(e, t)) return "got status " + t;
@@ -156,7 +148,7 @@ public class KittyCombatAuditGameTests {
     }
 
     private static void end(GameTestHelper h, Scene s) {
-        for (FakePlayer p : s.players()) {
+        for (ServerPlayer p : s.players()) {
             TwineManager.endForPlayer(p, null);
             KittyTalentGameTests.leave(h, p);
         }
@@ -181,8 +173,8 @@ public class KittyCombatAuditGameTests {
         return PacketTeamCommand.CommandType.CAST_ABILITY_1;
     }
 
-    private static TestFunction test(String name, int ticks, Consumer<GameTestHelper> body) {
-        return new TestFunction("kittycombat", "kittycombat." + name, ARENA, ticks, 0L, true, body);
+    private static KTGameTests.Generated test(String name, int ticks, Consumer<GameTestHelper> body) {
+        return new KTGameTests.Generated("kittycombat." + name, ARENA, ticks, body);
     }
 
     // ================================================================================================ abilities: Twine
@@ -191,9 +183,9 @@ public class KittyCombatAuditGameTests {
      * Every ability and ultimate cast with its key while Twined: it fires, costs exactly its Energy, starts its
      * cooldown (a second press does nothing), does its job, and never touches a friend, now or a second later.
      */
-    @GameTestGenerator
-    public static Collection<TestFunction> twineCasts() {
-        List<TestFunction> out = new ArrayList<>();
+    @KTGameTestGenerator
+    public static Collection<KTGameTests.Generated> twineCasts() {
+        List<KTGameTests.Generated> out = new ArrayList<>();
         for (CatAbility a : CatAbilities.getAll()) {
             out.add(test("twine_cast_" + a.getId(), 80, h -> twineCast(h, a)));
         }
@@ -248,9 +240,9 @@ public class KittyCombatAuditGameTests {
     // ================================================================================================ abilities: kill credit
 
     /** A kill by any damaging ability belongs to the cat: kill count, XP and bond, like a claw kill. */
-    @GameTestGenerator
-    public static Collection<TestFunction> killCredit() {
-        List<TestFunction> out = new ArrayList<>();
+    @KTGameTestGenerator
+    public static Collection<KTGameTests.Generated> killCredit() {
+        List<KTGameTests.Generated> out = new ArrayList<>();
         for (CatAbility a : CatAbilities.getAll()) {
             if (DAMAGING.contains(a.getId())) out.add(test("kill_credit_" + a.getId(), 40, h -> killCredit(h, a)));
         }
@@ -276,9 +268,9 @@ public class KittyCombatAuditGameTests {
     // ================================================================================================ abilities: AI
 
     /** The AI casts every combat ability and ultimate on its own in a real fight (hurt cat, three enemies). */
-    @GameTestGenerator
-    public static Collection<TestFunction> aiCasts() {
-        List<TestFunction> out = new ArrayList<>();
+    @KTGameTestGenerator
+    public static Collection<KTGameTests.Generated> aiCasts() {
+        List<KTGameTests.Generated> out = new ArrayList<>();
         for (CatAbility a : CatAbilities.getAll()) {
             if (a.getCategory() != CatAbility.Category.UTILITY) out.add(test("ai_cast_" + a.getId(), 260, h -> aiCast(h, a)));
         }
@@ -286,7 +278,7 @@ public class KittyCombatAuditGameTests {
     }
 
     private static void aiCast(GameTestHelper h, CatAbility a) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(4, 2, 9));
+        ServerPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(4, 2, 9));
         TalentedCat c = ownedCat(h, new BlockPos(8, 2, 9), owner, CatMode.AGGRESSIVE);
         c.setCatLevel(30);
         slot(a, c);
@@ -309,11 +301,11 @@ public class KittyCombatAuditGameTests {
             var tg = c.getTarget();
             trail.addLast("t" + t[0] + (tg == null ? " no target" : " d=" + String.format("%.1f", c.distanceTo(tg)))
                     + " hp=" + Math.round(100 * c.getHealth() / c.getMaxHealth()) + "% e=" + c.getEnergy() + " p=" + a.getAiPriority(c)
-                    + " goals=" + c.goalSelector.getRunningGoals().map(w -> w.getGoal().getClass().getSimpleName()).toList());
+                    + " goals=" + c.goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning).map(w -> w.getGoal().getClass().getSimpleName()).toList());
         });
         h.succeedWhen(() -> {
             if (c.getAbilityCooldown(a.getId()) <= 0) {
-                throw new net.minecraft.gametest.framework.GameTestAssertException("the AI never cast " + a.getId() + ": " + trail);
+                throw new net.minecraft.gametest.framework.GameTestAssertException(net.minecraft.network.chat.Component.literal("the AI never cast " + a.getId() + ": " + trail), h.getTickAsInt());
             }
             KittyTalentGameTests.leave(h, owner);
         });
@@ -325,7 +317,7 @@ public class KittyCombatAuditGameTests {
      * Twine claw held for a second with a villager and a second cat right behind: only the enemy in front is hit, and
      * holding the button doesn't wear the weapon out every tick.
      */
-    @GameTest(template = "arena", timeoutTicks = 60)
+    @KTGameTest(template = "arena", timeoutTicks = 60)
     public static void testTwineClawHitsOnlyTheEnemyInFront(GameTestHelper h) {
         Scene s = scene(h, true);
         guarded(h, s, () -> {
@@ -351,7 +343,7 @@ public class KittyCombatAuditGameTests {
     }
 
     /** Twine pounce lands on the enemy, never on a villager or a friend's pet standing next to it. */
-    @GameTest(template = "arena", timeoutTicks = 60)
+    @KTGameTest(template = "arena", timeoutTicks = 60)
     public static void testTwinePounceSparesFriends(GameTestHelper h) {
         Scene s = scene(h, true);
         guarded(h, s, () -> {
@@ -369,7 +361,7 @@ public class KittyCombatAuditGameTests {
     }
 
     /** A perfect dodge refunds its Energy, even for a cat with more than 100 max Energy. */
-    @GameTest(template = "arena", timeoutTicks = 20)
+    @KTGameTest(template = "arena", timeoutTicks = 20)
     public static void testPerfectDodgeRefundKeepsHighEnergy(GameTestHelper h) {
         Scene s = scene(h, true);
         guarded(h, s, () -> {
@@ -386,9 +378,9 @@ public class KittyCombatAuditGameTests {
     }
 
     /** Dodging next to a cow or a villager is not a "perfect dodge": no refund, and nobody passive gets slowed. */
-    @GameTest(template = "arena", timeoutTicks = 20)
+    @KTGameTest(template = "arena", timeoutTicks = 20)
     public static void testDodgeNextToPassiveMobsIsNotPerfect(GameTestHelper h) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(3, 2, 3));
+        ServerPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
             owner.snapTo(h.absolutePos(new BlockPos(18, 2, 20)).getX() + 0.5, h.absolutePos(new BlockPos(18, 2, 20)).getY(), h.absolutePos(new BlockPos(18, 2, 20)).getZ() + 0.5);
             TalentedCat c = ownedCat(h, new BlockPos(20, 2, 20), owner, CatMode.FOLLOW);
@@ -409,9 +401,9 @@ public class KittyCombatAuditGameTests {
     }
 
     /** Each Team Synergy (picked by the cats' talents) hurts the enemy and none of the friends, the owner's third cat included. */
-    @GameTestGenerator
-    public static Collection<TestFunction> synergies() {
-        List<TestFunction> out = new ArrayList<>();
+    @KTGameTestGenerator
+    public static Collection<KTGameTests.Generated> synergies() {
+        List<KTGameTests.Generated> out = new ArrayList<>();
         Map<String, Talent[]> kinds = new LinkedHashMap<>();
         kinds.put("pack_pounce", new Talent[0]);
         kinds.put("inferno_hunt", new Talent[]{Talents.INFERNO_CAT});
@@ -447,9 +439,9 @@ public class KittyCombatAuditGameTests {
      * Every talent at max rank, one cat each, in a 15-second brawl with real zombies: nothing throws, and every
      * cat's health and Energy stay sane.
      */
-    @GameTest(template = "arena", timeoutTicks = 400)
+    @KTGameTest(template = "arena", timeoutTicks = 400)
     public static void testEveryTalentAtMaxRankInABrawl(GameTestHelper h) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(15, 2, 15));
+        ServerPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(15, 2, 15));
         owner.setPermanentlyInvulnerable(true);
         List<TalentedCat> cats = new ArrayList<>();
         int i = 0;
@@ -488,7 +480,7 @@ public class KittyCombatAuditGameTests {
     }
 
     /** Every Feline status on a zombie and on a cat: damage-over-time hurts, everything expires, nothing breaks. */
-    @GameTest(template = "arena", timeoutTicks = 200)
+    @KTGameTest(template = "arena", timeoutTicks = 200)
     public static void testEveryStatusTicksAndExpires(GameTestHelper h) {
         List<Mob> zombies = new ArrayList<>(); // vindicators: not undead, so Poison applies
         List<TalentedCat> cats = new ArrayList<>();
@@ -521,17 +513,21 @@ public class KittyCombatAuditGameTests {
     }
 
     /** Small rules: each element's suggested signature is a normal skill, and every skill/ultimate has an icon id and a cost. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testAbilityCatalogIsConsistent(GameTestHelper h) {
         for (FelineElement e : FelineElement.values()) {
             CatAbility a = CatAbilities.getDefaultAbilityForElement(e);
             h.assertTrue(a != null && a.getCategory() == CatAbility.Category.SKILL, e + " suggests " + (a == null ? null : a.getId()) + ", not a skill");
         }
+        // Abilities other tests register through the addon API ("kttest_" ids) last for the whole run and are not part of the catalog.
+        java.util.function.Predicate<CatAbility> builtIn = a -> !a.getId().startsWith("kttest_");
         for (CatAbility a : CatAbilities.getAll()) {
+            if (!builtIn.test(a)) continue;
             h.assertTrue(a.getEnergyCost() > 0 && a.getCooldownTicks() > 0, a.getId() + ": cost " + a.getEnergyCost() + ", cooldown " + a.getCooldownTicks());
         }
-        h.assertTrue(CatAbilities.getUltimates().size() == 8 && CatAbilities.getSkills().size() == 13, "8 ultimates and 13 skills, got "
-                + CatAbilities.getUltimates().size() + " and " + CatAbilities.getSkills().size());
+        long ultimates = CatAbilities.getUltimates().stream().filter(builtIn).count();
+        long skills = CatAbilities.getSkills().stream().filter(builtIn).count();
+        h.assertTrue(ultimates == 8 && skills == 13, "8 ultimates and 13 skills, got " + ultimates + " and " + skills);
         h.succeed();
     }
 }

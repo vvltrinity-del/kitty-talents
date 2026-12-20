@@ -12,19 +12,14 @@ import com.kittytalents.talent.Talents;
 import com.kittytalents.work.CatJob;
 import com.kittytalents.work.WorkInventoryHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyTalentsGameTests {
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testWorkerJobAssignmentAndClockIn(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), pos);
@@ -39,11 +34,11 @@ public class KittyTalentsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testHabitatStoreAndReleaseCat(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
         helper.setBlock(pos, ModBlocks.KITTY_HABITAT.get());
-        KittyHabitatBlockEntity habitat = (KittyHabitatBlockEntity) helper.getBlockEntity(pos);
+        KittyHabitatBlockEntity habitat = helper.getBlockEntity(pos, KittyHabitatBlockEntity.class);
         helper.assertTrue(habitat != null, "Habitat block entity should exist");
 
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), pos.above());
@@ -59,11 +54,11 @@ public class KittyTalentsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testWorkStationBufferAndCapabilities(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
         helper.setBlock(pos, ModBlocks.KITTY_WORK_STATION.get());
-        KittyWorkStationBlockEntity station = (KittyWorkStationBlockEntity) helper.getBlockEntity(pos);
+        KittyWorkStationBlockEntity station = helper.getBlockEntity(pos, KittyWorkStationBlockEntity.class);
         helper.assertTrue(station != null, "Work Station block entity should exist");
 
         ItemStack rem = WorkInventoryHelper.insertIntoPos(helper.getLevel(), helper.absolutePos(pos), new ItemStack(Items.WHEAT, 16), false);
@@ -73,11 +68,11 @@ public class KittyTalentsGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testTreatOvenEnergyAndCapabilities(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
         helper.setBlock(pos, ModBlocks.TREAT_OVEN.get());
-        TreatOvenBlockEntity oven = (TreatOvenBlockEntity) helper.getBlockEntity(pos);
+        TreatOvenBlockEntity oven = helper.getBlockEntity(pos, TreatOvenBlockEntity.class);
         helper.assertTrue(oven != null, "Treat Oven block entity should exist");
         helper.assertTrue(oven.getCapability(ForgeCapabilities.ENERGY).isPresent(), "Treat Oven should expose ENERGY capability");
         helper.assertTrue(oven.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(), "Treat Oven should expose ITEM_HANDLER capability");
@@ -87,7 +82,7 @@ public class KittyTalentsGameTests {
     // ---- Phase 1 hotfix regression tests ----
 
     /** Nine Lives revives once, then goes on cooldown: the next lethal hit downs the cat instead. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testNineLivesHasCooldown(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         cat.setTalentLevel(Talents.NINE_LIVES, 1);
@@ -103,7 +98,7 @@ public class KittyTalentsGameTests {
     }
 
     /** Downed cats ignore normal damage but must still take void/kill damage. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testDownedCatStillTakesVoidDamage(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         cat.setIncapacitated(true);
@@ -118,12 +113,12 @@ public class KittyTalentsGameTests {
     }
 
     /** A 2.0-format save (mode ordinal, ForgeData cooldowns/flags) loads into a real cat with nothing lost. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testLegacySaveMigratesOnLoad(GameTestHelper helper) {
         TalentedCat source = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         source.setCatLevel(37);
         source.setTalentLevel(Talents.POUNCE, 3);
-        net.minecraft.nbt.CompoundTag tag = source.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        net.minecraft.nbt.CompoundTag tag = com.kittytalents.util.NbtCompat.saveEntity(source);
 
         // Rewrite the tag into the legacy (schema 0) shape.
         tag.remove(com.kittytalents.core.persist.CatSchema.KEY_SCHEMA);
@@ -140,7 +135,7 @@ public class KittyTalentsGameTests {
         tag.remove("UUID"); // avoid two live entities sharing one UUID
 
         TalentedCat loaded = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
-        loaded.load(tag);
+        com.kittytalents.util.NbtCompat.loadEntity(loaded, tag);
 
         helper.assertTrue(loaded.getCatMode() == CatMode.GUARD, "Legacy ordinal 8 (PATROL) should load as GUARD after the mode merge, got " + loaded.getCatMode());
         helper.assertTrue(loaded.getCatLevel() == 37, "Level must survive migration");
@@ -151,7 +146,7 @@ public class KittyTalentsGameTests {
         helper.assertFalse(loaded.getPersistentData().contains("cooldown_pounce"), "Legacy cooldown key should be gone");
         helper.assertFalse(loaded.getPersistentData().contains("KT_ComboStep"), "Transient combat key should be gone");
 
-        net.minecraft.nbt.CompoundTag resaved = loaded.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        net.minecraft.nbt.CompoundTag resaved = com.kittytalents.util.NbtCompat.saveEntity(loaded);
         helper.assertTrue(resaved.getIntOr(com.kittytalents.core.persist.CatSchema.KEY_SCHEMA, 0) == com.kittytalents.core.persist.CatSchema.CURRENT,
                 "Re-save should stamp the current schema version");
         helper.assertTrue("GUARD".equals(resaved.getStringOr(com.kittytalents.core.persist.CatSchema.KEY_MODE_NAME, "")), "Re-save should store mode by name");
@@ -159,7 +154,7 @@ public class KittyTalentsGameTests {
     }
 
     /** R37: a heavily progressed cat survives save + reload with every component intact. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testFullCatSaveReloadRoundTrip(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         long now = helper.getLevel().getGameTime();
@@ -185,10 +180,10 @@ public class KittyTalentsGameTests {
         cat.setSpiritCatnipPrimed(true);
         cat.setCatMode(CatMode.GUARD);
 
-        net.minecraft.nbt.CompoundTag tag = cat.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        net.minecraft.nbt.CompoundTag tag = com.kittytalents.util.NbtCompat.saveEntity(cat);
         tag.remove("UUID");
         TalentedCat copy = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
-        copy.load(tag);
+        com.kittytalents.util.NbtCompat.loadEntity(copy, tag);
 
         helper.assertTrue(copy.getCatLevel() == 88 && copy.getSkillPoints() == 7, "Level/points lost");
         helper.assertTrue(copy.getTalentLevel(Talents.POUNCE) == 4, "Talent rank lost");
@@ -214,7 +209,7 @@ public class KittyTalentsGameTests {
     }
 
     /** Respec must refund only ranks actually paid for; free standard-talent ranks used to mint points. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testRespecRefundsOnlyPaidRanks(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         cat.setSkillPoints(10);
@@ -232,7 +227,7 @@ public class KittyTalentsGameTests {
     }
 
     /** Two statuses where one expires first used to throw ConcurrentModificationException in the tick (server crash). */
-    @GameTest(template = "empty", timeoutTicks = 80)
+    @KTGameTest(template = "empty", timeoutTicks = 80)
     public static void testStatusExpiryWithMultipleStatusesDoesNotCrash(GameTestHelper helper) {
         // Not undead: undead are immune to Poison and Bleed. Statuses enforce a 20-tick minimum duration.
         var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(2, 2, 2));
@@ -250,7 +245,7 @@ public class KittyTalentsGameTests {
     }
 
     /** 4.0 Phase 1: Status effects moved to capability; a zombie with a status saves no Kitty Talents data once expired. */
-    @GameTest(template = "empty", timeoutTicks = 60)
+    @KTGameTest(template = "empty", timeoutTicks = 60)
     public static void testZombieSavesNoDataAfterStatusExpires(GameTestHelper helper) {
         var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
         zombie.setNoAi(true);
@@ -263,8 +258,7 @@ public class KittyTalentsGameTests {
                     "Weakness should have expired");
             helper.assertFalse(zombie.getPersistentData().contains("FelineStatuses"),
                     "Zombie persistent data should not contain FelineStatuses");
-            net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
-            zombie.saveWithoutId(nbt);
+            net.minecraft.nbt.CompoundTag nbt = com.kittytalents.util.NbtCompat.saveEntity(zombie);
             if (nbt.contains("ForgeData")) {
                 helper.assertFalse(nbt.getCompoundOrEmpty("ForgeData").contains("FelineStatuses"),
                         "ForgeData should not have FelineStatuses");
@@ -282,14 +276,14 @@ public class KittyTalentsGameTests {
 
     /** Twine: with no player input, the AI must not move, turn-to-target or attack on its own. */
     // 240 ticks: 60 twined + up to ~100 for the AI to re-scan after untwine (it scans every 30 ticks with no player nearby).
-    @GameTest(template = "empty", timeoutTicks = 240)
+    @KTGameTest(template = "empty", timeoutTicks = 240)
     public static void testTwinedCatIgnoresAiWithoutInput(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         cat.setCatMode(CatMode.AGGRESSIVE);
         var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(5, 2, 5));
         zombie.setNoAi(true); // keep the provocation still so any cat movement is the cat's own AI
 
-        var player = helper.makeMockPlayer();
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         cat.setTwinedPlayer(player);
         cat.setTwineInput(0.0F, 0.0F);
         net.minecraft.world.phys.Vec3 start = cat.position();
@@ -320,11 +314,11 @@ public class KittyTalentsGameTests {
     }
 
     /** Gear screen: clicking an empty slot equips from the player's inventory; clicking a filled slot returns it. */
-    @GameTest(template = "empty", timeoutTicks = 40)
+    @KTGameTest(template = "empty", timeoutTicks = 40)
     public static void testGearClickEquipsFromInventoryAndUnequipsToInventory(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         // 5.0: iron armor needs no talent; diamond needs Feline Armor 1.
-        net.minecraft.server.level.ServerPlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(helper.getLevel());
+        net.minecraft.server.level.ServerPlayer player = TestPlayers.create(helper.getLevel(), "[Minecraft]");
         player.getInventory().clearContent();
         player.getInventory().setItem(5, new ItemStack(Items.DIAMOND_HELMET)); // needs rank 1: must be skipped
         player.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));
@@ -349,7 +343,7 @@ public class KittyTalentsGameTests {
     }
 
     /** An idle cat with full Energy must not waste abilities. */
-    @GameTest(template = "empty", timeoutTicks = 60)
+    @KTGameTest(template = "empty", timeoutTicks = 60)
     public static void testIdleCatDoesNotCastAbilities(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         cat.setCatMode(CatMode.FOLLOW);
@@ -361,7 +355,7 @@ public class KittyTalentsGameTests {
     }
 
     /** A cat fighting a target should autonomously cast an equipped ability. */
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @KTGameTest(template = "empty", timeoutTicks = 100)
     public static void testCombatCatCastsAbility(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         cat.setCatMode(CatMode.FOLLOW);

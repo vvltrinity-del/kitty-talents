@@ -10,19 +10,14 @@ import com.kittytalents.registry.ModEntities;
 import com.kittytalents.work.AbstractCatJobGoal;
 import com.kittytalents.work.CatJob;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.server.level.ServerPlayer;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
 
 /** 4.0 Phase 8: modes and jobs are registries. {@link TestAddon} adds one of each through the API only. */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyRegistryGameTests {
 
     private static final String[] BUILTIN_MODES = {"DOCILE", "STAY", "FOLLOW", "WANDER", "GUARD", "HUNTING", "AGGRESSIVE",
@@ -31,15 +26,15 @@ public class KittyRegistryGameTests {
             "fisher", "collector", "gunsmith"};
 
     private static TalentedCat reload(GameTestHelper h, TalentedCat c, BlockPos at) {
-        CompoundTag tag = c.saveWithoutId(new CompoundTag());
+        CompoundTag tag = com.kittytalents.util.NbtCompat.saveEntity(c);
         tag.remove("UUID");
         TalentedCat loaded = h.spawn(ModEntities.TALENTED_CAT.get(), at);
-        loaded.load(tag);
+        com.kittytalents.util.NbtCompat.loadEntity(loaded, tag);
         return loaded;
     }
 
     /** The built-in lists keep their order and numbers; addon entries come after them. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testBuiltinOrderIsUnchanged(GameTestHelper h) {
         CatMode[] modes = CatMode.values();
         for (int i = 0; i < BUILTIN_MODES.length; i++) {
@@ -65,7 +60,7 @@ public class KittyRegistryGameTests {
     }
 
     /** Bad registrations are refused instead of silently replacing something. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testRegistryRefusesDuplicatesAndBadIds(GameTestHelper h) {
         int modes = CatMode.values().length, jobs = CatJob.values().length;
         Runnable[] bad = {
@@ -93,9 +88,9 @@ public class KittyRegistryGameTests {
     }
 
     /** The addon mode: reachable by packet and by cycling, behaves per its data, saved by name. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testAddonMode(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             CatMode scout = TestAddon.SCOUT;
             TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
@@ -126,9 +121,9 @@ public class KittyRegistryGameTests {
     }
 
     /** The addon job: requirement checked, its goal runs only while it is the cat's job, saved by id. */
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @KTGameTest(template = "empty", timeoutTicks = 100)
     public static void testAddonJob(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        ServerPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         CatJob counter = TestAddon.COUNTER;
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         TalentedCat idle = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 4));

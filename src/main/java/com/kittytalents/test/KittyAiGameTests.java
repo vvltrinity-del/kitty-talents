@@ -6,7 +6,6 @@ import com.kittytalents.entity.CatMode;
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.registry.ModEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -15,8 +14,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -24,8 +21,6 @@ import java.util.List;
  * Phase 3 AI behavior tests: one or more per mode, the default pounce, bystander safety and retreat.
  * Dummies have no AI and wear a helmet (no sun burning), so every behavior observed is the cat's own.
  */
-@GameTestHolder(KittyTalents.MODID)
-@PrefixGameTestTemplate(false)
 public class KittyAiGameTests {
 
     private static Zombie dummy(GameTestHelper h, BlockPos pos) {
@@ -42,7 +37,7 @@ public class KittyAiGameTests {
         return c;
     }
 
-    @GameTest(template = "arena", timeoutTicks = 60)
+    @KTGameTest(template = "arena", timeoutTicks = 60)
     public static void testOnlyOneTargetSelectorGoal(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 4), CatMode.FOLLOW);
         h.assertTrue(c.targetSelector.getAvailableGoals().size() == 1,
@@ -50,7 +45,7 @@ public class KittyAiGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 60)
+    @KTGameTest(template = "arena", timeoutTicks = 60)
     public static void testDocileAndReturnHomeNeverFight(GameTestHelper h) {
         TalentedCat docile = cat(h, new BlockPos(4, 2, 4), CatMode.DOCILE);
         TalentedCat home = cat(h, new BlockPos(20, 2, 4), CatMode.RETURN_HOME);
@@ -67,7 +62,7 @@ public class KittyAiGameTests {
     }
 
     /** Self-defense modes ignore an unprovoked hostile, then fight back once it attacks them. */
-    @GameTest(template = "arena", timeoutTicks = 160)
+    @KTGameTest(template = "arena", timeoutTicks = 160)
     public static void testSelfDefenseModesOnlyFightBack(GameTestHelper h) {
         List<CatMode> modes = List.of(CatMode.STAY, CatMode.WANDER, CatMode.SUPPORT, CatMode.FETCH, CatMode.WORK);
         TalentedCat[] cats = new TalentedCat[modes.size()];
@@ -83,13 +78,13 @@ public class KittyAiGameTests {
             }
             h.succeedWhen(() -> {
                 for (int i = 0; i < cats.length; i++) {
-                    h.assertTrue(cats[i].getTarget() == zombies[i], modes.get(i) + " cat did not fight back (target=" + cats[i].getTarget() + ", lastHurtBy=" + cats[i].getLastHurtByMob() + ", sit=" + cats[i].isOrderedToSit() + ", goals=" + cats[i].goalSelector.getRunningGoals().map(w -> w.getGoal().getClass().getSimpleName()).toList() + ", items=" + cats[i].level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, cats[i].getBoundingBox().inflate(14)).stream().map(e -> e.getItem() + "@" + e.blockPosition()).toList() + ")");
+                    h.assertTrue(cats[i].getTarget() == zombies[i], modes.get(i) + " cat did not fight back (target=" + cats[i].getTarget() + ", lastHurtBy=" + cats[i].getLastHurtByMob() + ", sit=" + cats[i].isOrderedToSit() + ", goals=" + cats[i].goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning).map(w -> w.getGoal().getClass().getSimpleName()).toList() + ", items=" + cats[i].level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, cats[i].getBoundingBox().inflate(14)).stream().map(e -> e.getItem() + "@" + e.blockPosition()).toList() + ")");
                 }
             });
         });
     }
 
-    @GameTest(template = "arena", timeoutTicks = 100)
+    @KTGameTest(template = "arena", timeoutTicks = 100)
     public static void testAggressiveSeeksDistantHostileButFollowDoesNot(GameTestHelper h) {
         TalentedCat aggressive = cat(h, new BlockPos(2, 2, 2), CatMode.AGGRESSIVE);
         TalentedCat follow = cat(h, new BlockPos(29, 2, 2), CatMode.FOLLOW);
@@ -104,7 +99,7 @@ public class KittyAiGameTests {
         });
     }
 
-    @GameTest(template = "arena", timeoutTicks = 60)
+    @KTGameTest(template = "arena", timeoutTicks = 60)
     public static void testGuardDefendsOnlyItsArea(GameTestHelper h) {
         TalentedCat guard = cat(h, new BlockPos(16, 2, 16), CatMode.GUARD);
         Zombie intruder = dummy(h, new BlockPos(20, 2, 16));
@@ -116,7 +111,7 @@ public class KittyAiGameTests {
         h.succeedWhen(() -> h.assertTrue(guard.getTarget() == intruder, "GUARD cat should engage the intruder"));
     }
 
-    @GameTest(template = "arena", timeoutTicks = 80)
+    @KTGameTest(template = "arena", timeoutTicks = 80)
     public static void testHuntingTargetsPrey(GameTestHelper h) {
         TalentedCat hunter = cat(h, new BlockPos(4, 2, 4), CatMode.HUNTING);
         Mob chicken = h.spawn(net.minecraft.world.entity.EntityTypes.CHICKEN, new BlockPos(8, 2, 4));
@@ -125,7 +120,7 @@ public class KittyAiGameTests {
     }
 
     /** Pounce is every cat's default opener: no Pounce talent needed. */
-    @GameTest(template = "arena", timeoutTicks = 160)
+    @KTGameTest(template = "arena", timeoutTicks = 160)
     public static void testEveryCatPouncesByDefault(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 16), CatMode.AGGRESSIVE);
         h.assertTrue(c.getTalentLevel(com.kittytalents.talent.Talents.POUNCE) == 0, "Test cat must have no Pounce talent");
@@ -141,7 +136,7 @@ public class KittyAiGameTests {
     }
 
     /** Pounce landing damage must not hit bystanders standing next to the target. */
-    @GameTest(template = "arena", timeoutTicks = 200)
+    @KTGameTest(template = "arena", timeoutTicks = 200)
     public static void testPounceLandingSparesBystanders(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(4, 2, 16), CatMode.AGGRESSIVE);
         dummy(h, new BlockPos(10, 2, 16));
@@ -156,7 +151,7 @@ public class KittyAiGameTests {
         });
     }
 
-    @GameTest(template = "arena", timeoutTicks = 100)
+    @KTGameTest(template = "arena", timeoutTicks = 100)
     public static void testLowHealthRetreatExceptAggressive(GameTestHelper h) {
         TalentedCat follow = cat(h, new BlockPos(4, 2, 4), CatMode.FOLLOW);
         TalentedCat berserk = cat(h, new BlockPos(24, 2, 4), CatMode.AGGRESSIVE);
@@ -188,7 +183,7 @@ public class KittyAiGameTests {
     }
 
     /** STAY returns to where it was ordered to stay. */
-    @GameTest(template = "arena", timeoutTicks = 200)
+    @KTGameTest(template = "arena", timeoutTicks = 200)
     public static void testStayReturnsToItsAnchor(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8), CatMode.STAY);
         BlockPos anchor = c.getModeAnchor();
@@ -200,7 +195,7 @@ public class KittyAiGameTests {
     }
 
     /** Switching a clocked-in worker to another mode clocks it out (seen in playtest: BERSERKER + Clocked In). */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testLeavingWorkClocksOut(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatMode.FOLLOW);
         c.setCatJob(com.kittytalents.work.CatJob.FARMER);
@@ -212,12 +207,12 @@ public class KittyAiGameTests {
     }
 
     /** Combat tab loadout reaches the server: owner can set a valid loadout; invalid ones and strangers are rejected. */
-    @GameTest(template = "empty", timeoutTicks = 20)
+    @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testLoadoutPacketValidatesAndAuthorizes(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatMode.FOLLOW);
-        var owner = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        var owner = TestPlayers.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_owner"));
-        var stranger = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        var stranger = TestPlayers.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_stranger"));
         BlockPos at = h.absolutePos(new BlockPos(2, 2, 3));
         owner.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -252,7 +247,7 @@ public class KittyAiGameTests {
      * warm-up, then 200 measured ticks of the cats' own tick time (TickCost, only cats spawned here). Logged per step;
      * fails if 100 cats cost more than 25 ms per tick (half the 50 ms budget).
      */
-    @GameTest(template = "arena", timeoutTicks = 1200, batch = "stress")
+    @KTGameTest(template = "arena", timeoutTicks = 1200, batch = "stress")
     public static void testHundredCatsTickBudget(GameTestHelper h) {
         CatMode[] modes = {CatMode.FOLLOW, CatMode.GUARD, CatMode.WANDER, CatMode.AGGRESSIVE, CatMode.STAY,
                 CatMode.HUNTING, CatMode.SUPPORT, CatMode.DOCILE, CatMode.WORK, CatMode.TACTICAL};
@@ -289,7 +284,7 @@ public class KittyAiGameTests {
                 lastMs[0] = catMs;
                 log.info("{} cats: {} ms/tick for the cats ({} us per cat), whole server {} ms/tick", step,
                         String.format("%.3f", catMs), String.format("%.1f", step == 0 ? 0 : catMs * 1000.0 / step),
-                        String.format("%.2f", server.getAverageTickTime()));
+                        String.format("%.2f", server.getCurrentSmoothedTickTime()));
             });
             t += 270;
         }
@@ -301,7 +296,7 @@ public class KittyAiGameTests {
     }
 
     /** FOLLOW: catches up to a distant owner (previously untestable: fake players never resolved as owners). */
-    @GameTest(template = "arena", timeoutTicks = 200)
+    @KTGameTest(template = "arena", timeoutTicks = 200)
     public static void testFollowCatchesUpToOwner(GameTestHelper h) {
         var owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(20, 2, 16));
         TalentedCat c = cat(h, new BlockPos(4, 2, 16), CatMode.FOLLOW);
@@ -315,7 +310,7 @@ public class KittyAiGameTests {
     }
 
     /** FOLLOW: defends the owner against whatever attacked them. */
-    @GameTest(template = "arena", timeoutTicks = 100)
+    @KTGameTest(template = "arena", timeoutTicks = 100)
     public static void testFollowDefendsOwner(GameTestHelper h) {
         var owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(8, 2, 8));
         TalentedCat c = cat(h, new BlockPos(6, 2, 8), CatMode.FOLLOW);
@@ -332,7 +327,7 @@ public class KittyAiGameTests {
     }
 
     /** Playtest regression: on Return Home the cat must curl up on its bed and STAY lying (it used to flicker off). */
-    @GameTest(template = "arena", timeoutTicks = 300)
+    @KTGameTest(template = "arena", timeoutTicks = 300)
     public static void testReturnHomeSleepsAndStaysAsleep(GameTestHelper h) {
         BlockPos bedRel = new BlockPos(8, 2, 8);
         h.setBlock(bedRel, com.kittytalents.registry.ModBlocks.CAT_BED.get());
@@ -343,11 +338,11 @@ public class KittyAiGameTests {
         h.onEachTick(() -> lyingStreak[0] = c.isLying() ? lyingStreak[0] + 1 : 0);
         h.succeedWhen(() -> h.assertTrue(lyingStreak[0] >= 60,
                 "Cat should lie on its bed for 3 s straight (streak " + lyingStreak[0] + ", lying=" + c.isLying()
-                        + ", sitOrder=" + c.isOrderedToSit() + ", dist=" + Math.sqrt(c.distanceToSqr(h.absoluteVec(bedRel.getCenter()))) + ")"));
+                        + ", sitOrder=" + c.isOrderedToSit() + ", dist=" + Math.sqrt(c.distanceToSqr(h.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(bedRel)))) + ")"));
     }
 
     /** Playtest request: creep up crouched on an unaware target, then pounce once in range. */
-    @GameTest(template = "arena", timeoutTicks = 400, requiredSuccesses = 30, attempts = 30)
+    @KTGameTest(template = "arena", timeoutTicks = 400, requiredSuccesses = 30, attempts = 30)
     public static void testStalksUnawareTargetThenPounces(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 16), CatMode.HUNTING);
         Zombie z = dummy(h, new BlockPos(18, 2, 16)); // 16 blocks: beyond pounce range
@@ -362,7 +357,7 @@ public class KittyAiGameTests {
                 if (trail.size() >= 8) trail.removeFirst();
                 trail.addLast("t" + tick[0] + " d=" + String.format("%.1f", c.distanceTo(z)) + " ground=" + c.onGround()
                         + " y=" + String.format("%.2f", c.getY() - h.absolutePos(BlockPos.ZERO).getY())
-                        + " goals=" + c.goalSelector.getRunningGoals().map(w -> w.getGoal().getClass().getSimpleName()).toList()
+                        + " goals=" + c.goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning).map(w -> w.getGoal().getClass().getSimpleName()).toList()
                         + " nav=" + (c.getNavigation().isDone() ? "done" : c.getNavigation().isStuck() ? "stuck" : "path")
                         + " v=" + String.format("%.3f", c.getDeltaMovement().horizontalDistance())
                         + " spd=" + String.format("%.3f", c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED))
@@ -380,12 +375,12 @@ public class KittyAiGameTests {
     }
 
     /** Playtest request: AI cats dodge on their own (it used to be Twine-only). */
-    @GameTest(template = "arena", timeoutTicks = 60)
+    @KTGameTest(template = "arena", timeoutTicks = 60)
     public static void testDodgesIncomingArrow(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8), CatMode.FOLLOW);
         c.setEnergy(100);
         int energy = c.getEnergy();
-        var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), 0, 0, 0);
+        var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(h.getLevel(), 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
         net.minecraft.world.phys.Vec3 from = h.absoluteVec(new net.minecraft.world.phys.Vec3(8.5, 3.0, 13.5));
         arrow.setPos(from);
         arrow.setNoGravity(true);
