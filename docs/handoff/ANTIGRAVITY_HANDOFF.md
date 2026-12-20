@@ -1,5 +1,13 @@
 # Handoff to Antigravity: finish Kitty Talents 6.1.0 in 3 commits, then commit everything left
 
+> **Update 2026-12-20 (Claude): 6.1.1 released for all three builds; the steps below are done.** `main`,
+> `mc-26.3` and `mc-26.3-fabric` are at 6.1.1 and pushed. The 1.20.1 GameTest suite was ported to 26.3 and passes
+> 245/245 on Forge and Fabric; it found port bugs in Gemini's 26.3 work, fixed in 6.1.1 (`docs/CHANGELOG_6.1.1.md`).
+> The bugged 26.3 jars were removed from the v6.1.0 release. How the 26.3 tests work and what each fix was:
+> `docs/notes/2026-12-20-gametests-26.3.md` on `mc-26.3` and `docs/notes/2026-12-20-gametests-26.3-fabric.md` on
+> `mc-26.3-fabric`. On `main`, 6.1.1 fixes never-cast ability cooldowns (`CatCombatState.NEVER_CAST`) and the audit's
+> Cat Mode check. Rule for 26.3 work: run `./gradlew runGameTestServer` on both branches before calling it done.
+
 Written 2026-12-19. You are picking up the work from Claude Code. Do the steps in order. Every step ends with a check
 you must run before going on. If a check fails, fix the cause; never skip it or weaken the test.
 
