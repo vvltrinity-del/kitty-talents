@@ -22,14 +22,26 @@ import java.util.function.Supplier;
  */
 public final class ConfigSpec {
     private final List<ConfigValue<?>> values;
+    private Path loadedFile;
+    private boolean loaded;
 
     private ConfigSpec(List<ConfigValue<?>> values) {
         this.values = values;
     }
 
+    public boolean isLoaded() {
+        return loaded;
+    }
+
+    public void save() {
+        if (loadedFile != null) write(loadedFile);
+    }
+
     /** Loads {@code config/<fileName>}, then writes it back so new keys and comments appear. */
     public void load(String fileName) {
         Path file = Platform.configDir().resolve(fileName);
+        this.loadedFile = file;
+        this.loaded = true;
         Map<String, String> raw = new HashMap<>();
         if (Files.exists(file)) {
             try {
@@ -121,6 +133,10 @@ public final class ConfigSpec {
 
         public DoubleValue defineInRange(String key, double def, double min, double max) {
             return add(new DoubleValue(section(), key, pendingComment, def, min, max));
+        }
+
+        public <E extends Enum<E>> EnumValue<E> defineEnum(String key, E def) {
+            return add(new EnumValue<>(section(), key, pendingComment, def));
         }
 
         public ConfigSpec build() {
@@ -220,6 +236,25 @@ public final class ConfigSpec {
         Double parse(String raw) {
             double v = Double.parseDouble(raw);
             return Double.isNaN(v) || v < min || v > max ? null : v;
+        }
+    }
+
+    public static final class EnumValue<E extends Enum<E>> extends ConfigValue<E> {
+        private final Class<E> enumClass;
+
+        @SuppressWarnings("unchecked")
+        EnumValue(String s, String k, List<String> c, E def) {
+            super(s, k, c, def, null);
+            this.enumClass = (Class<E>) def.getDeclaringClass();
+        }
+
+        @Override
+        E parse(String raw) {
+            String clean = raw.replace("\"", "").trim();
+            for (E c : enumClass.getEnumConstants()) {
+                if (c.name().equalsIgnoreCase(clean)) return c;
+            }
+            return null;
         }
     }
 }

@@ -51,6 +51,19 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
     public static final int SLOT_FOOD_IN = 8;
     public static final int SLOT_CATALYST_IN = 9;
     public static final int TOTAL_SLOTS = 10;
+    public static final int ENERGY_CAPACITY = 20000;
+    public static final int ENERGY_PER_TICK = 40;
+    public static final int DATA_COUNT = 6;
+    private static final int MAX_HUNGER = 120;
+    private static final int HUNGRY = 50;
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> TAG_RAW_MATERIALS_C =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "raw_materials"));
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> TAG_RAW_MATERIALS_FORGE =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath("forge", "raw_materials"));
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> TAG_ORES_C =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "ores"));
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> TAG_ORES_FORGE =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.fromNamespaceAndPath("forge", "ores"));
 
     private final ItemStackHandler inventory = new ItemStackHandler(TOTAL_SLOTS) {
         @Override
@@ -66,7 +79,8 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             if (slot >= 0 && slot <= 3) return isUpgradeItem(stack);
             if (slot >= 4 && slot <= 7) return false;
             if (slot == SLOT_FOOD_IN) return CatFoodHelper.isEdibleByCat(stack, null);
-            return true;
+            if (slot == SLOT_CATALYST_IN) return isCatalyst(level, stack);
+            return false;
         }
     };
 
@@ -128,7 +142,49 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                stack.is(ModItems.UPGRADE_PRODUCTIVITY_3.get()) ||
                stack.is(ModItems.UPGRADE_PRODUCTIVITY_4.get()) ||
                stack.is(ModItems.UPGRADE_PRODUCTIVITY_5.get()) ||
-               stack.is(ModItems.UPGRADE_PRODUCTIVITY_6.get());
+               stack.is(ModItems.UPGRADE_PRODUCTIVITY_6.get()) ||
+               stack.is(ModItems.UPGRADE_SMELTER.get());
+    }
+
+    /** Catalyst slot: the Resource and Catnip Catalysts, and anything a Habitat production recipe uses as its catalyst. */
+    public static boolean isCatalyst(@Nullable Level level, ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        if (stack.is(ModItems.RESOURCE_CATALYST.get()) || stack.is(ModItems.CATNIP_CATALYST.get())) return true;
+        if (level instanceof ServerLevel sl) {
+            for (var holder : sl.recipeAccess().getRecipes()) {
+                if (holder.value() instanceof HabitatProductionRecipe recipe
+                        && recipe.getCatalyst().isPresent() && recipe.getCatalyst().get().test(stack)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** True if a Smelter Upgrade sits in one of the upgrade slots (5.1). */
+    public boolean hasSmelter() {
+        for (int i = 0; i <= 3; i++) {
+            if (inventory.getStackInSlot(i).is(ModItems.UPGRADE_SMELTER.get())) return true;
+        }
+        return false;
+    }
+
+    /** Smelter Upgrade (5.1): smelts raw materials/ores via furnace or blasting recipes, keeping count. */
+    public static ItemStack smelted(@Nullable Level level, ItemStack stack) {
+        if (stack.isEmpty() || !(level instanceof ServerLevel sl)) return stack;
+        boolean raw = stack.is(TAG_RAW_MATERIALS_C) || stack.is(TAG_RAW_MATERIALS_FORGE)
+                || stack.is(TAG_ORES_C) || stack.is(TAG_ORES_FORGE);
+        if (!raw) return stack;
+        var input = new net.minecraft.world.item.crafting.SingleRecipeInput(stack);
+        var recipe = sl.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, input, sl)
+                .map(h -> h.value().assemble(input))
+                .or(() -> sl.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.BLASTING, input, sl)
+                        .map(h -> h.value().assemble(input)));
+        if (recipe.isEmpty()) return stack;
+        ItemStack out = recipe.get().copy();
+        if (out.isEmpty()) return stack;
+        out.setCount(Math.min(out.getMaxStackSize(), out.getCount() * stack.getCount()));
+        return out;
     }
 
     private UUID assignedCatUUID = null;
@@ -156,7 +212,10 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
     public enum Status { IDLE, WORKING, PAUSED, PAUSED_REDSTONE, WORKER_DOWN, WORKER_STARVING, OUTPUT_FULL }
     private Status status = Status.IDLE;
 
-    /** Live values for an open screen: progress, max progress, total cycles, paused flag, status ordinal. */
+    private int feedCooldown = 0;
+    private HabitatProductionRecipe activeRecipe = null;
+
+    /** Live values for an open screen: progress, max progress, total cycles, paused flag, status ordinal, energy. */
     public final net.minecraft.world.inventory.ContainerData dataAccess = new net.minecraft.world.inventory.ContainerData() {
         @Override public int get(int i) {
             return switch (i) {
@@ -165,11 +224,12 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                 case 2 -> totalCycles;
                 case 3 -> isPaused ? 1 : 0;
                 case 4 -> status.ordinal();
+                case 5 -> energyStorage.getEnergyStored();
                 default -> 0;
             };
         }
         @Override public void set(int i, int v) {}
-        @Override public int getCount() { return 5; }
+        @Override public int getCount() { return DATA_COUNT; }
     };
 
     private int simulationCooldown = 0;
@@ -275,6 +335,7 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
         catNbt.merge(com.kittytalents.util.NbtCompat.saveEntity(cat));
         this.storedCat = catNbt;
         this.housedHunger = cat.getHunger();
+        if (level instanceof ServerLevel sl) com.kittytalents.core.CatDirectory.get(sl).markHeld(cat.getUUID(), "Habitat");
 
         assignWorker(
                 cat.getUUID(),
@@ -306,8 +367,11 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             BlockPos target = spawnPos != null ? spawnPos : worldPosition.above();
             cat.snapTo(target.getX() + 0.5D, target.getY() + 0.1D, target.getZ() + 0.5D, 0.0F, 0.0F);
             cat.setOrderedToSit(false);
-            sl.addFreshEntity(cat);
-            sl.playSound(null, target, com.kittytalents.util.CatSounds.purreow(), SoundSource.NEUTRAL, 1.0F, 1.1F);
+            if (!com.kittytalents.core.CatDirectory.get(sl).isStale(cat) && sl.addFreshEntity(cat)) {
+                sl.playSound(null, target, com.kittytalents.util.CatSounds.purreow(), SoundSource.NEUTRAL, 1.0F, 1.1F);
+            } else {
+                cat = null; // 6.1: refused as a stale copy (the cat was rebuilt with the Producer Stick)
+            }
         }
         this.storedCat = new CompoundTag();
         removeWorker();
@@ -367,7 +431,21 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
 
     public static void tick(Level level, BlockPos pos, BlockState state, KittyHabitatBlockEntity habitat) {
         if (level.isClientSide()) return;
+        if (habitat.hasStoredCat() && com.kittytalents.core.VanillaRevert.removing(level.getServer())) {
+            habitat.releaseHousedCat(pos.above());
+            return;
+        }
         Status before = habitat.status;
+        if (habitat.hasStoredCat() && level.getGameTime() % 100L == 0L && level instanceof ServerLevel sl
+                && com.kittytalents.util.NbtCompat.hasUUID(habitat.storedCat, "UUID")) {
+            java.util.UUID housedId = com.kittytalents.util.NbtCompat.getUUID(habitat.storedCat, "UUID");
+            var entry = housedId == null ? null : com.kittytalents.core.CatDirectory.get(sl).getEntry(housedId);
+            if (entry != null && habitat.storedCat.getLongOr(com.kittytalents.core.CatDirectory.KEY_GENERATION, 0L) < entry.generation) {
+                habitat.storedCat = new CompoundTag();
+                habitat.removeWorker();
+                habitat.setChanged();
+            }
+        }
         tickInner(level, pos, habitat);
         if (habitat.status != before) { // keep the client copy (Jade, screens) in step with the status
             habitat.setChanged();
@@ -388,18 +466,14 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             return;
         }
 
+        if (--habitat.feedCooldown <= 0) {
+            habitat.feedCooldown = 20;
+            habitat.feedWorker(level);
+        }
+
         if (habitat.isPaused || level.hasNeighborSignal(pos)) {
             habitat.status = level.hasNeighborSignal(pos) ? Status.PAUSED_REDSTONE : Status.PAUSED;
             return;
-        }
-
-        // Auto-feed housed cat from slot 8 if hungry
-        if (habitat.housedHunger < 50) {
-            ItemStack foodIn = habitat.inventory.getStackInSlot(SLOT_FOOD_IN);
-            if (!foodIn.isEmpty() && CatFoodHelper.isEdibleByCat(foodIn, null)) {
-                habitat.inventory.extractItem(SLOT_FOOD_IN, 1, false);
-                habitat.housedHunger = Math.min(120, habitat.housedHunger + 30);
-            }
         }
 
         if (--habitat.simulationCooldown <= 0 || !habitat.workerValid) {
@@ -480,9 +554,11 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                         .filter(h -> h.value().getType() == ModRecipes.HABITAT_PRODUCTION_TYPE.get())
                         .map(h -> (HabitatProductionRecipe) h.value()).toList()
                     : List.of();
+            habitat.activeRecipe = null;
             for (HabitatProductionRecipe recipe : recipes) {
                 if (recipe.matchesWorker(habitat.assignedCatResourceTier, habitat.assignedCatVariant, catalyst)) {
                     if (!recipe.getOutputs().isEmpty()) {
+                        habitat.activeRecipe = recipe;
                         baseResource = recipe.getOutputs().get(0).stack().copy();
                         baseDuration = recipe.getDuration();
                         break;
@@ -506,6 +582,7 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             habitat.maxProgress = Math.max(20, baseDuration - speedBoost);
             ItemStack produced = baseResource.copy();
             produced.setCount(Math.min(produced.getMaxStackSize(), baseResource.getCount() * habitat.cachedYieldMultiplier * habitat.cachedCycleMultiplier));
+            if (habitat.hasSmelter()) produced = smelted(level, produced);
             habitat.cachedProducedItem = produced;
             habitat.workerValid = true;
         }
@@ -555,8 +632,19 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                 made.setCount(Math.min(made.getMaxStackSize(), made.getCount() + add));
             }
             habitat.insertOutput(habitat.canInsertOutput(made) ? made : habitat.cachedProducedItem.copy());
+            if (habitat.activeRecipe != null && habitat.activeRecipe.getOutputs().size() > 1) {
+                for (int oi = 1; oi < habitat.activeRecipe.getOutputs().size(); oi++) {
+                    var extraOut = habitat.activeRecipe.getOutputs().get(oi);
+                    if (level.getRandom().nextFloat() < extraOut.chance()) {
+                        ItemStack extraStack = extraOut.stack().copy();
+                        if (habitat.hasSmelter()) extraStack = smelted(level, extraStack);
+                        if (!extraStack.isEmpty() && habitat.canInsertOutput(extraStack)) habitat.insertOutput(extraStack);
+                    }
+                }
+            }
             if (habitat.mods.curious() && level.getRandom().nextFloat() < com.kittytalents.core.living.HabitatModifiers.CURIOUS.f()) {
                 ItemStack bonus = curiousFind(habitat.assignedCatResourceTier);
+                if (habitat.hasSmelter()) bonus = smelted(level, bonus);
                 if (!bonus.isEmpty() && habitat.canInsertOutput(bonus)) habitat.insertOutput(bonus);
             }
             // 5.0: metal-tier cats sometimes condense Ore Essence (5%, +5% per Mole Cat rank), the Resource
@@ -587,6 +675,38 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
 
             habitat.setChanged();
         }
+    }
+
+    /** Hunger of the cat housed inside (0..120). */
+    public int getHousedHunger() { return housedHunger; }
+
+    private void feedWorker(Level level) {
+        ItemStack food = inventory.getStackInSlot(SLOT_FOOD_IN);
+        if (food.isEmpty()) return;
+        if (hasStoredCat()) {
+            if (!CatFoodHelper.isEdibleByCat(food, null)) return;
+            int gain = Math.max(1, CatFoodHelper.getFoodValues(food, null).hunger);
+            if (!wantsMeal(housedHunger, gain)) return;
+            inventory.extractItem(SLOT_FOOD_IN, 1, false);
+            housedHunger = Math.min(MAX_HUNGER, housedHunger + gain);
+            level.playSound(null, worldPosition, com.kittytalents.util.CatSounds.eat(), SoundSource.NEUTRAL, 0.5F, 1.0F);
+            setChanged();
+            return;
+        }
+        if (assignedCatUUID == null || !(level instanceof ServerLevel sl)) return;
+        if (!(sl.getEntity(assignedCatUUID) instanceof TalentedCat cat) || !cat.isAlive() || cat.isIncapacitated()) return;
+        if (!CatFoodHelper.isEdibleByCat(food, cat)) return;
+        CatFoodHelper.CatFoodValue val = CatFoodHelper.getFoodValues(food, cat);
+        if (!wantsMeal(cat.getHunger(), Math.max(1, val.hunger))) return;
+        ItemStack eaten = inventory.extractItem(SLOT_FOOD_IN, 1, false);
+        cat.applyFood(val.hunger, val.saturation, val.heal);
+        cat.playSound(com.kittytalents.util.CatSounds.eat(), 0.7F, 1.0F);
+        sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, eaten.getItem()),
+                cat.getX(), cat.getY() + 0.3D, cat.getZ(), 4, 0.15D, 0.1D, 0.15D, 0.05D);
+    }
+
+    private static boolean wantsMeal(int hunger, int gain) {
+        return hunger < HUNGRY || hunger + gain <= MAX_HUNGER;
     }
 
     /** Curious cats' bonus find: one of the tier below's product (a Diamond cat finds an Emerald). */

@@ -32,7 +32,7 @@ public class CatCarrierItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!hasStoredCat(stack) && target instanceof TalentedCat cat && cat.isOwnedBy(player)) {
+        if (!hasStoredCat(stack) && target instanceof TalentedCat cat && com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.CARE)) {
             Level level = target.level();
             if (!level.isClientSide()) {
                 CompoundTag catTag = new CompoundTag();
@@ -41,6 +41,9 @@ public class CatCarrierItem extends Item {
                 com.kittytalents.util.ItemNbt.edit(stack, t -> t.put("StoredCat", catTag));
                 com.kittytalents.util.ItemNbt.edit(stack, t -> t.putString("CatName", cat.getName().getString()));
                 com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("CatLevel", cat.getCatLevel()));
+                if (level instanceof net.minecraft.server.level.ServerLevel sl) {
+                    com.kittytalents.core.CatDirectory.get(sl).markHeld(cat.getUUID(), "Cat Carrier");
+                }
 
                 cat.discard();
 
@@ -66,11 +69,20 @@ public class CatCarrierItem extends Item {
                 if (cat != null) {
                     com.kittytalents.util.NbtCompat.loadEntity(cat, catTag);
                     cat.snapTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
-                    level.addFreshEntity(cat);
+                    boolean stale = level instanceof net.minecraft.server.level.ServerLevel sl && com.kittytalents.core.CatDirectory.get(sl).isStale(cat);
+                    boolean added = !stale && level.addFreshEntity(cat);
 
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("StoredCat"));
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatName"));
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatLevel"));
+
+                    if (!added) {
+                        if (player != null) {
+                            player.sendOverlayMessage(Component.literal(cat.getName().getString()
+                                    + " was rebuilt with the Producer Stick, so this older copy faded away.").withStyle(ChatFormatting.GRAY));
+                        }
+                        return InteractionResult.SUCCESS;
+                    }
 
                     level.playSound(null, pos, com.kittytalents.util.CatSounds.purreow(), SoundSource.PLAYERS, 1.0F, 1.0F);
                     if (player != null) {

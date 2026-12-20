@@ -23,7 +23,7 @@ import java.util.function.Function;
  * wire id, so append new packets at the end. Bump {@link #PROTOCOL_VERSION} whenever a packet's format changes.
  */
 public class PacketHandler {
-    private static final int PROTOCOL_VERSION = 5; // 3: 4.0 (Producer Stick conduct packets, stats sync); 4: skins by name, PacketSyncSkins, PacketSyncTuning; 5: Minecraft 26.3
+    private static final int PROTOCOL_VERSION = 6; // 5: Minecraft 26.3; 6: 6.0 cinematics/emotes + 6.1 conduct list
 
     public static final CustomPacketPayload.Type<Payload> TO_SERVER =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "main_c2s"));
@@ -89,6 +89,8 @@ public class PacketHandler {
         toClient(PacketSyncBaseAreas.class, PacketSyncBaseAreas::new);
         toServer(PacketBaseAreaAction.class, PacketBaseAreaAction::new);
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
+        toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
+        toServer(PacketCatEmote.class, PacketCatEmote::new);
     }
 
     private static <T extends PacketBase> void toServer(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
@@ -139,6 +141,17 @@ public class PacketHandler {
         var server = com.kittytalents.platform.Platform.getCurrentServer();
         if (server == null) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) sendToPlayer(message, p);
+    }
+
+    /** To every player in the same dimension within {@code radius} blocks of {@code center}. */
+    public static <MSG extends PacketBase> void sendNear(net.minecraft.world.entity.Entity center, double radius, MSG message) {
+        if (!(center.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        double rSq = radius * radius;
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(center) <= rSq) {
+                sendToPlayer(message, p);
+            }
+        }
     }
 
     /** Wire id of a packet class (for tests and the audit). */

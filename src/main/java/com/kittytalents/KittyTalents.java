@@ -104,18 +104,28 @@ public final class KittyTalents implements ModInitializer {
         KTEvents.LIVING_HURT.addListener(EventList.LOW, TalentEngine::onOwnerHurt);
         KTEvents.LIVING_DAMAGE.addListener(NekoNightManager::onLivingDamage);
         KTEvents.LIVING_DAMAGE.addListener(ForgeEvents::onLivingDamage);
+        KTEvents.LIVING_DAMAGE.addListener(com.kittytalents.cinematics.CinematicTriggers::onLivingDamage);
+        KTEvents.LIVING_HURT.addListener(com.kittytalents.core.living.CaptainSquadCombos::onLivingHurt);
         KTEvents.LIVING_KNOCKBACK.addCancellable(RolePromotions::onKnockback);
         KTEvents.LIVING_DEATH.addCancellable(EventList.HIGH, RolePromotions::onDeath);
         KTEvents.LIVING_DEATH.addListener(FelineStatusEffects::onLivingDeath);
         KTEvents.LIVING_DEATH.addListener(TalentEngine::onDeath);
         KTEvents.LIVING_DEATH.addListener(ForgeEvents::onPlayerDeath);
+        KTEvents.LIVING_DEATH.addListener(com.kittytalents.cinematics.CinematicTriggers::onLivingDeath);
+        KTEvents.LIVING_DEATH.addListener(com.kittytalents.core.living.CaptainSquadCombos::onEntityDeath);
         KTEvents.LIVING_DROPS.addListener(TalentEngine::onDrops);
         KTEvents.LIVING_DROPS.addListener(ForgeEvents::onLivingDrops);
         KTEvents.LIVING_TICK.addListener(FelineCombatEngine::onLivingTick);
         KTEvents.LIVING_TICK.addListener(FelineStatusEffects::onLivingTick);
+        KTEvents.LIVING_TICK.addListener(com.kittytalents.cinematics.CinematicTriggers::onCatTick);
+        KTEvents.ENTITY_JOIN.addListener(EventList.HIGHEST, com.kittytalents.core.CatRecovery::onJoin);
         KTEvents.ENTITY_JOIN.addListener(FelineStatusEffects::onEntityJoinLevel);
         KTEvents.ENTITY_JOIN.addListener(VanillaRevert::onJoin);
         KTEvents.ENTITY_JOIN.addListener(NekoNightManager::onEntityJoinLevel);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            com.kittytalents.cinematics.CinematicTriggers.onEntityLeave(entity, level);
+            com.kittytalents.core.living.CaptainSquadCombos.onEntityLeave(entity, level);
+        });
 
         // ---- ticks
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -137,6 +147,8 @@ public final class KittyTalents implements ModInitializer {
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             if (success) ForgeEvents.onDatapackReloaded(server);
         });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> VanillaRevert.onServerStopping());
+        ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> com.kittytalents.core.CatRecovery.onServerSave(server));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ForgeEvents.onServerStopped());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> {
             if (be instanceof com.kittytalents.block.KittyHabitatBlockEntity) {

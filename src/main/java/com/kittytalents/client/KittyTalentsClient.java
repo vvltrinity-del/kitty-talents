@@ -60,6 +60,16 @@ public final class KittyTalentsClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "companion_hud"), CompanionHud.INSTANCE);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "twine_hud"), TwineHud.INSTANCE);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "impact_frames"),
+                (g, dt) -> com.kittytalents.client.cinematics.ImpactFrameRenderer.renderOverlay(g, dt.getGameTimeDeltaPartialTick(true)));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "cutscenes"),
+                (g, dt) -> com.kittytalents.client.cinematics.CutsceneDirector.renderOverlay(g, dt.getGameTimeDeltaPartialTick(true)));
+
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register(
+                (dispatcher, context) -> com.kittytalents.client.cinematics.CinematicsClientCommands.register(dispatcher));
+        net.fabricmc.fabric.api.resource.v1.ResourceLoader.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)
+                .registerReloadListener(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "cat_armor_textures"),
+                        com.kittytalents.client.renderer.CatArmorTextures.RELOAD_LISTENER);
 
         TwineInput.registerKeys(KeyMappingHelper::registerKeyMapping);
         ClientNetworking.init();

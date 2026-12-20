@@ -76,6 +76,10 @@ public class PacketWhistleCommand extends PacketBase {
             return 0;
         }
 
+        if (cmd == WhistleCommand.GUARD_BASE) {
+            return applyGuardBase(player, level, cats);
+        }
+
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.2F, 1.8F);
 
@@ -205,5 +209,40 @@ public class PacketWhistleCommand extends PacketBase {
 
         player.sendOverlayMessage(Component.literal("Whistled command: " + cmd.getDisplayName() + " (" + cats.size() + " cats responded)"));
         return cats.size();
+    }
+
+    /** Assigns nearby cats to guard their owner's (or sender's) Base Pin area, Captains first for Cat Tree priority. */
+    private static int applyGuardBase(ServerPlayer player, ServerLevel level, List<TalentedCat> cats) {
+        com.kittytalents.core.base.BaseAreas bases = com.kittytalents.core.base.BaseAreas.get(level.getServer());
+        String dim = level.dimension().identifier().toString();
+        BlockPos origin = player.blockPosition();
+        List<TalentedCat> assigned = new java.util.ArrayList<>();
+        com.kittytalents.core.base.BaseAreas.Area firstArea = null;
+
+        for (TalentedCat cat : cats) {
+            com.kittytalents.core.base.BaseAreas.Area area = bases.nearestOrContaining(cat.getOwnerUUID(), dim, origin, 128.0D);
+            if (area == null) area = bases.nearestOrContaining(player.getUUID(), dim, origin, 128.0D);
+            if (area == null) continue;
+            com.kittytalents.core.base.BasePatrol.assignGuardBase(level, cat, area);
+            assigned.add(cat);
+            if (firstArea == null) firstArea = area;
+        }
+
+        if (assigned.isEmpty()) {
+            player.sendOverlayMessage(Component.translatable("message.kittytalents.whistle.no_base")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW));
+            return 0;
+        }
+
+        assigned.sort((a, b) -> Boolean.compare(b.isCaptain(), a.isCaptain()));
+        for (TalentedCat cat : assigned) {
+            com.kittytalents.core.base.BasePatrol.tick(cat);
+        }
+
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.2F, 1.8F);
+        player.sendOverlayMessage(Component.translatable("message.kittytalents.whistle.guard_base",
+                firstArea.name(), assigned.size()).withStyle(net.minecraft.ChatFormatting.GREEN));
+        return assigned.size();
     }
 }

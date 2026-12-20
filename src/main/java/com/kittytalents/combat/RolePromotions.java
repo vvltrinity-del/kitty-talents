@@ -204,6 +204,9 @@ public final class RolePromotions {
                 }
                 sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, owner.getX(), owner.getY() + 1, owner.getZ(), 40, 0.6, 0.8, 0.6, 0.3);
                 sl.playSound(null, owner.blockPosition(), SoundEvents.TOTEM_USE, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.2F);
+                if (owner instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    com.kittytalents.cinematics.CinematicTriggers.onOwnerSaved(cat, sp);
+                }
                 return cancel;
             }
         }

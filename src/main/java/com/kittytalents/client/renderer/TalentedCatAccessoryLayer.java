@@ -52,8 +52,7 @@ public class TalentedCatAccessoryLayer extends KTCatLayer {
 
         ItemStack accessory = cat.getEquippedAccessory();
         if (!accessory.isEmpty()) renderOne(poseStack, buffer, packedLight, cat, accessory, limbSwingAmount, ageInTicks);
-        // 5.0 Captain: wears a crown unless it already has something on its head.
-        if (cat.isCaptain() && !wearsHat(cat)) renderOne(poseStack, buffer, packedLight, cat, CAPTAIN_CROWN.get(), limbSwingAmount, ageInTicks);
+        // (A Captain glows in its tier colour instead of wearing a crown.)
         if (cat.isCosmeticsVisible()) {
             for (int i = 0; i < 3; i++) {
                 ItemStack cosmetic = cat.getCosmeticSlot(i);

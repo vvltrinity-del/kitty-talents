@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Plague Bloom (4.0, Poison ultimate): foes around the cat are badly Poisoned, Vulnerable and Weakened; the cat heals per foe. */
 public class PlagueBloomUltimate extends CatAbility {
-    static final Tuning.Key DAMAGE = Tuning.ability("plague_bloom", "damage_mult", 1.5, "Damage x attack");
+    static final Tuning.Key DAMAGE = Tuning.ability("plague_bloom", "damage_mult", 1.2, "Damage x attack");
     static final Tuning.Key RADIUS = Tuning.ability("plague_bloom", "radius", 8.0, "Radius");
     static final Tuning.Key POISON = Tuning.ability("plague_bloom", "poison_ticks", 200, "Poison ticks");
     static final Tuning.Key LEECH = Tuning.ability("plague_bloom", "heal_per_foe", 0.05, "Heal per foe hit");

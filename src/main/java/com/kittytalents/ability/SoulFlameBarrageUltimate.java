@@ -21,7 +21,7 @@ import java.util.List;
  */
 public class SoulFlameBarrageUltimate extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("soul_flame_barrage", "damage_mult", 2.8, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("soul_flame_barrage", "damage_mult", 2.24, "Damage x attack");
     private static final com.kittytalents.core.tuning.Tuning.Key RADIUS =
             com.kittytalents.core.tuning.Tuning.ability("soul_flame_barrage", "radius", 12.0, "Radius");
 

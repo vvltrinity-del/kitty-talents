@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class TidalSurgeAbility extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
-            com.kittytalents.core.tuning.Tuning.ability("tidal_surge", "damage_mult", 1.1, "Damage x attack");
+            com.kittytalents.core.tuning.Tuning.ability("tidal_surge", "damage_mult", 0.88, "Damage x attack");
     private static final com.kittytalents.core.tuning.Tuning.Key RADIUS =
             com.kittytalents.core.tuning.Tuning.ability("tidal_surge", "radius", 6.0, "Radius");
 

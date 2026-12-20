@@ -108,6 +108,7 @@ public abstract class CatAbility {
 
             if (isUltimate()) {
                 cat.playSound(com.kittytalents.registry.ModSounds.ABILITY_ULTIMATE.get(), 1.0F, 1.0F);
+                com.kittytalents.cinematics.CinematicTriggers.onUltimateCast(cat, this);
             } else {
                 cat.playSound(com.kittytalents.registry.ModSounds.ABILITY_CAST.get(), 0.8F, 1.2F);
             }

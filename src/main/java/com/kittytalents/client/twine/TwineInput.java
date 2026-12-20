@@ -38,6 +38,7 @@ public final class TwineInput {
     public static KeyMapping KEY_ABILITY_2;
     public static KeyMapping KEY_ABILITY_3;
     public static KeyMapping KEY_ULTIMATE;
+    public static KeyMapping KEY_EMOTE;
 
     // Client-side repeat guards (the server has its own cooldowns)
     private static int dodgeCooldown = 0;
@@ -62,7 +63,8 @@ public final class TwineInput {
         KEY_ABILITY_2 = key("ability_2", com.mojang.blaze3d.platform.InputConstants.KEY_G);
         KEY_ABILITY_3 = key("ability_3", com.mojang.blaze3d.platform.InputConstants.KEY_B);
         KEY_ULTIMATE = key("ultimate", com.mojang.blaze3d.platform.InputConstants.KEY_R);
-        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
+        KEY_EMOTE = key("emote", com.mojang.blaze3d.platform.InputConstants.KEY_H);
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE}) {
             register.accept(k);
         }
         TwineCamera.registerFirstPersonModelGuard();
@@ -96,6 +98,12 @@ public final class TwineInput {
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
             return;
+        }
+
+        com.kittytalents.client.cinematics.ImpactFrameRenderer.tick();
+        com.kittytalents.client.cinematics.CutsceneDirector.tick();
+        if (pressed(KEY_EMOTE) && mc.gui.screen() == null) {
+            mc.gui.setScreen(new com.kittytalents.client.cinematics.CatEmoteScreen(null));
         }
 
         if (!ClientTwineState.isTwined()) {

@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Blizzard (4.0, Frost ultimate): every foe in range is hurt and deeply Frozen; the cat and its owner are Fortified. */
 public class BlizzardUltimate extends CatAbility {
-    static final Tuning.Key DAMAGE = Tuning.ability("blizzard", "damage_mult", 2.0, "Damage x attack");
+    static final Tuning.Key DAMAGE = Tuning.ability("blizzard", "damage_mult", 1.6, "Damage x attack");
     static final Tuning.Key RADIUS = Tuning.ability("blizzard", "radius", 9.0, "Radius");
     static final Tuning.Key FREEZE = Tuning.ability("blizzard", "freeze_ticks", 160, "Freeze ticks");
 

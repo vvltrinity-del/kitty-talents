@@ -159,6 +159,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         float frac = menu.getProgress() / (float) menu.getMaxProgress();
         KTTheme.bar(g, rx + 6, ry + 39, RW - 28, 5, frac, st == Status.WORKING ? 0xFF22C55E : 0xFF6B6760);
         ItemStack product = hasWorker() ? habitat.getAssignedCatResourceTier().getProductionResult() : ItemStack.EMPTY;
+        if (habitat.hasSmelter()) product = KittyHabitatBlockEntity.smelted(habitat.getLevel(), product);
         if (!product.isEmpty()) {
             g.pose().pushMatrix();
             g.pose().translate(rx + RW - 19, ry + 35);
@@ -184,6 +185,21 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
             }
         }
         KTTheme.header(g, font, rx + 6, ry + 66, RW - 12, KTText.t("habitat.outputs", "Outputs"));
+
+        // 5.1.1: energy bar under the outputs. Hover it for the numbers.
+        int fe = menu.getEnergy();
+        boolean powered = fe >= KittyHabitatBlockEntity.ENERGY_PER_TICK;
+        int ex = rx + 6, ey = topPos + 122, ew = RW - 12;
+        KTTheme.bar(g, ex, ey, ew, 3, fe / (float) KittyHabitatBlockEntity.ENERGY_CAPACITY, powered ? 0xFF38BDF8 : 0xFF6B6760);
+        if (mouseX >= ex && mouseX < ex + ew && mouseY >= ey - 2 && mouseY < ey + 5) {
+            java.util.List<Component> tip = new java.util.ArrayList<>();
+            tip.add(KTText.t("habitat.energy", "Energy").copy().withStyle(net.minecraft.ChatFormatting.AQUA));
+            tip.add(Component.literal(String.format("%,d / %,d FE", fe, KittyHabitatBlockEntity.ENERGY_CAPACITY)));
+            tip.add(powered
+                    ? KTText.t("habitat.energy.on", "Double speed: uses 40 FE per tick.").copy().withStyle(net.minecraft.ChatFormatting.GREEN)
+                    : KTText.t("habitat.energy.off", "No power: normal speed. Connect any FE cable or generator, any side.").copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+            g.setComponentTooltipForNextFrame(font, tip, mouseX, mouseY);
+        }
     }
 
     @Override
@@ -194,6 +210,27 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
             int fx = leftPos + food.x, fy = topPos + food.y;
             g.item(new ItemStack(Items.COOKED_COD), fx, fy);
             g.fill(fx, fy, fx + 16, fy + 16, com.kittytalents.client.gui.theme.KTColor.argb(0xB02A2A2E));
+        }
+        // 5.1: hovering an empty upgrade, food or catalyst slot says what goes in it.
+        if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
+            int i = menu.slots.indexOf(hoveredSlot);
+            Component title, tip;
+            if (i >= 0 && i <= 3) {
+                title = KTText.t("habitat.slot.upgrade", "Upgrade slot");
+                tip = KTText.t("habitat.slot.upgrade.tip", "Productivity Upgrades (speed and yield) or a Smelter Upgrade (ingots instead of raw ore).");
+            } else if (i == KittyHabitatBlockEntity.SLOT_FOOD_IN) {
+                title = KTText.t("habitat.slot.food", "Food");
+                tip = KTText.t("habitat.slot.food.tip", "The worker eats from here whenever it has room for a meal. Fish, chicken and cat food all work.");
+            } else if (i == KittyHabitatBlockEntity.SLOT_CATALYST_IN) {
+                title = KTText.t("habitat.slot.catalyst", "Catalyst");
+                tip = KTText.t("habitat.slot.catalyst.tip", "A Resource or Catnip Catalyst, or the catalyst a Habitat recipe asks for (see JEI).");
+            } else {
+                return;
+            }
+            java.util.List<Component> lines = new java.util.ArrayList<>();
+            lines.add(title.copy().withStyle(net.minecraft.ChatFormatting.GOLD));
+            lines.add(tip.copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+            g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
     }
 

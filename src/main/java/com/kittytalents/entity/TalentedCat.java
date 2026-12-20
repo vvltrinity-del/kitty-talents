@@ -310,6 +310,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.lookControl = new TalentedCatLookControl(this);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.FENCE, 0.0F);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.DOOR_OPEN, 0.0F);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 8.0F);
         if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) {
             nav.setCanOpenDoors(true);
             nav.getNodeEvaluator().setCanPassDoors(true);
@@ -583,6 +584,51 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     public boolean isCaptain() { return this.entityData.get(DATA_CAPTAIN); }
 
+    /**
+     * 5.2: a Captain glows (vanilla glowing outline) in its production tier's colour instead of wearing a crown.
+     */
+    @Override
+    public boolean isCurrentlyGlowing() {
+        if (this.level().isClientSide() && isCaptain() && !isInvisible()) return true;
+        return super.isCurrentlyGlowing();
+    }
+
+    @Override
+    public int getTeamColor() {
+        if (isCaptain()) return getProductionTier().getColorValue();
+        return super.getTeamColor();
+    }
+
+    // 5.3: Base defense & Cat Tree priority state
+    private int guardedBaseId = -1;
+    private @Nullable BlockPos priorityCatTree = null;
+    private @Nullable BlockPos baseInvestigatePos = null;
+    private long baseInvestigateUntil = 0L;
+    public @Nullable BlockPos claimedCatTree = null;
+    public transient boolean perchedOnCatTree = false;
+    private int reloadTicks = 0;
+
+    public int getGuardedBaseId() { return guardedBaseId; }
+    public void setGuardedBaseId(int id) { this.guardedBaseId = id; }
+    public @Nullable BlockPos getPriorityCatTree() { return priorityCatTree; }
+    public void setPriorityCatTree(@Nullable BlockPos pos) { this.priorityCatTree = pos; }
+    public @Nullable BlockPos getBaseInvestigatePos() {
+        if (baseInvestigatePos != null && this.level().getGameTime() > baseInvestigateUntil) {
+            baseInvestigatePos = null;
+        }
+        return baseInvestigatePos;
+    }
+    public void setBaseInvestigatePos(@Nullable BlockPos pos, long untilGameTime) {
+        this.baseInvestigatePos = pos;
+        this.baseInvestigateUntil = untilGameTime;
+    }
+    public void clearBaseInvestigatePos() {
+        this.baseInvestigatePos = null;
+        this.baseInvestigateUntil = 0L;
+    }
+    public int getReloadTicks() { return reloadTicks; }
+    public void setReloadTicks(int ticks) { this.reloadTicks = Math.max(0, ticks); }
+
     public int getWisps() { return this.entityData.get(DATA_WISPS); }
 
     /** True if this cat was promoted in the role it has now (RolePromotions). */
@@ -726,10 +772,18 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
     }
 
+    private int clientShotTick = -100;
+
+    /** Ticks since this cat last fired a gun, on either side (gun recoil kick uses it). */
+    public int ticksSinceShot() {
+        return this.level().isClientSide() ? this.tickCount - clientShotTick : this.tickCount - getLastShotTick();
+    }
+
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_GROWTH.equals(key)) this.refreshDimensions();
+        if (DATA_LAST_SHOT_TICK.equals(key) && this.level().isClientSide() && this.tickCount > 0) clientShotTick = this.tickCount;
     }
 
     /** Damage multiplier from bond: Soulmates near the owner. */
@@ -1061,7 +1115,32 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (!this.level().isClientSide() && isTwined()) {
             TwineManager.endForCat(this, "Your cat is gone - untwined.");
         }
+        if (reason == Entity.RemovalReason.KILLED && this.level() instanceof ServerLevel sl) {
+            com.kittytalents.core.CatDirectory dir = com.kittytalents.core.CatDirectory.get(sl);
+            if (!dir.isStale(this)) dir.forget(this.getUUID());
+        }
         super.remove(reason);
+    }
+
+    private long generation;
+    private boolean savingSnapshot;
+
+    public long getGeneration() { return generation; }
+
+    public void setGeneration(long generation) { this.generation = generation; }
+
+    @Override
+    public void saveWithoutId(ValueOutput output) {
+        super.saveWithoutId(output);
+        if (!savingSnapshot && this.level() instanceof ServerLevel sl && this.getOwnerUUID() != null
+                && this.getRemovalReason() != Entity.RemovalReason.KILLED && !this.dead) {
+            savingSnapshot = true;
+            try {
+                com.kittytalents.core.CatDirectory.get(sl).recordSave(this, com.kittytalents.util.NbtCompat.saveEntity(this));
+            } finally {
+                savingSnapshot = false;
+            }
+        }
     }
 
     public void doJump() {
@@ -1624,14 +1703,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void updateAttributes() {
         // Base values; talents add on top through TalentEngine (Cat Armory, Cat Armor, Feline Agility, ...).
         com.kittytalents.talent.effect.AttributeTotals t = new com.kittytalents.talent.effect.AttributeTotals(
-                20.0D + getCatLevel() * 0.6D, 0.3D, 4.0D, 2.0D);
-        for (int i = 1; i <= 4; i++) {
-            ItemStack armorItem = getArmorSlotItem(i);
-            if (GearCompat.isArmor(armorItem)) {
-                t.armor += GearCompat.armor(armorItem);
-                t.armorToughness += GearCompat.toughness(armorItem);
-            }
-        }
+                20.0D + getCatLevel() * 0.5D, 0.3D, 4.0D, 2.0D);
+        // Worn armor and the held weapon are NOT added here: vanilla already applies their attribute modifiers.
         // Production tier: each step up (Standard -> Netherite) adds health, armor, toughness and damage.
         ProductionTier tier = getProductionTier();
         t.maxHealth += tier.bonusHealth();
@@ -1686,8 +1759,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
 
         if (!getEquippedWeapon().isEmpty()) {
-            damage += 4.0F;
-            // Sharpness, Smite, Bane... (fire aspect and knockback apply after the hit, below).
+            // Sharpness, Smite, Bane... (the weapon's own attack damage already reaches ATTACK_DAMAGE via attributes).
             damage = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDamage(level, getEquippedWeapon(), entity,
                     this.damageSources().mobAttack(this), damage);
             GearCompat.damage(this, getEquippedWeapon(), 1, () -> {
@@ -1708,6 +1780,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (hurt) {
             if (!getEquippedWeapon().isEmpty()) {
                 net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffectsWithItemSource(level, entity, attack, getEquippedWeapon());
+            } else {
+                net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, entity, attack);
             }
             // Damage dealt and kills are counted in ForgeEvents (LivingHurtEvent / LivingDeathEvent) so gun, ability
             // and pounce hits count too; counting here as well recorded every melee kill twice.
@@ -1802,6 +1876,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 this.playSound(SoundEvents.TOTEM_USE, 1.0F, 1.0F);
                 this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
                 this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
+                com.kittytalents.cinematics.CinematicTriggers.onNineLivesRevive(this);
                 return false;
             }
 
@@ -1907,6 +1982,23 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         long t = System.nanoTime();
         tickCat();
         com.kittytalents.util.TickCost.add(System.nanoTime() - t);
+    }
+
+    /** AI speeds above this are eased toward {@link #AI_SPEED_LIMIT} instead of being clamped (6.0.1). */
+    public static final float AI_SPEED_KNEE = 0.36F;
+    public static final float AI_SPEED_LIMIT = 0.50F;
+
+    @Override
+    public float getSpeed() {
+        float speed = super.getSpeed();
+        if (this.isVehicle() || this.isTwined()) return speed;
+        return softCapAiSpeed(speed);
+    }
+
+    public static float softCapAiSpeed(float speed) {
+        if (speed <= AI_SPEED_KNEE) return speed;
+        float room = AI_SPEED_LIMIT - AI_SPEED_KNEE;
+        return AI_SPEED_KNEE + room * (1.0F - (float) Math.exp(-(speed - AI_SPEED_KNEE) / room));
     }
 
     /** The Twined player's client moves this cat itself (like a ridden horse); other clients interpolate. */
@@ -2205,6 +2297,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         tag.putString(com.kittytalents.core.persist.CatSchema.KEY_SKIN, getSkin());
         tag.putString("Trait", getTrait().id);
         tag.putBoolean("Captain", isCaptain());
+        tag.putInt("GuardedBaseId", guardedBaseId);
         tag.putInt("Wisps", getWisps());
         tag.putString("PromotedRole", this.entityData.get(DATA_PROMOTED));
         tag.putInt("Bond", getBondPoints());
@@ -2231,6 +2324,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         talents.save(tag);
         com.kittytalents.talent.TalentRevisions.save(tag);
         tag.put("JobData", jobData.save());
+        if (generation > 0) tag.putLong(com.kittytalents.core.CatDirectory.KEY_GENERATION, generation);
         com.kittytalents.util.NbtCompat.write(output, tag);
     }
 
@@ -2240,6 +2334,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         CompoundTag tag = com.kittytalents.util.NbtCompat.read(input);
         // Upgrade old saves in place before reading any field (ForgeData is already loaded into com.kittytalents.platform.Attachments.persistentData(this)).
         CatSchema.migrate(tag, com.kittytalents.platform.Attachments.persistentData(this));
+        this.generation = tag.getLongOr(com.kittytalents.core.CatDirectory.KEY_GENERATION, 0L);
         if (tag.contains("CatLevel")) setCatLevel(tag.getIntOr("CatLevel", 0));
         setCatXp(tag.getIntOr("CatXp", 0));
         this.startingPointsGranted = tag.getBooleanOr("StartingPointsGranted", false);
@@ -2304,6 +2399,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             this.entityData.set(DATA_CLOCKED_IN, jobData.isClockedIn());
             this.entityData.set(DATA_WORK_STATUS, jobData.getStatusMessage());
         }
+        if (tag.contains("GuardedBaseId")) this.guardedBaseId = tag.getIntOr("GuardedBaseId", -1);
         updateAttributes();
         this.refreshDimensions();
         // Cats tamed before the starting pool existed get it once (the flag is saved afterwards).

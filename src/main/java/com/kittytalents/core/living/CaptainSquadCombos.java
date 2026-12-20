@@ -1,0 +1,145 @@
+package com.kittytalents.core.living;
+
+import com.kittytalents.ai.CatTargeting;
+import com.kittytalents.cinematics.CinematicTriggers;
+import com.kittytalents.entity.CatMode;
+import com.kittytalents.entity.TalentedCat;
+import com.kittytalents.platform.event.LivingDeathEvent;
+import com.kittytalents.platform.event.LivingHurtEvent;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Captain Squad Combos & Tactical Focus-Fire (6.0+): marks elites/bosses/hostiles while rallying for +20% squad damage.
+ */
+public final class CaptainSquadCombos {
+    public static final double RALLY_RADIUS = 24.0D;
+    public static final float FOCUS_FIRE_BONUS = 0.20F;
+    public static final long MARK_DURATION_TICKS = 200L;
+    public static final long CAPTAIN_COOLDOWN_TICKS = 300L;
+    public static final float ELITE_HEALTH_THRESHOLD = 40.0F;
+
+    private static final Map<UUID, FocusMark> MARKED = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> CAPTAIN_COOLDOWN = new ConcurrentHashMap<>();
+
+    private CaptainSquadCombos() {}
+
+    public static void clearAll() {
+        MARKED.clear();
+        CAPTAIN_COOLDOWN.clear();
+    }
+
+    public static boolean isMarkedFor(TalentedCat cat, LivingEntity target) {
+        if (cat == null || target == null || cat.getOwnerUUID() == null) return false;
+        FocusMark mark = MARKED.get(target.getUUID());
+        if (mark == null) return false;
+        long now = target.level().getGameTime();
+        if (now > mark.expiresAtTick) {
+            MARKED.remove(target.getUUID(), mark);
+            return false;
+        }
+        return mark.ownerUuid.equals(cat.getOwnerUUID()) || cat.isTrusted(mark.ownerUuid);
+    }
+
+    public static int tryMarkTarget(TalentedCat captain, LivingEntity target) {
+        if (captain == null || target == null || captain.level().isClientSide()) return 0;
+        if (!captain.isAlive() || !captain.isTame() || !captain.isCaptain() || captain.isIncapacitated()) return 0;
+        if (!target.isAlive() || target instanceof Player || CatTargeting.isFriendly(captain, target)) return 0;
+        UUID ownerUuid = captain.getOwnerUUID();
+        if (ownerUuid == null) return 0;
+
+        long now = captain.level().getGameTime();
+        Long nextAllowed = CAPTAIN_COOLDOWN.get(captain.getUUID());
+        if (nextAllowed != null && now < nextAllowed) return 0;
+
+        CAPTAIN_COOLDOWN.put(captain.getUUID(), now + CAPTAIN_COOLDOWN_TICKS);
+        MARKED.put(target.getUUID(), new FocusMark(ownerUuid, captain.getUUID(), now + MARK_DURATION_TICKS));
+        target.addEffect(new MobEffectInstance(MobEffects.GLOWING, (int) MARK_DURATION_TICKS, 0, false, false, true));
+
+        int rallied = 1;
+        List<TalentedCat> squad = captain.level().getEntitiesOfClass(
+                TalentedCat.class, captain.getBoundingBox().inflate(RALLY_RADIUS),
+                ally -> ally != captain && ally.isAlive() && ally.isTame()
+                        && !ally.isOrderedToSit() && !ally.isIncapacitated() && !ally.isTwined() && !ally.isRetreating()
+                        && (ownerUuid.equals(ally.getOwnerUUID()) || ally.isTrusted(ownerUuid))
+                        && ally.getCatMode().targetPolicy() != CatMode.TargetPolicy.NONE);
+        for (TalentedCat ally : squad) {
+            if (!CatTargeting.canHarm(ally, target)) continue;
+            if (ally.getSensing().hasLineOfSight(target) || ally.distanceToSqr(target) <= 144.0D) {
+                ally.setTarget(target);
+                rallied++;
+            }
+        }
+        if (captain.level() instanceof ServerLevel sl) {
+            spawnTargetRing(sl, target);
+        }
+        captain.playSound(SoundEvents.BELL_BLOCK, 0.75F, 1.35F);
+        CinematicTriggers.onCaptainFocusFire(captain, target, rallied);
+        return rallied;
+    }
+
+    public static void onLivingHurt(LivingHurtEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide()) return;
+        TalentedCat attacker = resolveAttackerCat(event.getSource().getEntity(), event.getSource().getDirectEntity());
+        if (attacker == null || !attacker.isTame()) return;
+
+        if (attacker.isCaptain() && !isMarkedFor(attacker, victim)) {
+            boolean highValue = victim.getMaxHealth() >= ELITE_HEALTH_THRESHOLD
+                    || CinematicTriggers.isMajorBoss(victim)
+                    || (CaptainRally.boostsCat(attacker) && victim instanceof Enemy);
+            if (highValue) tryMarkTarget(attacker, victim);
+        }
+        if (isMarkedFor(attacker, victim)) {
+            event.setAmount(event.getAmount() * (1.0F + FOCUS_FIRE_BONUS));
+            if (victim.level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6D, victim.getZ(),
+                        4, 0.25D, 0.2D, 0.25D, 0.08D);
+            }
+        }
+    }
+
+    public static void onEntityDeath(LivingDeathEvent event) {
+        if (!event.getEntity().level().isClientSide()) MARKED.remove(event.getEntity().getUUID());
+    }
+
+    public static void onEntityLeave(Entity entity, ServerLevel level) {
+        UUID id = entity.getUUID();
+        MARKED.remove(id);
+        CAPTAIN_COOLDOWN.remove(id);
+    }
+
+    private static void spawnTargetRing(ServerLevel level, LivingEntity target) {
+        double cx = target.getX();
+        double cy = target.getY() + target.getBbHeight() + 0.35D;
+        double cz = target.getZ();
+        double rad = Math.max(0.65D, target.getBbWidth() * 0.75D);
+        for (int i = 0; i < 12; i++) {
+            double ang = (i / 12.0D) * Math.PI * 2.0D;
+            level.sendParticles((i % 2 == 0) ? ParticleTypes.FLAME : ParticleTypes.END_ROD,
+                    cx + Math.cos(ang) * rad, cy, cz + Math.sin(ang) * rad, 1, 0.0D, 0.02D, 0.0D, 0.01D);
+        }
+    }
+
+    private static TalentedCat resolveAttackerCat(Entity attacker, Entity direct) {
+        if (attacker instanceof TalentedCat c) return c;
+        if (direct instanceof TalentedCat c) return c;
+        if (direct instanceof Projectile p && p.getOwner() instanceof TalentedCat c) return c;
+        return null;
+    }
+
+    private record FocusMark(UUID ownerUuid, UUID captainUuid, long expiresAtTick) {}
+}

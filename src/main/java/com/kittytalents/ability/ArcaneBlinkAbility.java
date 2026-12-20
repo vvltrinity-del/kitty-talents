@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Arcane Blink (4.0, Arcane skill): the cat blinks behind a foe up to 12 blocks away and strikes it, leaving it Marked. */
 public class ArcaneBlinkAbility extends CatAbility {
-    static final Tuning.Key DAMAGE = Tuning.ability("arcane_blink", "damage_mult", 1.8, "Damage x attack");
+    static final Tuning.Key DAMAGE = Tuning.ability("arcane_blink", "damage_mult", 1.44, "Damage x attack");
     static final Tuning.Key RANGE = Tuning.ability("arcane_blink", "range", 12.0, "Range");
     static final Tuning.Key MARK = Tuning.ability("arcane_blink", "marked_ticks", 100, "Marked ticks");
 

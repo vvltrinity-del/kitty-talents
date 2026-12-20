@@ -208,6 +208,19 @@ public class ModItems {
     public static final RegistryObject<Item> UPGRADE_PRODUCTIVITY_6 = ITEMS.register("upgrade_productivity_6",
             () -> new ProductivityUpgradeItem(new Item.Properties().setId(ITEMS.key("upgrade_productivity_6")), ProductivityUpgradeItem.Tier.DIRE));
 
+    public static final RegistryObject<Item> UPGRADE_SMELTER = ITEMS.register("upgrade_smelter",
+            () -> new SmelterUpgradeItem(new Item.Properties().setId(ITEMS.key("upgrade_smelter")).stacksTo(16).rarity(Rarity.UNCOMMON)));
+
+    // 6.0 Tactical & Cosmetic Accessories
+    public static final RegistryObject<Item> TACTICAL_VISOR = ITEMS.register("tactical_visor",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("tactical_visor")).stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> KITSUNE_MASK = ITEMS.register("kitsune_mask",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("kitsune_mask")).stacksTo(1).rarity(Rarity.EPIC), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> COMBAT_BANDANA = ITEMS.register("combat_bandana",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("combat_bandana")).stacksTo(1).rarity(Rarity.UNCOMMON), CatAccessoryItem.AccessoryType.BOW));
+
     // Craftable Production Tier Upgrade Treats
     public static final RegistryObject<Item> COAL_CAT_TREAT = ITEMS.register("coal_cat_treat",
             () -> new TierUpgradeTreatItem(new Item.Properties().setId(ITEMS.key("coal_cat_treat")), com.kittytalents.entity.ProductionTier.STANDARD, com.kittytalents.entity.ProductionTier.COAL, Rarity.COMMON));

@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 
 /** Ice Lance (4.0, Frost skill): a shard of ice thrown at a foe up to 10 blocks away; damages, Freezes and slows. */
 public class IceLanceAbility extends CatAbility {
-    static final Tuning.Key DAMAGE = Tuning.ability("ice_lance", "damage_mult", 1.6, "Damage x attack");
+    static final Tuning.Key DAMAGE = Tuning.ability("ice_lance", "damage_mult", 1.28, "Damage x attack");
     static final Tuning.Key RANGE = Tuning.ability("ice_lance", "range", 10.0, "Range");
     static final Tuning.Key FREEZE = Tuning.ability("ice_lance", "freeze_ticks", 80, "Freeze ticks");
 

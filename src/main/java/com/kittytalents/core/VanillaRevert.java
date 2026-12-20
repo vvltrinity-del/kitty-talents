@@ -123,6 +123,8 @@ public final class VanillaRevert {
         if (cat.hasCustomName()) vanilla.setCustomName(cat.getCustomName());
         vanilla.setPersistenceRequired();
         com.kittytalents.platform.Attachments.persistentData(vanilla).put(TAG, data);
+        // 6.1: the vanilla cat now carries this cat; drop its Producer Stick snapshot so it can't be rebuilt twice.
+        CatDirectory.get(level).forget(cat.getUUID());
         cat.discard();
         level.addFreshEntity(vanilla);
         return true;
@@ -162,6 +164,16 @@ public final class VanillaRevert {
         PENDING.clear();
         now.forEach(Runnable::run);
     }
+    /**
+     * The world can be saved and closed before the force-load window ends. Forced chunks are saved with the world,
+     * so without this they would stay loaded forever, even after Kitty Talents is removed.
+     */
+    public static void onServerStopping() {
+        runPending();
+        for (Forced f : FORCED) f.level().setChunkForced(f.chunk().x(), f.chunk().z(), false);
+        FORCED.clear();
+    }
+
     public static void onServerTick(TickEvent.ServerTickEvent.Post event) {
         if (!PENDING.isEmpty()) runPending();
         if (FORCED.isEmpty()) return;
