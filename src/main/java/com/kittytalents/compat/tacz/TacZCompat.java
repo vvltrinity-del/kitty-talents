@@ -164,7 +164,8 @@ public class TacZCompat {
         if (!isLoaded()) return ItemStack.EMPTY;
         try {
             return TacZImpl.makeGun(gunId);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            com.kittytalents.KittyTalents.LOGGER.warn("[TaCZ] could not make gun {}", gunId, t);
             return ItemStack.EMPTY;
         }
     }

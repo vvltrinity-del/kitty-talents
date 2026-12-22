@@ -241,7 +241,9 @@ public final class ScreenShots {
         c.addTrustedPlayer(UUID.randomUUID(), "Alex");
         c.setArmorSlotItemClient(1, new ItemStack(Items.IRON_HELMET));
         c.setArmorSlotItemClient(2, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        c.setEquippedWeaponClient(new ItemStack(Items.GOLDEN_SWORD));
+        // With TaCZ loaded (-PrenderMods) the preview holds a gun, which TaCZ draws differently from other items.
+        ItemStack gun = com.kittytalents.compat.tacz.TacZCompat.makeGun(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tacz", "ak47"));
+        c.setEquippedWeaponClient(gun.isEmpty() ? new ItemStack(Items.GOLDEN_SWORD) : gun);
         c.setCosmeticSlotClient(0, new ItemStack(ModItems.HERO_CAPE.get()));
         return c;
     }

@@ -47,6 +47,7 @@ public final class RenderMatrix {
 
     private static int ticksInWorld;
     private static boolean done;
+    private static int worldShotIn = -1;
 
     private RenderMatrix() {}
 
@@ -200,6 +201,31 @@ public final class RenderMatrix {
         return com.kittytalents.compat.tacz.TacZCompat.makeGun(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tacz", id));
     }
 
+    /** TaCZ on 1.21.1 queues held guns and draws them with the world, so offscreen pictures need that turned off. */
+    private static final class TaczBatching {
+        static boolean set(boolean on) {
+            boolean was = com.tacz.guns.config.client.RenderConfig.STATIC_ITEM_GUN_VBO.get();
+            com.tacz.guns.config.client.RenderConfig.STATIC_ITEM_GUN_VBO.set(on);
+            return was;
+        }
+    }
+
+    /** A cat holding a gun in the real world, two blocks in front of the camera, with TaCZ's own settings. */
+    private static void placeArmedCat(Minecraft mc) {
+        TalentedCat cat = ModEntities.TALENTED_CAT.get().create(mc.level);
+        if (cat == null) return;
+        cat.setTame(true, true);
+        cat.setNoAi(true);
+        cat.setEquippedWeaponClient(gun("ak47"));
+        mc.player.setYRot(0);
+        mc.player.setXRot(25);
+        cat.moveTo(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 2.0D, 90, 0);
+        cat.setYBodyRot(90);
+        cat.setYHeadRot(90);
+        mc.level.addEntity(cat);
+        mc.options.hideGui = true;
+    }
+
     private static void armor(TalentedCat cat, Item head, Item chest, Item legs, Item feet) {
         Item[] items = {head, chest, legs, feet};
         for (int i = 0; i < 4; i++) {
@@ -211,14 +237,26 @@ public final class RenderMatrix {
 
     @SubscribeEvent
     public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
-        if (OUTPUT == null || done) return;
+        if (OUTPUT == null) return;
         Minecraft mc = Minecraft.getInstance();
+        if (worldShotIn > 0 && --worldShotIn == 0) {
+            try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+                image.writeToFile(new File(OUTPUT, "99_world_gun.png"));
+                KittyTalents.LOGGER.info("[RenderMatrix] wrote the in-world gun picture");
+            } catch (java.io.IOException e) {
+                KittyTalents.LOGGER.error("[RenderMatrix] in-world gun picture failed", e);
+            }
+            mc.stop();
+        }
+        if (done) return;
         if (mc.level == null || mc.player == null) return;
         if (++ticksInWorld < WARMUP_TICKS) return;
         done = true;
         File dir = new File(OUTPUT);
         dir.mkdirs();
         int written = 0;
+        boolean tacz = net.neoforged.fml.ModList.get().isLoaded("tacz");
+        boolean batching = tacz && TaczBatching.set(false);
         try {
             for (Combo combo : combos()) {
                 TalentedCat cat = ModEntities.TALENTED_CAT.get().create(mc.level);
@@ -235,7 +273,13 @@ public final class RenderMatrix {
         } catch (Throwable t) {
             KittyTalents.LOGGER.error("[RenderMatrix] failed after {} images", written, t);
         }
-        mc.stop();
+        if (tacz) {
+            TaczBatching.set(batching);
+            placeArmedCat(mc);
+            worldShotIn = 60;
+        } else {
+            mc.stop();
+        }
     }
 
     private static void renderStrip(Minecraft mc, TalentedCat cat, File out) throws Exception {
