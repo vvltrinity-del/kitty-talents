@@ -48,6 +48,7 @@ public final class RenderMatrix {
     private static int ticksInWorld;
     private static boolean done;
     private static int worldShotIn = -1;
+    private static Class<?> waitingOn;
 
     private RenderMatrix() {}
 
@@ -85,7 +86,7 @@ public final class RenderMatrix {
             list.add(new Combo("18_armor_netherite_" + gem, c -> armor(c, set[0], set[1], set[2], set[3])));
         }
         // Modded armor with no hand-made cat texture: drawn from the item's own armor texture (CatArmorTextures).
-        // Deeper Darker is a dependency-free armor mod; drop its jar into run-render/devmods to include these.
+        // -PrenderMods loads the mods they come from.
         for (String material : new String[]{"warden", "resonarium"}) {
             Item[] set = new Item[4];
             String[] parts = {"helmet", "chestplate", "leggings", "boots"};
@@ -249,6 +250,17 @@ public final class RenderMatrix {
             mc.stop();
         }
         if (done) return;
+        if (mc.screen != null && mc.screen.getClass() != waitingOn) {
+            waitingOn = mc.screen.getClass(); // a question before the world opens would otherwise stall the run silently
+            KittyTalents.LOGGER.info("[RenderMatrix] at {} \"{}\"", waitingOn.getName(), mc.screen.getTitle().getString());
+        }
+        // Mods with dimensions make Minecraft offer a backup first; render_world is a throwaway copy, so go on without.
+        if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen screen) {
+            String skip = net.minecraft.network.chat.Component.translatable("selectWorld.backupJoinSkipButton").getString();
+            for (var child : List.copyOf(screen.children())) {
+                if (child instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(skip)) b.onPress();
+            }
+        }
         if (mc.level == null || mc.player == null) return;
         if (++ticksInWorld < WARMUP_TICKS) return;
         done = true;

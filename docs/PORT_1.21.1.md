@@ -2,7 +2,7 @@
 
 > **Minecraft 1.21.1 · NeoForge 21.1 · Java 21.** Branch `mc-1.21.1`. The 1.20.1 version stays on `main`.
 
-A port of **Kitty Talents 6.1.1** from Forge 1.20.1. Talents, jobs, combat, Twine, breeding, blocks, screens,
+A port of **Kitty Talents 6.1.1** from Forge 1.20.1, plus the cat armor recolour from `docs/CHANGELOG_6.1.2.md`. Talents, jobs, combat, Twine, breeding, blocks, screens,
 cinematics and the Producer Stick are the same; the code underneath uses the NeoForge 1.21.1 APIs.
 
 ## Build and run

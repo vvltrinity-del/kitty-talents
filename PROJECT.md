@@ -21,7 +21,7 @@ export JAVA_HOME="C:/Users/VivianV/.gradle/jdks/eclipse_adoptium-17-amd64-window
 | Unit tests | `./gradlew build` | BUILD SUCCESSFUL |
 | GameTests (in-world, 225 tests) | `bash tools/run_gametests.sh` | it prints `All N required tests passed`. Gradle exits 0 even when the server fails, so trust only that line. Each run starts from a fresh world with mob spawning off. |
 | Dedicated server boots | `python tools/test_server_boot.py` | the `Done (` line appears (it always ends with "did not stop in 45s"; that is expected) |
-| Cat rendering | `bash tools/run_render_matrix.sh` (or `./gradlew runRenderMatrix -PrenderMods` with TacZ / `run-render/devmods`) | 0 texture warnings; PNGs in `run-render/matrix` (contact sheets: `tools/matrix_sheets.py`) |
+| Cat rendering | `bash tools/run_render_matrix.sh` (or `./gradlew runRenderMatrix -PrenderMods` with TaCZ, Deeper and Darker and Advanced Netherite) | 0 texture warnings; PNGs in `run-render/matrix` (contact sheets: `tools/matrix_sheets.py`) |
 | Screen and HUD look | `./gradlew runScreenShots` | PNGs of every tab at GUI scale 2 and 3, plus `hud.png`, in `run-render/screens` |
 | Missing assets in a log | `python tools/verify_logs.py` | no missing textures or sounds |
 

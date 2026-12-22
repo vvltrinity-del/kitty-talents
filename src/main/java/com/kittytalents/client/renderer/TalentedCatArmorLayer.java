@@ -110,7 +110,7 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
     }
 
     /**
-     * Renders the piece with a cat-shaped copy of its own armor texture ({@link CatArmorTextures}) when that is the
+     * Renders the piece with a cat texture generated in its own armor's colours ({@link CatArmorTextures}) when that is the
      * better look: always for armor we have no hand-made cat texture for (modded materials), and for vanilla and
      * Advanced Netherite materials when a resource pack or the item itself replaces the armor texture, unless the
      * pack also ships its own {@code kittytalents} cat texture. Returns false to use the built-in cat textures.
@@ -124,17 +124,12 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
                     || CatArmorTextures.itemOverridesTexture(cat, stack, slot, null);
             if (!retextured || CatArmorTextures.isPackOverride(getFelineArmorLocation(cat, stack, slot, null))) return false;
         }
-        Optional<ResourceLocation> tex = CatArmorTextures.catTexture(source, slot);
+        Optional<ResourceLocation> tex = CatArmorTextures.catTexture(source);
         if (tex.isEmpty()) return false;
 
-        if (CatArmorTextures.isDyeable(stack)) {
-            int color = net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, 0xFFA06540);
-            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, color, tex.get());
-            CatArmorTextures.catTexture(CatArmorTextures.humanoidTexture(cat, stack, slot, "overlay"), slot)
-                    .ifPresent(overlay -> renderModel(poseStack, buffer, packedLight, false, model, -1, overlay));
-        } else {
-            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, -1, tex.get());
-        }
+        // Dyeable armor ships a grey base texture, so the generated one is grey too and takes the dye like leather.
+        // Its overlay is not drawn: generated from the overlay file it would be a second full shell over the dye.
+        renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, CatArmorTextures.tint(cat, stack), tex.get());
         return true;
     }
 

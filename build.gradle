@@ -82,12 +82,14 @@ repositories {
 def optionalMods = ["maven.modrinth:timeless-and-classics-zero:${tacz_version}", "maven.modrinth:jade:${jade_version}",
                     "maven.modrinth:curios:${curios_version}", "maven.modrinth:jei:${jei_version}",
                     "maven.modrinth:geckolib:${geckolib_version}"]
+// Only for the render matrix: Deeper and Darker, Advanced Netherite. (The Aether's Accessories crashes in dev runs.)
+def armorMods = ['maven.modrinth:deeperdarker:TuD0Zvi3', 'maven.modrinth:advanced-netherite:tsu9b2K9']
 
 dependencies {
     optionalMods.each { compileOnly it }
-    // -PwithCompat: load the optional mods in dev runs too. -PrenderMods: TaCZ only.
+    // -PwithCompat: load the optional mods in dev runs too. -PrenderMods: TaCZ and mods with armor, for the pictures.
     if (project.hasProperty('withCompat')) (optionalMods + "maven.modrinth:mezzconfig:${mezzconfig_version}").each { runtimeOnly it }
-    else if (project.hasProperty('renderMods')) runtimeOnly optionalMods[0]
+    else if (project.hasProperty('renderMods')) ([optionalMods[0]] + armorMods).each { runtimeOnly it }
 
     // Unit tests for pure logic. In-world behaviour is covered by GameTests.
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
