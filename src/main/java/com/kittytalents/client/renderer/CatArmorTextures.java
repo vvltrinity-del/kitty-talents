@@ -23,12 +23,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Cat-shaped versions of real armor textures, so modded armor and resource-pack retextures show on a Talented Cat
- * instead of falling back to the plain iron cat texture.
+ * Generated cat armor textures, so modded armor and resource-pack retextures show on a Talented Cat in their own
+ * colours instead of falling back to the plain iron cat texture.
  * <p>
  * The item's own armor texture is found the way the player's armor layer finds it (material name, then Forge's
- * {@code Item#getArmorTexture} hook), read once, remapped by {@link CatArmorUvRemap} and uploaded as a dynamic
- * texture. Results are cached until the next resource reload (F3+T or a pack change).
+ * {@code Item#getArmorTexture} hook), read once, its colours applied to the hand-made iron cat texture by
+ * {@link CatArmorRecolor}, and the result uploaded as a dynamic texture. Results are cached until the next resource reload (F3+T or a pack change).
  */
 public final class CatArmorTextures {
     private CatArmorTextures() {}
@@ -36,10 +36,10 @@ public final class CatArmorTextures {
     /** Packs whose files count as "not retextured": the game itself and mod jars. */
     private static final Set<String> BUILT_IN_PACKS = Set.of("vanilla", "mod_resources");
 
-    private static final Map<ResourceLocation, Optional<Remapped>> REMAPPED = new HashMap<>();
+    private static final Map<ResourceLocation, Optional<Generated>> REMAPPED = new HashMap<>();
     private static final Map<ResourceLocation, Boolean> PACK_OVERRIDES = new HashMap<>();
 
-    private record Remapped(ResourceLocation texture, int partMask) {}
+    private record Generated(ResourceLocation texture) {}
 
     /**
      * The path the player's armor layer would use for this piece (HumanoidArmorLayer#getArmorResource), after Forge's
@@ -78,53 +78,67 @@ public final class CatArmorTextures {
                 .orElse(false));
     }
 
+    /** The hand-made cat texture that generated ones are recoloured from (a resource pack may replace it). */
+    static final ResourceLocation TEMPLATE = new ResourceLocation(KittyTalents.MODID, "textures/models/armor/cat_armor_iron.png");
+
     /**
-     * The cat-layout copy of {@code humanoidTexture}, or empty when the file is missing, unreadable, or has nothing
-     * painted where the cat part for {@code slot} would take its pixels (e.g. a GeckoLib armor texture that does not
-     * use the humanoid layout at all). Callers then fall back to the built-in cat textures.
+     * A cat armor texture in the colours of {@code humanoidTexture} ({@link CatArmorRecolor}), or empty when that file
+     * is missing, unreadable or fully transparent. Callers then fall back to the built-in cat textures.
      */
-    public static Optional<ResourceLocation> catTexture(ResourceLocation humanoidTexture, EquipmentSlot slot) {
-        Optional<Remapped> remapped = REMAPPED.computeIfAbsent(humanoidTexture, CatArmorTextures::build);
-        int needed = switch (slot) {
-            case HEAD -> CatArmorUvRemap.PART_HEAD;
-            case CHEST -> CatArmorUvRemap.PART_BODY;
-            case LEGS -> CatArmorUvRemap.PART_HIND_LEGS;
-            default -> CatArmorUvRemap.PART_FRONT_LEGS;
-        };
-        return remapped.filter(r -> (r.partMask() & needed) != 0).map(Remapped::texture);
+    public static Optional<ResourceLocation> catTexture(ResourceLocation humanoidTexture) {
+        return REMAPPED.computeIfAbsent(humanoidTexture, CatArmorTextures::build).map(Generated::texture);
     }
 
-    private static Optional<Remapped> build(ResourceLocation source) {
+    private static Optional<Generated> build(ResourceLocation source) {
         Minecraft mc = Minecraft.getInstance();
-        Optional<Resource> resource = mc.getResourceManager().getResource(source);
-        if (resource.isEmpty()) return Optional.empty();
+        try {
+            int[] sourcePixels = read(mc.getResourceManager(), source, null);
+            if (sourcePixels == null) return Optional.empty();
+            CatArmorRecolor.Palette palette = CatArmorRecolor.palette(sourcePixels);
+            if (palette == null) return Optional.empty();
+
+            int[] size = new int[2];
+            int[] template = read(mc.getResourceManager(), TEMPLATE, size);
+            if (template == null) return Optional.empty();
+            int[] pixels = CatArmorRecolor.recolor(template, palette);
+
+            NativeImage out = new NativeImage(NativeImage.Format.RGBA, size[0], size[1], true);
+            for (int y = 0; y < size[1]; y++) {
+                for (int x = 0; x < size[0]; x++) out.setPixelRGBA(x, y, pixels[y * size[0] + x]);
+            }
+            ResourceLocation id = new ResourceLocation(KittyTalents.MODID,
+                    "cat_armor_generated/" + source.getNamespace() + "/" + source.getPath());
+            mc.getTextureManager().register(id, new DynamicTexture(out));
+            return Optional.of(new Generated(id));
+        } catch (Exception e) {
+            KittyTalents.LOGGER.warn("Could not make a cat armor texture from {}: {}", source, e.toString());
+            return Optional.empty();
+        }
+    }
+
+    /** Pixels of a texture (ABGR, row-major), or null if it does not exist. {@code size} receives width and height. */
+    @Nullable
+    private static int[] read(ResourceManager manager, ResourceLocation loc, @Nullable int[] size) throws java.io.IOException {
+        Optional<Resource> resource = manager.getResource(loc);
+        if (resource.isEmpty()) return null;
         try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(NativeImage.Format.RGBA, in)) {
             int w = image.getWidth(), h = image.getHeight();
             int[] pixels = new int[w * h];
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) pixels[y * w + x] = image.getPixelRGBA(x, y);
             }
-            CatArmorUvRemap.Result result = CatArmorUvRemap.remap(pixels, w, h);
-            if (result.partMask() == 0) return Optional.empty();
-
-            NativeImage out = new NativeImage(NativeImage.Format.RGBA, result.width(), result.height(), true);
-            for (int y = 0; y < result.height(); y++) {
-                for (int x = 0; x < result.width(); x++) out.setPixelRGBA(x, y, result.pixels()[y * result.width() + x]);
+            if (size != null) {
+                size[0] = w;
+                size[1] = h;
             }
-            ResourceLocation id = new ResourceLocation(KittyTalents.MODID,
-                    "cat_armor_remap/" + source.getNamespace() + "/" + source.getPath());
-            mc.getTextureManager().register(id, new DynamicTexture(out));
-            return Optional.of(new Remapped(id, result.partMask()));
-        } catch (Exception e) {
-            KittyTalents.LOGGER.warn("Could not adapt armor texture {} for cats: {}", source, e.toString());
-            return Optional.empty();
+            return pixels;
         }
     }
 
     /** Drops every generated texture; they are rebuilt from the new resources on next use. */
     public static void clear() {
         TextureManager textures = Minecraft.getInstance().getTextureManager();
-        for (Optional<Remapped> r : REMAPPED.values()) r.ifPresent(x -> textures.release(x.texture()));
+        for (Optional<Generated> r : REMAPPED.values()) r.ifPresent(x -> textures.release(x.texture()));
         REMAPPED.clear();
         PACK_OVERRIDES.clear();
     }
