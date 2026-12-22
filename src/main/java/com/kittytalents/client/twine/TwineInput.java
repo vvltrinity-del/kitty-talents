@@ -111,6 +111,8 @@ public final class TwineInput {
             ClientTwineState.endLocally(mc, false);
             return;
         }
+        com.kittytalents.client.cinematics.CinematicsClientCommands.openPendingScreen(mc);
+        com.kittytalents.item.BasePinItem.clientHeldTick(mc.level, mc.player);
         com.kittytalents.client.cinematics.ImpactFrameRenderer.tick();
         com.kittytalents.client.cinematics.CutsceneDirector.tick();
         if (pressed(KEY_EMOTE) && mc.gui.screen() == null) {

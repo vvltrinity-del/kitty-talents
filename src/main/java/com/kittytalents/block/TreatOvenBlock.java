@@ -85,7 +85,7 @@ public class TreatOvenBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof TreatOvenBlockEntity oven) {
             if (!level.isClientSide() && player instanceof ServerPlayer sp) {
                 sp.openMenu(new SimpleMenuProvider(
@@ -96,6 +96,13 @@ public class TreatOvenBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return level.getBlockEntity(pos) instanceof TreatOvenBlockEntity
+                ? InteractionResult.TRY_WITH_EMPTY_HAND
+                : InteractionResult.PASS;
     }
 
 }

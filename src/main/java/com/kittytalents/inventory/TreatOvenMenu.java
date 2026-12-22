@@ -18,24 +18,26 @@ public class TreatOvenMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
 
     public TreatOvenMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
-        this(containerId, playerInventory, (TreatOvenBlockEntity) playerInventory.player.level().getBlockEntity(buf.readBlockPos()));
+        this(containerId, playerInventory,
+                playerInventory.player.level().getBlockEntity(buf.readBlockPos()) instanceof TreatOvenBlockEntity be ? be : null);
     }
 
     public TreatOvenMenu(int containerId, Inventory playerInventory, TreatOvenBlockEntity oven) {
         super(ModMenus.TREAT_OVEN_MENU.get(), containerId);
         this.oven = oven;
-        this.access = ContainerLevelAccess.create(oven.getLevel(), oven.getBlockPos());
+        this.access = oven != null ? ContainerLevelAccess.create(oven.getLevel(), oven.getBlockPos()) : ContainerLevelAccess.NULL;
+        var inv = oven != null ? oven.getInventory() : new net.minecraftforge.items.ItemStackHandler(TreatOvenBlockEntity.TOTAL_SLOTS);
 
         // 3 Ingredient Slots (0..2)
         for (int i = 0; i < 3; i++) {
-            this.addSlot(new SlotItemHandler(oven.getInventory(), i, 27 + i * 20, 47));
+            this.addSlot(new SlotItemHandler(inv, i, 27 + i * 20, 47));
         }
 
         // Fuel Slot (3)
-        this.addSlot(new SlotItemHandler(oven.getInventory(), TreatOvenBlockEntity.SLOT_FUEL, 47, 85));
+        this.addSlot(new SlotItemHandler(inv, TreatOvenBlockEntity.SLOT_FUEL, 47, 85));
 
         // Output Slot (4)
-        this.addSlot(new SlotItemHandler(oven.getInventory(), TreatOvenBlockEntity.SLOT_OUTPUT, 147, 57) {
+        this.addSlot(new SlotItemHandler(inv, TreatOvenBlockEntity.SLOT_OUTPUT, 147, 57) {
             @Override
             public boolean mayPlace(@NotNull ItemStack stack) {
                 return false;
@@ -94,6 +96,6 @@ public class TreatOvenMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, oven.getBlockState().getBlock());
+        return oven != null && stillValid(this.access, player, oven.getBlockState().getBlock());
     }
 }

@@ -33,6 +33,7 @@ JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.1.j
 - `./gradlew runGameTestServer`: the 1.20.1 GameTest suite, ported (245 tests, all but the TaCZ Warden arena), passes
   245/245 on a fresh world, several runs in a row. It found six port bugs, fixed: see
   `docs/notes/2026-12-20-gametests-26.3.md` for the list, how the tests are wired on 26.x, and how to run one test.
+- **Block use, menus and emotes (22 December):** `docs/notes/2026-12-22-block-use-menus-emotes.md`.
 
 ## What changed for players
 

@@ -83,12 +83,10 @@ public class KittenIncubatorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack held = player.getItemInHand(hand);
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof KittenIncubatorBlockEntity incubator) {
-            // Extract output from slot 2
             ItemStack output = incubator.getInventory().getStackInSlot(2);
-            if (!output.isEmpty() && held.isEmpty()) {
+            if (!output.isEmpty()) {
                 if (!level.isClientSide()) {
                     player.addItem(output.copy());
                     incubator.getInventory().setStackInSlot(2, ItemStack.EMPTY);
@@ -96,7 +94,14 @@ public class KittenIncubatorBlock extends BaseEntityBlock {
                 }
                 return InteractionResult.SUCCESS;
             }
+        }
+        return InteractionResult.PASS;
+    }
 
+    @Override
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack held = player.getItemInHand(hand);
+        if (level.getBlockEntity(pos) instanceof KittenIncubatorBlockEntity incubator) {
             // Insert into slot 0 or slot 1
             if (!held.isEmpty()) {
                 if (incubator.getInventory().getStackInSlot(0).isEmpty()) {
@@ -113,6 +118,7 @@ public class KittenIncubatorBlock extends BaseEntityBlock {
                     return InteractionResult.SUCCESS;
                 }
             }
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         return InteractionResult.PASS;
     }

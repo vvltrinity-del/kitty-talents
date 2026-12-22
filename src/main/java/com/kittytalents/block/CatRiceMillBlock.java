@@ -84,6 +84,22 @@ public class CatRiceMillBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof CatRiceMillBlockEntity mill) {
+            ItemStack output = mill.getInventory().getStackInSlot(1);
+            if (!output.isEmpty()) {
+                if (!level.isClientSide()) {
+                    player.addItem(output.copy());
+                    mill.getInventory().setStackInSlot(1, ItemStack.EMPTY);
+                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
+                }
+                return InteractionResult.SUCCESS;
+            }
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
     protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatRiceMillBlockEntity mill) {
@@ -97,17 +113,6 @@ public class CatRiceMillBlock extends BaseEntityBlock {
                     }
                     return InteractionResult.SUCCESS;
                 }
-            }
-
-            // Extract output if ready
-            ItemStack output = mill.getInventory().getStackInSlot(1);
-            if (!output.isEmpty() && held.isEmpty()) {
-                if (!level.isClientSide()) {
-                    player.addItem(output.copy());
-                    mill.getInventory().setStackInSlot(1, ItemStack.EMPTY);
-                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
-                }
-                return InteractionResult.SUCCESS;
             }
 
             // Insert millable input
@@ -129,6 +134,7 @@ public class CatRiceMillBlock extends BaseEntityBlock {
                     return InteractionResult.SUCCESS;
                 }
             }
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         return InteractionResult.PASS;
     }

@@ -27,7 +27,15 @@ public final class TestPlayers {
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        new ServerGamePacketListenerImpl(level.getServer(), connection, player, cookie); // sets player.connection
+        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(level.getServer(), connection, player, cookie); // sets player.connection
+        connection.setupInboundProtocol(
+                net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE.bind(
+                        net.minecraft.network.RegistryFriendlyByteBuf.decorator(level.registryAccess()),
+                        new net.minecraft.network.protocol.game.GameProtocols.Context() {
+                            @Override public boolean hasInfiniteMaterials() { return false; }
+                            @Override public boolean canUseCommandBlocks() { return false; }
+                        }),
+                listener);
         // The game test server defaults to creative, where nothing is used up; the 1.20.1 FakePlayer was survival.
         player.setGameMode(GameType.SURVIVAL);
         return player;

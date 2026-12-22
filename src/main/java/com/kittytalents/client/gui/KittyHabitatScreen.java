@@ -65,7 +65,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
     }
 
     private boolean hasWorker() {
-        return habitat.getAssignedCatUUID() != null || habitat.hasStoredCat();
+        return habitat != null && (habitat.getAssignedCatUUID() != null || habitat.hasStoredCat());
     }
 
     private void updateButtons() {
@@ -107,6 +107,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
 
     @Override
     protected void drawPanels(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        if (habitat == null) return;
         Font font = this.font;
         int lx = leftPos + 8, ly = topPos + 26;
 

@@ -85,15 +85,8 @@ public class KittyHabitatBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack held = player.getItemInHand(hand);
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof KittyHabitatBlockEntity habitat) {
-            // Check if holding KittyWorkClipboardItem
-            if (held.getItem() instanceof com.kittytalents.item.KittyWorkClipboardItem) {
-                return InteractionResult.PASS; // Handled by KittyWorkClipboardItem#useOn
-            }
-
-            // Sneak right click extracts outputs
             if (player.isShiftKeyDown()) {
                 if (!level.isClientSide()) {
                     boolean extracted = false;
@@ -112,7 +105,6 @@ public class KittyHabitatBlock extends BaseEntityBlock {
                 return InteractionResult.SUCCESS;
             }
 
-            // Open Habitat Menu GUI
             if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                 serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider(
                         (id, inv, p) -> new com.kittytalents.inventory.KittyHabitatMenu(id, inv, habitat),
@@ -120,6 +112,20 @@ public class KittyHabitatBlock extends BaseEntityBlock {
                 ), pos);
             }
             return InteractionResult.SUCCESS;
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof KittyHabitatBlockEntity) {
+            if (heldStack.getItem() instanceof com.kittytalents.item.KittyWorkClipboardItem) {
+                return InteractionResult.PASS; // Handled by KittyWorkClipboardItem#useOn
+            }
+            if (player.isShiftKeyDown()) {
+                return useWithoutItem(state, level, pos, player, hit);
+            }
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         return InteractionResult.PASS;
     }

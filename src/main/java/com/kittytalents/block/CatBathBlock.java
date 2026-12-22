@@ -84,6 +84,45 @@ public class CatBathBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof CatBathBlockEntity bath && bath.getWaterLevel() > 0) {
+            java.util.List<com.kittytalents.entity.TalentedCat> cats = level.getEntitiesOfClass(
+                    com.kittytalents.entity.TalentedCat.class,
+                    new net.minecraft.world.phys.AABB(pos).inflate(5.0D, 3.0D, 5.0D),
+                    c -> !c.isIncapacitated() && (c.isOwnedBy(player) || c.isTrusted(player) || !c.isTame())
+            );
+            if (!cats.isEmpty()) {
+                if (!level.isClientSide()) {
+                    for (com.kittytalents.entity.TalentedCat cat : cats) {
+                        cat.removeEffect(net.minecraft.world.effect.MobEffects.POISON);
+                        cat.removeEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
+                        cat.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
+                        cat.removeEffect(net.minecraft.world.effect.MobEffects.WITHER);
+
+                        cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 2400, 1, false, false, true));
+                        cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200, 1, false, false, true));
+
+                        cat.playSound(SoundEvents.GENERIC_SWIM, 0.7F, 1.2F);
+                        cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.8F, 1.3F);
+
+                        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH,
+                                    cat.getX(), cat.getY() + 0.3D, cat.getZ(),
+                                    12, 0.2D, 0.1D, 0.2D, 0.1D);
+                            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+                                    cat.getX(), cat.getY() + 0.6D, cat.getZ(),
+                                    3, 0.2D, 0.2D, 0.2D, 0.02D);
+                        }
+                        player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(cat.getName().getString() + " has been washed and groomed!").withStyle(net.minecraft.ChatFormatting.AQUA));
+                    }
+                }
+                return InteractionResult.SUCCESS;
+            }
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
     protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatBathBlockEntity bath) {
@@ -110,41 +149,8 @@ public class CatBathBlock extends BaseEntityBlock {
                     }
                     return InteractionResult.SUCCESS;
                 }
-            } else if (bath.getWaterLevel() > 0) {
-                // Wash nearby cats within 5 blocks on any terrain
-                java.util.List<com.kittytalents.entity.TalentedCat> cats = level.getEntitiesOfClass(
-                        com.kittytalents.entity.TalentedCat.class,
-                        new net.minecraft.world.phys.AABB(pos).inflate(5.0D, 3.0D, 5.0D),
-                        c -> !c.isIncapacitated() && (c.isOwnedBy(player) || c.isTrusted(player) || !c.isTame())
-                );
-                if (!cats.isEmpty()) {
-                    if (!level.isClientSide()) {
-                        for (com.kittytalents.entity.TalentedCat cat : cats) {
-                            cat.removeEffect(net.minecraft.world.effect.MobEffects.POISON);
-                            cat.removeEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
-                            cat.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
-                            cat.removeEffect(net.minecraft.world.effect.MobEffects.WITHER);
-
-                            cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 2400, 1, false, false, true));
-                            cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200, 1, false, false, true));
-
-                            cat.playSound(SoundEvents.GENERIC_SWIM, 0.7F, 1.2F);
-                            cat.playSound(com.kittytalents.util.CatSounds.purreow(), 0.8F, 1.3F);
-
-                            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH,
-                                        cat.getX(), cat.getY() + 0.3D, cat.getZ(),
-                                        12, 0.2D, 0.1D, 0.2D, 0.1D);
-                                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
-                                        cat.getX(), cat.getY() + 0.6D, cat.getZ(),
-                                        3, 0.2D, 0.2D, 0.2D, 0.02D);
-                            }
-                            player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(cat.getName().getString() + " has been washed and groomed!").withStyle(net.minecraft.ChatFormatting.AQUA));
-                        }
-                    }
-                    return InteractionResult.SUCCESS;
-                }
             }
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         return InteractionResult.PASS;
     }

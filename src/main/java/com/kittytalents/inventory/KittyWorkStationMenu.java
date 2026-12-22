@@ -16,30 +16,32 @@ public class KittyWorkStationMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
 
     public KittyWorkStationMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
-        this(containerId, playerInventory, (KittyWorkStationBlockEntity) playerInventory.player.level().getBlockEntity(buf.readBlockPos()));
+        this(containerId, playerInventory,
+                playerInventory.player.level().getBlockEntity(buf.readBlockPos()) instanceof KittyWorkStationBlockEntity be ? be : null);
     }
 
     public KittyWorkStationMenu(int containerId, Inventory playerInventory, KittyWorkStationBlockEntity station) {
         super(ModMenus.KITTY_WORK_STATION_MENU.get(), containerId);
         this.station = station;
-        this.access = ContainerLevelAccess.create(station.getLevel(), station.getBlockPos());
+        this.access = station != null ? ContainerLevelAccess.create(station.getLevel(), station.getBlockPos()) : ContainerLevelAccess.NULL;
+        var inv = station != null ? station.getInventory() : new net.minecraftforge.items.ItemStackHandler(KittyWorkStationBlockEntity.TOTAL_SLOTS);
 
         // 18 Output Buffer Slots (0..17): 2 rows of 9 at y = 52, 70
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 9; col++) {
                 int idx = row * 9 + col;
-                this.addSlot(new SlotItemHandler(station.getInventory(), idx, 18 + col * 18, 53 + row * 18));
+                this.addSlot(new SlotItemHandler(inv, idx, 18 + col * 18, 53 + row * 18));
             }
         }
 
         // 4 Supply Input Slots (18..21): y = 98
         for (int i = 0; i < 4; i++) {
-            this.addSlot(new SlotItemHandler(station.getInventory(), 18 + i, 18 + i * 18, 105));
+            this.addSlot(new SlotItemHandler(inv, 18 + i, 18 + i * 18, 105));
         }
 
         // 2 Upgrade Slots (22..23): y = 98, right side
         for (int i = 0; i < 2; i++) {
-            this.addSlot(new SlotItemHandler(station.getInventory(), 22 + i, 144 + i * 18, 105));
+            this.addSlot(new SlotItemHandler(inv, 22 + i, 144 + i * 18, 105));
         }
 
         // Player Inventory (3 rows of 9)
@@ -92,6 +94,6 @@ public class KittyWorkStationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, station.getBlockState().getBlock());
+        return station != null && stillValid(this.access, player, station.getBlockState().getBlock());
     }
 }

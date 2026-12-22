@@ -95,6 +95,20 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof CatFoodBowlBlockEntity bowl) {
+            if (!level.isClientSide()) {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.openMenu(bowl, pos);
+                }
+                return InteractionResult.CONSUME;
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
     protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatFoodBowlBlockEntity bowl) {
@@ -115,14 +129,7 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
                 }
                 return InteractionResult.SUCCESS;
             }
-
-            if (!level.isClientSide()) {
-                if (player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.openMenu(bowl, pos);
-                }
-                return InteractionResult.CONSUME;
-            }
-            return InteractionResult.SUCCESS;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         return InteractionResult.PASS;
     }
