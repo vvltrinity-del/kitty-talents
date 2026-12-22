@@ -17,7 +17,7 @@ public final class KTTheme {
     public static final ResourceLocation STONE = mc("stone");
     public static final ResourceLocation DARK_OAK = mc("dark_oak_planks");
     public static final ResourceLocation SPRUCE = mc("spruce_planks");
-    public static final ResourceLocation LEATHER = new ResourceLocation("kittytalents", "textures/gui/leather.png");
+    public static final ResourceLocation LEATHER = ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/gui/leather.png");
     public static final int LEATHER_SIZE = 32;
     public static final int STITCH = 0xFFC9A26B;
     public static final ResourceLocation IRON = mc("iron_block");
@@ -34,7 +34,7 @@ public final class KTTheme {
     public static final int OUTLINE = 0xFF0B0B0C;
 
     private static ResourceLocation mc(String block) {
-        return new ResourceLocation("minecraft", "textures/block/" + block + ".png");
+        return ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/" + block + ".png");
     }
 
     /** Tile a 16x16 block texture over a rectangle (manual tiling: texture wrap mode is not guaranteed). */
@@ -52,21 +52,20 @@ public final class KTTheme {
         com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, tex);
         com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
         org.joml.Matrix4f m = g.pose().last().pose();
-        com.mojang.blaze3d.vertex.BufferBuilder b = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
-        b.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX);
+        com.mojang.blaze3d.vertex.BufferBuilder b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX);
         for (int yy = y; yy < y + h; yy += size) {
             int bh = Math.min(size, y + h - yy);
             float v1 = bh / (float) size;
             for (int xx = x; xx < x + w; xx += size) {
                 int bw = Math.min(size, x + w - xx);
                 float u1 = bw / (float) size;
-                b.vertex(m, xx, yy, 0).uv(0, 0).endVertex();
-                b.vertex(m, xx, yy + bh, 0).uv(0, v1).endVertex();
-                b.vertex(m, xx + bw, yy + bh, 0).uv(u1, v1).endVertex();
-                b.vertex(m, xx + bw, yy, 0).uv(u1, 0).endVertex();
+                b.addVertex(m, xx, yy, 0).setUv(0, 0);
+                b.addVertex(m, xx, yy + bh, 0).setUv(0, v1);
+                b.addVertex(m, xx + bw, yy + bh, 0).setUv(u1, v1);
+                b.addVertex(m, xx + bw, yy, 0).setUv(u1, 0);
             }
         }
-        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.end());
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.buildOrThrow());
     }
 
     private static void bevel(GuiGraphics g, int x, int y, int w, int h, int light, int dark) {

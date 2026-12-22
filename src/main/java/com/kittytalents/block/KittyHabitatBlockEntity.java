@@ -30,15 +30,12 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
-import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.energy.EnergyStorage;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,15 +78,15 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     };
 
     private final EnergyStorage energyStorage = new EnergyStorage(ENERGY_CAPACITY, 400, 400);
-    private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energyStorage);
-    private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
-    private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 4, 8) {
+    private final IEnergyStorage energyCap = energyStorage;
+    private final IItemHandler itemHandler = inventory;
+    private final IItemHandler bottomHandler = new RangedWrapper(inventory, 4, 8) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             return stack;
         }
-    });
-    private final LazyOptional<IItemHandler> topSideHandler = LazyOptional.of(() -> new IItemHandler() {
+    };
+    private final IItemHandler topSideHandler = new IItemHandler() {
         @Override
         public int getSlots() {
             return TOTAL_SLOTS;
@@ -131,7 +128,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             return inventory.isItemValid(slot, stack);
         }
-    });
+    };
 
     public static boolean isUpgradeItem(ItemStack stack) {
         return stack.is(ModItems.UPGRADE_PRODUCTIVITY_1.get()) ||
@@ -148,7 +145,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         if (stack.isEmpty()) return false;
         if (stack.is(ModItems.RESOURCE_CATALYST.get()) || stack.is(ModItems.CATNIP_CATALYST.get())) return true;
         if (level == null) return false;
-        for (HabitatProductionRecipe recipe : level.getRecipeManager().getAllRecipesFor(ModRecipes.HABITAT_PRODUCTION_TYPE.get())) {
+        for (HabitatProductionRecipe recipe : HabitatProductionRecipe.all(level)) {
             if (!recipe.getCatalyst().isEmpty() && recipe.getCatalyst().test(stack)) return true;
         }
         return false;
@@ -163,16 +160,16 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     /**
-     * Smelter Upgrade (5.1): a raw ore (forge:raw_materials or forge:ores) becomes what a furnace (or, failing that, a
+     * Smelter Upgrade (5.1): a raw ore (c:raw_materials or c:ores) becomes what a furnace (or, failing that, a
      * blast furnace) makes of it, keeping the count: 3 raw iron -> 3 iron ingots. Anything else comes back unchanged,
      * so diamonds, coal or sand stay as they are. Works for modded ores through their own furnace recipes.
      */
     public static ItemStack smelted(@Nullable Level level, ItemStack stack) {
         if (level == null || stack.isEmpty() || !(stack.is(Tags.Items.RAW_MATERIALS) || stack.is(Tags.Items.ORES))) return stack;
-        SimpleContainer in = new SimpleContainer(stack.copyWithCount(1));
+        var in = new net.minecraft.world.item.crafting.SingleRecipeInput(stack.copyWithCount(1));
         var recipes = level.getRecipeManager();
-        ItemStack out = recipes.getRecipeFor(RecipeType.SMELTING, in, level).map(r -> r.getResultItem(level.registryAccess()))
-                .or(() -> recipes.getRecipeFor(RecipeType.BLASTING, in, level).map(r -> r.getResultItem(level.registryAccess())))
+        ItemStack out = recipes.getRecipeFor(RecipeType.SMELTING, in, level).map(r -> r.value().getResultItem(level.registryAccess()))
+                .or(() -> recipes.getRecipeFor(RecipeType.BLASTING, in, level).map(r -> r.value().getResultItem(level.registryAccess())))
                 .orElse(ItemStack.EMPTY);
         if (out.isEmpty()) return stack;
         return out.copyWithCount(Math.min(out.getMaxStackSize(), stack.getCount() * Math.max(1, out.getCount())));
@@ -602,7 +599,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             // Check data-driven HabitatProductionRecipe first, then fallback to ProductionTier
             ItemStack baseResource = ItemStack.EMPTY;
             int baseDuration = habitat.assignedCatResourceTier.getBaseIntervalTicks();
-            List<HabitatProductionRecipe> recipes = level.getRecipeManager().getAllRecipesFor(ModRecipes.HABITAT_PRODUCTION_TYPE.get());
+            List<HabitatProductionRecipe> recipes = HabitatProductionRecipe.all(level);
             habitat.cachedExtraOutputs = List.of();
             for (HabitatProductionRecipe recipe : recipes) {
                 if (recipe.matchesWorker(habitat.assignedCatResourceTier, habitat.assignedCatVariant, catalyst)) {
@@ -747,7 +744,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             ItemStack inSlot = inventory.getStackInSlot(i);
             if (inSlot.isEmpty()) {
                 needed -= stack.getMaxStackSize();
-            } else if (ItemStack.isSameItemSameTags(inSlot, stack)) {
+            } else if (ItemStack.isSameItemSameComponents(inSlot, stack)) {
                 needed -= (inSlot.getMaxStackSize() - inSlot.getCount());
             }
             if (needed <= 0) return true;
@@ -762,7 +759,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             if (inSlot.isEmpty()) {
                 inventory.setStackInSlot(i, remaining);
                 return;
-            } else if (ItemStack.isSameItemSameTags(inSlot, remaining)) {
+            } else if (ItemStack.isSameItemSameComponents(inSlot, remaining)) {
                 int toAdd = Math.min(remaining.getCount(), inSlot.getMaxStackSize() - inSlot.getCount());
                 inSlot.grow(toAdd);
                 remaining.shrink(toAdd);
@@ -799,35 +796,24 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         }
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ENERGY) {
-            return energyCap.cast();
+    /** What pipes and hoppers see from {@code side} (null: everything). */
+    public IItemHandler itemHandler(@Nullable Direction side) {
+        if (side == Direction.DOWN) {
+            return bottomHandler;
+        } else if (side != null) {
+            return topSideHandler;
         }
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) {
-                return bottomHandler.cast();
-            } else if (side != null) {
-                return topSideHandler.cast();
-            }
-            return itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
+        return itemHandler;
+    }
+
+    public IEnergyStorage energy() {
+        return energyCap;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        energyCap.invalidate();
-        itemHandler.invalidate();
-        bottomHandler.invalidate();
-        topSideHandler.invalidate();
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Inventory", inventory.serializeNBT(registries));
         tag.putInt("Progress", progress);
         tag.putInt("TotalCycles", totalCycles);
         tag.putInt("TotalResources", totalResources);
@@ -856,15 +842,15 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         if (tag.contains("Inventory")) {
             CompoundTag invTag = tag.getCompound("Inventory");
             if (invTag.getInt("Size") < TOTAL_SLOTS) {
                 invTag = invTag.copy();
                 invTag.putInt("Size", TOTAL_SLOTS);
             }
-            inventory.deserializeNBT(invTag);
+            inventory.deserializeNBT(registries, invTag);
         }
         progress = tag.getInt("Progress");
         totalCycles = tag.getInt("TotalCycles");
@@ -879,7 +865,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         clientSpeed = tag.contains("TraitSpeed") ? tag.getFloat("TraitSpeed") : 1.0F;
         if (tag.contains("Energy")) {
             // Set, not add: the client reloads this tag on every status update (5.0 fix; it used to keep growing).
-            energyStorage.deserializeNBT(net.minecraft.nbt.IntTag.valueOf(tag.getInt("Energy")));
+            energyStorage.deserializeNBT(registries, net.minecraft.nbt.IntTag.valueOf(tag.getInt("Energy")));
         }
         storedCat = tag.contains("StoredCat") ? tag.getCompound("StoredCat") : new CompoundTag();
         assignedCatMutation = tag.contains("AssignedCatMutation") ? tag.getString("AssignedCatMutation") : "NONE";
@@ -911,9 +897,9 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
         return tag;
     }
 

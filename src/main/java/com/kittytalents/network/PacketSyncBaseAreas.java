@@ -5,9 +5,8 @@ import com.kittytalents.core.base.BasePatrol;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.util.DistExecutor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +54,6 @@ public class PacketSyncBaseAreas extends PacketBase {
             }
             list.add(new Entry(a, level == null ? 0 : BasePatrol.guardsIn(level, player.getUUID(), a)));
         }
-        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new PacketSyncBaseAreas(list, open));
+        PacketHandler.sendTo(player, new PacketSyncBaseAreas(list, open));
     }
 }

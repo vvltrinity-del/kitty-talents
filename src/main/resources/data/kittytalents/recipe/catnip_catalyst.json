@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CBC",
+    "BGB",
+    "CBC"
+  ],
+  "key": {
+    "C": {
+      "item": "kittytalents:catnip"
+    },
+    "B": {
+      "item": "minecraft:bone_meal"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "id": "kittytalents:catnip_catalyst",
+    "count": 1
+  }
+}

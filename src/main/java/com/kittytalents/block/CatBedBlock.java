@@ -37,6 +37,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class CatBedBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<CatBedBlock> CODEC = simpleCodec(CatBedBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<CatBedBlock> codec() {
+        return CODEC;
+    }
+
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 0, 1, 15, 6.6, 15}));
@@ -83,6 +90,11 @@ public class CatBedBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.kittytalents.util.BlockUse.of(use(state, level, pos, player, hand, hit));
+    }
+
+    /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 

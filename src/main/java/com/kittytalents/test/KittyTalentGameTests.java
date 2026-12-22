@@ -19,8 +19,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Phase 4: talent hooks, masteries, XP progression and ability targeting. */
 @GameTestHolder(KittyTalents.MODID)
@@ -173,8 +173,8 @@ public class KittyTalentGameTests {
     /**
      * A fake player that is actually in the level, so cat.getOwner() resolves it. Call {@link #leave} when done.
      */
-    static net.minecraftforge.common.util.FakePlayer joinFakeOwner(GameTestHelper h, BlockPos rel) {
-        var fp = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+    static TestPlayer joinFakeOwner(GameTestHelper h, BlockPos rel) {
+        var fp = TestPlayer.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_owner_" + System.nanoTime() % 100000));
         BlockPos at = h.absolutePos(rel);
         fp.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);

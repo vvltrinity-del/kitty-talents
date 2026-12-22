@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -40,7 +40,7 @@ public class AccessoryItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (key == null) return;
         Optional<AccessoryModel> model = models.computeIfAbsent(key.getPath(), id -> Optional.ofNullable(AccessoryModel.load(id)));
         if (model.isEmpty()) return;
@@ -57,7 +57,7 @@ public class AccessoryItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(-(b[0] + b[3]) / 2F, -(b[1] + b[4]) / 2F, -(b[2] + b[5]) / 2F);
         m.reset();
         RenderType type = m.emissive ? RenderType.entityTranslucentEmissive(m.texture) : RenderType.entityCutoutNoCull(m.texture);
-        m.root.render(pose, buffers.getBuffer(type), m.emissive ? 0xF000F0 : light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+        m.root.render(pose, buffers.getBuffer(type), m.emissive ? 0xF000F0 : light, overlay, -1);
         pose.popPose();
     }
 }

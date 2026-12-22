@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -83,24 +82,13 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
             ResourceLocation tex = getFelineArmorLocation(cat, stack, slot, null);
 
             if (isLeather) {
-                int color = 0xA06540; // Default undyed leather brown
-                if (stack.getItem() instanceof DyeableLeatherItem dyeable && dyeable.hasCustomColor(stack)) {
-                    color = dyeable.getColor(stack);
-                } else if (stack.getTag() != null && stack.getTag().contains("display", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                    net.minecraft.nbt.CompoundTag display = stack.getTag().getCompound("display");
-                    if (display.contains("color", net.minecraft.nbt.Tag.TAG_INT)) {
-                        color = display.getInt("color");
-                    }
-                }
-                float r = (float)(color >> 16 & 255) / 255.0F;
-                float g = (float)(color >> 8 & 255) / 255.0F;
-                float b = (float)(color & 255) / 255.0F;
-                renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, r, g, b, tex);
+                int color = net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, 0xFFA06540); // undyed leather brown
+                renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, color, tex);
 
                 ResourceLocation overlayTex = getFelineArmorLocation(cat, stack, slot, "overlay");
-                renderModel(poseStack, buffer, packedLight, false, model, 1.0F, 1.0F, 1.0F, overlayTex);
+                renderModel(poseStack, buffer, packedLight, false, model, -1, overlayTex);
             } else {
-                renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, 1.0F, 1.0F, 1.0F, tex);
+                renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, -1, tex);
             }
         } else if (slot == EquipmentSlot.HEAD && (stack.is(Items.CARVED_PUMPKIN) || stack.is(Items.SKELETON_SKULL) || stack.is(Items.WITHER_SKELETON_SKULL) || stack.is(Items.ZOMBIE_HEAD) || stack.is(Items.CREEPER_HEAD) || stack.is(Items.PIGLIN_HEAD))) {
             poseStack.pushPose();
@@ -129,9 +117,9 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
      */
     private boolean renderFromItemTexture(PoseStack poseStack, MultiBufferSource buffer, int packedLight, TalentedCat cat,
                                           ItemStack stack, EquipmentSlot slot, KTCatModel model) {
-        if (!(stack.getItem() instanceof ArmorItem armorItem)) return false;
+        if (!(stack.getItem() instanceof ArmorItem)) return false;
         ResourceLocation source = CatArmorTextures.humanoidTexture(cat, stack, slot, null);
-        if (hasBespokeTexture(armorItem.getMaterial().getName())) {
+        if (hasBespokeTexture(CatArmorTextures.materialName(stack))) {
             boolean retextured = CatArmorTextures.isPackOverride(source)
                     || CatArmorTextures.itemOverridesTexture(cat, stack, slot, null);
             if (!retextured || CatArmorTextures.isPackOverride(getFelineArmorLocation(cat, stack, slot, null))) return false;
@@ -139,16 +127,13 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
         Optional<ResourceLocation> tex = CatArmorTextures.catTexture(source, slot);
         if (tex.isEmpty()) return false;
 
-        if (stack.getItem() instanceof DyeableLeatherItem dyeable) {
-            int color = dyeable.getColor(stack);
-            float r = (float) (color >> 16 & 255) / 255.0F;
-            float g = (float) (color >> 8 & 255) / 255.0F;
-            float b = (float) (color & 255) / 255.0F;
-            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, r, g, b, tex.get());
+        if (CatArmorTextures.isDyeable(stack)) {
+            int color = net.minecraft.world.item.component.DyedItemColor.getOrDefault(stack, 0xFFA06540);
+            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, color, tex.get());
             CatArmorTextures.catTexture(CatArmorTextures.humanoidTexture(cat, stack, slot, "overlay"), slot)
-                    .ifPresent(overlay -> renderModel(poseStack, buffer, packedLight, false, model, 1.0F, 1.0F, 1.0F, overlay));
+                    .ifPresent(overlay -> renderModel(poseStack, buffer, packedLight, false, model, -1, overlay));
         } else {
-            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, 1.0F, 1.0F, 1.0F, tex.get());
+            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, -1, tex.get());
         }
         return true;
     }
@@ -173,14 +158,14 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
         return namespace.equals("advancednetherite");
     }
 
-    private void renderModel(PoseStack poseStack, MultiBufferSource buffer, int packedLight, boolean hasFoil, KTCatModel model, float red, float green, float blue, ResourceLocation texture) {
-        VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(texture), false, hasFoil);
-        model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, red, green, blue, 1.0F);
+    private void renderModel(PoseStack poseStack, MultiBufferSource buffer, int packedLight, boolean hasFoil, KTCatModel model, int color, ResourceLocation texture) {
+        VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(texture), hasFoil);
+        model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, color);
     }
 
     private ResourceLocation getFelineArmorLocation(TalentedCat cat, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
-        String material = stack.getItem() instanceof ArmorItem armorItem ? armorItem.getMaterial().getName() : "";
-        return new ResourceLocation("kittytalents", "textures/models/armor/" + textureName(material, "overlay".equals(type)) + ".png");
+        String material = CatArmorTextures.materialName(stack);
+        return ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/models/armor/" + textureName(material, "overlay".equals(type)) + ".png");
     }
 
     /**
@@ -210,10 +195,6 @@ public class TalentedCatArmorLayer extends RenderLayer<TalentedCat, KTCatModel> 
     }
 
     private boolean isLeatherArmor(ItemStack stack) {
-        if (stack.getItem() instanceof ArmorItem armorItem) {
-            String mat = armorItem.getMaterial().getName().toLowerCase(Locale.ROOT);
-            return mat.contains("leather");
-        }
-        return stack.getItem() instanceof DyeableLeatherItem;
+        return CatArmorTextures.materialName(stack).toLowerCase(Locale.ROOT).contains("leather");
     }
 }

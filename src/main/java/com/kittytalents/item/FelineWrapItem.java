@@ -32,7 +32,7 @@ public class FelineWrapItem extends Item {
                     cat.heal(10.0F);
                     cat.removeEffect(MobEffects.POISON);
                     cat.removeEffect(MobEffects.WITHER);
-                    cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.2F);
+                    cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.2F);
                     cat.playSound(SoundEvents.CAT_PURREOW, 0.9F, 1.3F);
 
                     if (cat.level() instanceof ServerLevel serverLevel) {
@@ -55,7 +55,7 @@ public class FelineWrapItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Sterile herbal feline bandage wrap.").withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.literal("Heals 10 HP and cleanses Poison & Wither.").withStyle(ChatFormatting.GRAY));
     }

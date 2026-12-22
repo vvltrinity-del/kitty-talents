@@ -11,11 +11,11 @@ import software.bernie.geckolib.model.GeoModel;
  */
 public final class CatReloadGeoModel extends GeoModel<CatReloadAnimatable> {
     public static final ResourceLocation MODEL =
-            new ResourceLocation(KittyTalents.MODID, "geo/cat_reload_rig.geo.json");
+            ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "geo/cat_reload_rig.geo.json");
     public static final ResourceLocation ANIMATION =
-            new ResourceLocation(KittyTalents.MODID, "animations/cat_reload_rig.animation.json");
+            ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "animations/cat_reload_rig.animation.json");
     public static final ResourceLocation TEXTURE =
-            new ResourceLocation(KittyTalents.MODID, "textures/entity/cat_reload_mag.png");
+            ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "textures/entity/cat_reload_mag.png");
 
     @Override
     public ResourceLocation getModelResource(CatReloadAnimatable animatable) {

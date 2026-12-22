@@ -75,7 +75,7 @@ public class CatTestHarness {
 
         // 3. Entity Registry Verification
         int entityCount = ModEntities.ENTITIES.getEntries().size();
-        boolean hasCat = ModEntities.TALENTED_CAT != null && ModEntities.TALENTED_CAT.isPresent();
+        boolean hasCat = ModEntities.TALENTED_CAT != null && ModEntities.TALENTED_CAT.isBound();
         if (entityCount > 0 && hasCat) {
             result.pass("Entities Registered: " + entityCount + " entities (talented_cat active)");
         } else {
@@ -101,10 +101,10 @@ public class CatTestHarness {
         }
 
         // 6. Network Channel Verification
-        if (PacketHandler.INSTANCE != null) {
-            result.pass("Network Channel: SimpleChannel 'kittytalents:main' registered");
+        if (PacketHandler.isRegistered()) {
+            result.pass("Network Channel: payloads registered");
         } else {
-            result.fail("Network Channel PacketHandler.INSTANCE is null");
+            result.fail("Network payloads were not registered");
         }
 
         // 7. AI State & Cat Behavioral Verification

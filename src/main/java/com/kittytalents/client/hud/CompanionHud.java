@@ -9,8 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 import java.util.Comparator;
 import java.util.List;
@@ -20,7 +18,7 @@ import java.util.List;
  * downed, within range. Name, level, HP bar and status badges. Hidden while Twined (the Twine HUD takes over) and
  * configurable in kittytalents-client.toml.
  */
-public final class CompanionHud implements IGuiOverlay {
+public final class CompanionHud implements net.minecraft.client.gui.LayeredDraw.Layer {
     public static final CompanionHud INSTANCE = new CompanionHud();
     private static final int X = 6, Y = 6, W = 118, H = 28;
 
@@ -62,7 +60,7 @@ public final class CompanionHud implements IGuiOverlay {
     }
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics g, float partialTick, int screenWidth, int screenHeight) {
+    public void render(GuiGraphics g, net.minecraft.client.DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.options.hideGui || ClientTwineState.isTwined()) return;
         if (!KittyTalentsClientConfig.SHOW_COMPANION_HUD.get()) return;

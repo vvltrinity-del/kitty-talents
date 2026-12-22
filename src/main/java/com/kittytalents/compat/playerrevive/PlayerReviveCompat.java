@@ -1,7 +1,7 @@
 package com.kittytalents.compat.playerrevive;
 
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import java.lang.reflect.Method;
 
 public class PlayerReviveCompat {

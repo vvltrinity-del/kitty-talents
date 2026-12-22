@@ -51,9 +51,13 @@ public final class CatEmoteScreen extends Screen {
                 }).bounds(x, y, width, 24).build());
     }
 
+    /** Drawn first in {@link #render}: 1.21's Screen.render would paint (and blur) it over our panel. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {}
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+        renderTransparentBackground(g);
         int left = (this.width - PANEL_W) / 2;
         int top = (this.height - PANEL_H) / 2;
 

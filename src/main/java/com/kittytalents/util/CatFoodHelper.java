@@ -14,10 +14,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public class CatFoodHelper {
-    public static final TagKey<Item> CAT_FOOD = TagKey.create(Registries.ITEM, new ResourceLocation(KittyTalents.MODID, "cat_food"));
-    public static final TagKey<Item> CAT_FISH = TagKey.create(Registries.ITEM, new ResourceLocation(KittyTalents.MODID, "cat_fish"));
-    public static final TagKey<Item> CAT_MEAT = TagKey.create(Registries.ITEM, new ResourceLocation(KittyTalents.MODID, "cat_meat"));
-    public static final TagKey<Item> CAT_PREMIUM_FOOD = TagKey.create(Registries.ITEM, new ResourceLocation(KittyTalents.MODID, "cat_premium_food"));
+    public static final TagKey<Item> CAT_FOOD = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "cat_food"));
+    public static final TagKey<Item> CAT_FISH = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "cat_fish"));
+    public static final TagKey<Item> CAT_MEAT = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "cat_meat"));
+    public static final TagKey<Item> CAT_PREMIUM_FOOD = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "cat_premium_food"));
 
     public static class CatFoodValue {
         public final int hunger;
@@ -116,8 +116,8 @@ public class CatFoodHelper {
         // Fallback for any vanilla edible food item
         FoodProperties props = stack.getItem().getFoodProperties(stack, null);
         if (props != null) {
-            int nutrition = props.getNutrition();
-            float sat = props.getSaturationModifier() * nutrition * 2.0F;
+            int nutrition = props.nutrition();
+            float sat = props.saturation();
             return new CatFoodValue((int)(nutrition * 3 * bonusMult), sat, (nutrition / 2.0F) * bonusMult);
         }
 

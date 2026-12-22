@@ -129,7 +129,7 @@ public class RancherJobGoal extends AbstractCatJobGoal {
 
         // Shear Sheep
         if (targetAnimal instanceof Sheep sheep && sheep.readyForShearing()) {
-            List<ItemStack> woolDrops = sheep.onSheared(null, new ItemStack(Items.SHEARS), sl, sheep.blockPosition(), 0);
+            List<ItemStack> woolDrops = sheep.onSheared(null, new ItemStack(Items.SHEARS), sl, sheep.blockPosition());
             sheep.setSheared(true);
             for (ItemStack w : woolDrops) {
                 if (cat.getJobData().getFilter().matches(w)) {

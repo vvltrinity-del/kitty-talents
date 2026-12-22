@@ -189,7 +189,7 @@ public class TacZGunsmith {
         SimpleContainer pack = cat.getCatPack();
         for (int i = 0; i < pack.getContainerSize(); i++) {
             ItemStack s = pack.getItem(i);
-            if (!s.isEmpty() && ItemStack.isSameItemSameTags(s, target)) {
+            if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, target)) {
                 total += s.getCount();
             }
         }

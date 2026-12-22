@@ -12,8 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Objects;
 
@@ -27,7 +27,7 @@ public class TacZEvents {
     public static void register() {
         if (!registered) {
             registered = true;
-            MinecraftForge.EVENT_BUS.register(new TacZEvents());
+            NeoForge.EVENT_BUS.register(new TacZEvents());
         }
     }
 

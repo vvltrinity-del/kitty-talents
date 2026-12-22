@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,11 +35,11 @@ public class TalentedCatAccessoryLayer extends RenderLayer<TalentedCat, KTCatMod
     }
 
     private Optional<AccessoryModel> model(ItemStack stack) {
-        ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (key == null || !key.getNamespace().equals("kittytalents")) return Optional.empty();
         return models.computeIfAbsent(key.getPath(), id -> Optional.ofNullable(
                 Minecraft.getInstance().getResourceManager().getResource(
-                        new ResourceLocation("kittytalents", "models/accessories/" + id + ".json")).isPresent()
+                        ResourceLocation.fromNamespaceAndPath("kittytalents", "models/accessories/" + id + ".json")).isPresent()
                         ? AccessoryModel.load(id) : null));
     }
 

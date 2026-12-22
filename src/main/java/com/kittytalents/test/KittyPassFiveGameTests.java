@@ -19,8 +19,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -153,7 +153,7 @@ public class KittyPassFiveGameTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testNoHungerWhileOwnerOffline(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
-        c.setTame(true);
+        c.setTame(true, true);
         c.setOwnerUUID(UUID.randomUUID()); // nobody with this id is logged in
         h.assertFalse(c.ownerOnline(), "owner should count as offline");
         h.succeed();
@@ -204,7 +204,7 @@ public class KittyPassFiveGameTests {
             double ticks = Math.max(1, server.getTickCount() - start[0]);
             double ms = com.kittytalents.util.TickCost.nanos() / 1.0e6 / ticks;
             log.info("Colony: {} live cats + 10 housed: {} ms/tick for the live cats, whole server {} ms/tick", live,
-                    String.format("%.3f", ms), String.format("%.2f", server.getAverageTickTime()));
+                    String.format("%.3f", ms), String.format("%.2f", server.getAverageTickTimeNanos() / 1.0E6F));
             BaseAreas.get(server).delete(owner.getUUID(), area.id());
             leave(h, owner);
             h.assertTrue(ms < 10.0, cats + " cats cost " + ms + " ms per tick");

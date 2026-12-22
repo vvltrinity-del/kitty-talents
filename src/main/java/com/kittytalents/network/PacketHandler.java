@@ -1,34 +1,39 @@
 package com.kittytalents.network;
 
 import com.kittytalents.KittyTalents;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
- * The mod's one network channel. Every packet extends {@link PacketBase}; the registration order below is the wire id,
- * so append new packets at the end. Bump {@link #PROTOCOL_VERSION} whenever a packet's format changes.
+ * The mod's packets. Every packet extends {@link PacketBase} and is registered here with its direction; its id comes
+ * from the class name. Bump {@link #PROTOCOL_VERSION} whenever a packet's format changes.
  */
+@EventBusSubscriber(modid = KittyTalents.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class PacketHandler {
-    /** 2: Phase 7 (PacketBase port; PacketTwineAction always sends type + data). */
     private static final String PROTOCOL_VERSION = "5"; // 3: 4.0; 4: skins/tuning; 5: 6.0 merged cinematics + cat emotes
-    public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(KittyTalents.MODID, "main"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
-    );
+    private static final Map<Class<?>, CustomPacketPayload.Type<?>> TYPES = new ConcurrentHashMap<>();
+    private static PayloadRegistrar registrar;
 
-    private static int packetId = 0;
+    public static boolean isRegistered() { return !TYPES.isEmpty(); }
 
-    public static void register() {
+    @SubscribeEvent
+    public static void register(RegisterPayloadHandlersEvent event) {
+        registrar = event.registrar(PROTOCOL_VERSION);
         toServer(PacketTrainTalent.class, PacketTrainTalent::new);
         toServer(PacketChangeCatMode.class, PacketChangeCatMode::new);
         toServer(PacketOpenCatPack.class, PacketOpenCatPack::new);
@@ -63,38 +68,51 @@ public class PacketHandler {
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
         toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
         toServer(PacketCatEmote.class, PacketCatEmote::new);
+        registrar = null;
     }
 
-    private static <T extends PacketBase> void toServer(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
-        add(type, decoder, NetworkDirection.PLAY_TO_SERVER);
+    /** The payload type of a packet class: kittytalents:packet_train_talent for PacketTrainTalent. */
+    @SuppressWarnings("unchecked")
+    static <T extends PacketBase> CustomPacketPayload.Type<T> typeOf(Class<T> packet) {
+        return (CustomPacketPayload.Type<T>) TYPES.computeIfAbsent(packet, c -> new CustomPacketPayload.Type<>(
+                ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, c.getSimpleName().replaceAll("(?<=.)([A-Z])", "_$1").toLowerCase(Locale.ROOT))));
     }
 
-    private static <T extends PacketBase> void toClient(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
-        add(type, decoder, NetworkDirection.PLAY_TO_CLIENT);
+    private static <T extends PacketBase> void toServer(Class<T> type, Function<RegistryFriendlyByteBuf, T> decoder) {
+        registrar.playToServer(typeOf(type), codec(decoder), PacketBase::handle);
     }
 
-    private static <T extends PacketBase> void add(Class<T> type, Function<FriendlyByteBuf, T> decoder, NetworkDirection dir) {
-        INSTANCE.messageBuilder(type, packetId++, dir)
-                .decoder(decoder)
-                .encoder(PacketBase::toBytes)
-                .consumerMainThread(PacketBase::handle)
-                .add();
+    private static <T extends PacketBase> void toClient(Class<T> type, Function<RegistryFriendlyByteBuf, T> decoder) {
+        registrar.playToClient(typeOf(type), codec(decoder), PacketBase::handle);
     }
 
-    public static <MSG> void sendToServer(MSG message) {
-        INSTANCE.sendToServer(message);
+    private static <T extends PacketBase> StreamCodec<RegistryFriendlyByteBuf, T> codec(Function<RegistryFriendlyByteBuf, T> decoder) {
+        return StreamCodec.of((buf, packet) -> packet.toBytes(buf), decoder::apply);
     }
 
-    public static <MSG> void sendToPlayer(MSG message, ServerPlayer player) {
-        INSTANCE.sendTo(message, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+    public static void sendToServer(PacketBase message) {
+        PacketDistributor.sendToServer(message);
     }
 
-    public static <MSG> void sendNear(Entity anchor, double radius, MSG message) {
-        if (anchor == null || anchor.level().isClientSide) return;
-        INSTANCE.send(
-                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
-                        anchor.getX(), anchor.getY(), anchor.getZ(), radius, anchor.level().dimension())),
-                message
-        );
+    public static void sendToPlayer(PacketBase message, ServerPlayer player) {
+        sendTo(player, message);
+    }
+
+    /** GameTest players and fake players have no negotiated connection, so they are skipped. */
+    public static void sendTo(ServerPlayer player, PacketBase message) {
+        if (player.connection != null && player.connection.hasChannel(message.type())) PacketDistributor.sendToPlayer(player, message);
+    }
+
+    public static void sendToTracking(Entity entity, PacketBase message) {
+        if (!entity.level().isClientSide) PacketDistributor.sendToPlayersTrackingEntity(entity, message);
+    }
+
+    public static void sendToAll(PacketBase message) {
+        PacketDistributor.sendToAllPlayers(message);
+    }
+
+    public static void sendNear(Entity anchor, double radius, PacketBase message) {
+        if (anchor == null || !(anchor.level() instanceof ServerLevel level)) return;
+        PacketDistributor.sendToPlayersNear(level, null, anchor.getX(), anchor.getY(), anchor.getZ(), radius, message);
     }
 }

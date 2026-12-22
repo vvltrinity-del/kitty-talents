@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 @JeiPlugin
 public class KittyJeiPlugin implements IModPlugin {
 
-    private static final ResourceLocation UID = new ResourceLocation(KittyTalents.MODID, "jei_plugin");
+    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "jei_plugin");
 
     @Override
     public ResourceLocation getPluginUid() {

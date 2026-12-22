@@ -6,13 +6,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.Set;
 import java.util.UUID;
@@ -23,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Statuses are backed by the Forge capability {@link FelineStatusProvider#CAPABILITY}
  * rather than persistent mob NBT, avoiding leftover data on saved mobs.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents")
+@net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents")
 public class FelineStatusEffects {
     private static final Set<UUID> TRACKED_ENTITIES = ConcurrentHashMap.newKeySet();
     private static final String LEGACY_NBT_STATUSES = "FelineStatuses";
@@ -38,16 +37,15 @@ public class FelineStatusEffects {
         if (status == FelineStatusType.BURN) {
             if (target.fireImmune() || target.isInWaterRainOrBubble()) return;
         } else if (status == FelineStatusType.POISON || status == FelineStatusType.BLEED) {
-            if (target.getMobType() == MobType.UNDEAD) return; // Undead do not bleed or suffer organic poison
+            if (target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)) return; // Undead do not bleed or suffer organic poison
         } else if (status == FelineStatusType.FREEZE) {
             if (!target.canFreeze()) return;
         }
 
-        target.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        var cap = FelineStatusProvider.of(target);
             cap.apply(status, power, durationTicks);
             TRACKED_ENTITIES.add(target.getUUID());
             syncToClient(target, cap.getActiveStatuses());
-        });
     }
 
     /**
@@ -96,41 +94,41 @@ public class FelineStatusEffects {
 
     public static boolean hasStatus(LivingEntity entity, FelineStatusType status) {
         if (entity == null || status == null) return false;
-        return entity.getCapability(FelineStatusProvider.CAPABILITY)
-                .map(cap -> cap.has(status))
-                .orElse(false);
+        var cap = FelineStatusProvider.existing(entity);
+        return cap != null && cap.has(status);
     }
 
     public static int getStatusPower(LivingEntity entity, FelineStatusType status) {
         if (entity == null || status == null) return 0;
-        return entity.getCapability(FelineStatusProvider.CAPABILITY)
-                .map(cap -> cap.getPower(status))
-                .orElse(0);
+        var cap = FelineStatusProvider.existing(entity);
+        return cap == null ? 0 : cap.getPower(status);
     }
 
     public static void removeStatus(LivingEntity entity, FelineStatusType status) {
         if (entity == null || status == null) return;
-        entity.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        var cap = FelineStatusProvider.existing(entity);
+        if (cap != null) {
             cap.remove(status);
             if (cap.isEmpty()) {
                 TRACKED_ENTITIES.remove(entity.getUUID());
             }
             syncToClient(entity, cap.getActiveStatuses());
-        });
+        }
     }
 
     public static void clearAllStatuses(LivingEntity entity) {
         if (entity == null) return;
-        entity.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        var cap = FelineStatusProvider.existing(entity);
+        if (cap != null) {
             cap.clear();
             TRACKED_ENTITIES.remove(entity.getUUID());
             syncToClient(entity, null);
-        });
+        }
     }
 
     @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity entity = event.getEntity();
+    public static void onLivingTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof LivingEntity entity)) return;
         if (entity.level().isClientSide || !entity.isAlive() || entity.isRemoved()) {
             if (entity.isRemoved()) {
                 TRACKED_ENTITIES.remove(entity.getUUID());
@@ -142,7 +140,8 @@ public class FelineStatusEffects {
             return;
         }
 
-        entity.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        var cap = FelineStatusProvider.existing(entity);
+        if (cap != null) {
             cap.tick(entity, FelineStatusEffects::executeStatusTick);
             if (cap.isEmpty()) {
                 TRACKED_ENTITIES.remove(entity.getUUID());
@@ -150,7 +149,7 @@ public class FelineStatusEffects {
             } else {
                 syncToClient(entity, cap.getActiveStatuses());
             }
-        });
+        }
     }
 
     private static void executeStatusTick(LivingEntity entity, FelineStatusType status, int power, int ticksRemaining) {
@@ -245,14 +244,15 @@ public class FelineStatusEffects {
             CompoundTag data = living.getPersistentData();
             if (data.contains(LEGACY_NBT_STATUSES)) {
                 CompoundTag legacy = data.getCompound(LEGACY_NBT_STATUSES);
-                living.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> cap.deserializeNBT(legacy));
+                FelineStatusProvider.of(living).deserializeNBT(living.registryAccess(), legacy);
                 data.remove(LEGACY_NBT_STATUSES);
             }
-            living.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+            var cap = FelineStatusProvider.existing(living);
+            if (cap != null) {
                 if (!cap.isEmpty()) {
                     TRACKED_ENTITIES.add(living.getUUID());
                 }
-            });
+            }
         }
     }
 

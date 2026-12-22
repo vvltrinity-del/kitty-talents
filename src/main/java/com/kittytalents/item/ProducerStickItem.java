@@ -31,7 +31,7 @@ public class ProducerStickItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("item.kittytalents.producer_stick.desc1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.kittytalents.producer_stick.desc2").withStyle(ChatFormatting.DARK_PURPLE));

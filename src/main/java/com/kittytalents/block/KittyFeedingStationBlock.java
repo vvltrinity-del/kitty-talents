@@ -30,6 +30,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class KittyFeedingStationBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<KittyFeedingStationBlock> CODEC = simpleCodec(KittyFeedingStationBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<KittyFeedingStationBlock> codec() {
+        return CODEC;
+    }
+
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 0, 2, 15, 1.5, 14}, new double[]{3.5, 1.5, 7.5, 12.5, 14.6, 13.5}, new double[]{4, 1.5, 2.5, 12, 3.5, 6.5}));
@@ -82,6 +89,11 @@ public class KittyFeedingStationBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.kittytalents.util.BlockUse.of(use(state, level, pos, player, hand, hit));
+    }
+
+    /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof KittyFeedingStationBlockEntity station) {
@@ -104,7 +116,7 @@ public class KittyFeedingStationBlock extends BaseEntityBlock {
                 if (!level.isClientSide) {
                     for (int i = 0; i < 4; i++) {
                         ItemStack inSlot = station.getInventory().getStackInSlot(i);
-                        if (inSlot.isEmpty() || (ItemStack.isSameItemSameTags(inSlot, held) && inSlot.getCount() < inSlot.getMaxStackSize())) {
+                        if (inSlot.isEmpty() || (ItemStack.isSameItemSameComponents(inSlot, held) && inSlot.getCount() < inSlot.getMaxStackSize())) {
                             int toAdd = Math.min(held.getCount(), inSlot.isEmpty() ? 64 : inSlot.getMaxStackSize() - inSlot.getCount());
                             if (inSlot.isEmpty()) {
                                 ItemStack inserted = held.copy();

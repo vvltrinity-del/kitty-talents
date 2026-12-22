@@ -43,7 +43,7 @@ final class MobilityAndDireTalents {
         }
         @Override public float modifyIncomingDamage(TalentContext ctx, DamageSource src, float amt) {
             // 5.0: projectiles only (melee parries are Feline Reflexes). Mastery "Ghost Step": Speed II after a dodge.
-            float chance = src.isIndirect() ? ctx.rank * DODGE.f() : 0.0F;
+            float chance = src.isDirect() == false ? ctx.rank * DODGE.f() : 0.0F;
             if (chance > 0 && ctx.cat.getRandom().nextFloat() < chance) {
                 ctx.cat.playSound(SoundEvents.CAT_PURREOW, 0.7F, 1.5F);
                 if (ctx.mastered()) ctx.cat.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SPEED, BURST.i(), 1));
@@ -167,7 +167,7 @@ final class MobilityAndDireTalents {
             Player o = ctx.ownerWithin(16.0D);
             if (o == null || !victim.isAlive()) return;
             var harmful = o.getActiveEffects().stream()
-                    .filter(e -> e.getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL)
+                    .filter(e -> e.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL)
                     .map(MobEffectInstance::new).toList();
             if (harmful.isEmpty()) return;
             for (MobEffectInstance e : harmful) {
@@ -218,7 +218,7 @@ final class MobilityAndDireTalents {
         @Override public void onTick(TalentContext ctx) {
             if (ctx.cat.getHealth() >= ctx.cat.getMaxHealth() * HP.f() || !ctx.ready("shockwave")) return;
             ctx.cooldown("shockwave", CD.i());
-            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE, 1.0F, 1.5F);
+            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 1.5F);
             for (LivingEntity m : TalentHelpers.foesAround(ctx.cat, ctx.cat, R.get())) {
                 Vec3 diff = m.position().subtract(ctx.cat.position());
                 Vec3 blast = diff.lengthSqr() > 1.0E-4D ? diff.normalize().scale(1.8D) : new Vec3(0, 0.5D, 0);
@@ -238,7 +238,7 @@ final class MobilityAndDireTalents {
                 m.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 1));
                 m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
             }
-            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE, 0.6F, 1.8F);
+            ctx.cat.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 1.8F);
             if (ctx.cat.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, ctx.cat.getX(), ctx.cat.getY() + 0.3, ctx.cat.getZ(), 2, 0.2, 0.1, 0.2, 0.0);
             }

@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Full-ring collar texture (tools/asset_gen/collar_texture.py; the vanilla one leaves the throat bare) on a slightly inflated copy of the cat rig, posed by copying bones (no second animation pass). */
 public class TalentedCatCollarLayer extends RenderLayer<TalentedCat, KTCatModel> {
-    private static final ResourceLocation CAT_COLLAR_LOCATION = new ResourceLocation("kittytalents", "textures/entity/cat/collar.png");
+    private static final ResourceLocation CAT_COLLAR_LOCATION = ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/entity/cat/collar.png");
     private final KTCatModel collarModel;
 
     public TalentedCatCollarLayer(RenderLayerParent<TalentedCat, KTCatModel> parent, EntityModelSet modelSet) {
@@ -27,9 +27,9 @@ public class TalentedCatCollarLayer extends RenderLayer<TalentedCat, KTCatModel>
         if (mc.getCameraEntity() == cat && mc.options.getCameraType().isFirstPerson()) return;
         if (!cat.isTame() || cat.isInvisible()) return;
 
-        float[] color = cat.getCollarColor().getTextureDiffuseColors();
+        int color = cat.getCollarColor().getTextureDiffuseColor();
         this.getParentModel().copyPoseTo(this.collarModel);
         this.collarModel.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(CAT_COLLAR_LOCATION)), packedLight,
-                LivingEntityRenderer.getOverlayCoords(cat, 0.0F), color[0], color[1], color[2], 1.0F);
+                LivingEntityRenderer.getOverlayCoords(cat, 0.0F), color);
     }
 }

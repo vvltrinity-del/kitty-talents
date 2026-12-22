@@ -27,7 +27,7 @@ public class CatCarrierItem extends Item {
     }
 
     public boolean hasStoredCat(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().contains("StoredCat");
+        return com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("StoredCat");
     }
 
     @Override
@@ -38,9 +38,9 @@ public class CatCarrierItem extends Item {
                 CompoundTag catTag = new CompoundTag();
                 cat.saveWithoutId(catTag);
 
-                stack.getOrCreateTag().put("StoredCat", catTag);
-                stack.getTag().putString("CatName", cat.getName().getString());
-                stack.getTag().putInt("CatLevel", cat.getCatLevel());
+                com.kittytalents.util.ItemNbt.edit(stack, t -> t.put("StoredCat", catTag));
+                com.kittytalents.util.ItemNbt.edit(stack, t -> t.putString("CatName", cat.getName().getString()));
+                com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("CatLevel", cat.getCatLevel()));
                 if (level instanceof net.minecraft.server.level.ServerLevel sl) {
                     com.kittytalents.core.CatDirectory.get(sl).markHeld(cat.getUUID(), "Cat Carrier");
                 }
@@ -64,16 +64,16 @@ public class CatCarrierItem extends Item {
 
         if (hasStoredCat(stack)) {
             if (!level.isClientSide) {
-                CompoundTag catTag = stack.getTag().getCompound("StoredCat");
+                CompoundTag catTag = com.kittytalents.util.ItemNbt.get(stack).getCompound("StoredCat");
                 TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level);
                 if (cat != null) {
                     cat.load(catTag);
                     cat.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
                     boolean added = level.addFreshEntity(cat);
 
-                    stack.getTag().remove("StoredCat");
-                    stack.getTag().remove("CatName");
-                    stack.getTag().remove("CatLevel");
+                    com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("StoredCat"));
+                    com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatName"));
+                    com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatLevel"));
 
                     if (!added) {
                         // 6.1: the cat was rebuilt with the Producer Stick while it sat in here; this copy is stale.
@@ -96,10 +96,10 @@ public class CatCarrierItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         if (hasStoredCat(stack)) {
-            String name = stack.getTag().getString("CatName");
-            int lvl = stack.getTag().getInt("CatLevel");
+            String name = com.kittytalents.util.ItemNbt.get(stack).getString("CatName");
+            int lvl = com.kittytalents.util.ItemNbt.get(stack).getInt("CatLevel");
             tooltip.add(Component.literal("Contains: ").withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(name).withStyle(ChatFormatting.GOLD))
                     .append(Component.literal(" (Lvl " + lvl + ")").withStyle(ChatFormatting.YELLOW)));

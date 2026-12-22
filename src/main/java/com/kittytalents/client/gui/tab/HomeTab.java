@@ -392,6 +392,6 @@ public class HomeTab implements CatTab {
     }
 
     static net.minecraft.resources.ResourceLocation icon(String name) {
-        return new net.minecraft.resources.ResourceLocation("kittytalents", "textures/gui/icons/" + name + ".png");
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/gui/icons/" + name + ".png");
     }
 }

@@ -16,8 +16,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -73,9 +73,9 @@ public class KittyFiveFixGameTests {
     public static void testHabitatEnergyReloadDoesNotGrow(GameTestHelper h) {
         var be = new KittyHabitatBlockEntity(BlockPos.ZERO, ModBlocks.KITTY_HABITAT.get().defaultBlockState());
         be.getEnergyStorage().receiveEnergy(300, false);
-        CompoundTag tag = be.saveWithoutMetadata();
-        be.load(tag);
-        be.load(tag);
+        CompoundTag tag = be.saveWithoutMetadata(h.getLevel().registryAccess());
+        be.loadWithComponents(tag, h.getLevel().registryAccess());
+        be.loadWithComponents(tag, h.getLevel().registryAccess());
         h.assertTrue(be.getEnergyStorage().getEnergyStored() == 300, "energy after two reloads: " + be.getEnergyStorage().getEnergyStored());
         h.succeed();
     }

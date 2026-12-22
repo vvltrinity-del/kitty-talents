@@ -1,4 +1,4 @@
-"""Generate GameTest structure templates into src/main/resources/data/kittytalents/structures/.
+"""Generate GameTest structure templates into src/main/resources/data/kittytalents/structure/.
 
 Usage (from repo root):  python tools/gen_gametest_structures.py
 
@@ -10,7 +10,7 @@ import struct
 
 DATA_VERSION = 3465  # Minecraft 1.20.1
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-OUT_DIR = os.path.join(ROOT, "src", "main", "resources", "data", "kittytalents", "structures")
+OUT_DIR = os.path.join(ROOT, "src", "main", "resources", "data", "kittytalents", "structure")
 
 TAG_END, TAG_INT, TAG_STRING, TAG_LIST, TAG_COMPOUND = 0, 3, 8, 9, 10
 

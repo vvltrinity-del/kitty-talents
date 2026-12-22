@@ -75,51 +75,50 @@ public final class CatEquipment {
         return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
     }
 
-    public void save(CompoundTag tag) {
+    public void save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         for (Slot s : Slot.values()) {
             ItemStack stack = get(s);
-            if (!stack.isEmpty()) tag.put(s.nbtKey, stack.save(new CompoundTag()));
+            if (!stack.isEmpty()) tag.put(s.nbtKey, stack.save(registries));
         }
         for (int i = 0; i < COSMETIC_SLOTS; i++) {
-            if (!cosmetics[i].isEmpty()) tag.put("CosmeticSlot" + i, cosmetics[i].save(new CompoundTag()));
+            if (!cosmetics[i].isEmpty()) tag.put("CosmeticSlot" + i, cosmetics[i].save(registries));
         }
-        if (!carriedToy.isEmpty()) tag.put("CarriedToy", carriedToy.save(new CompoundTag()));
-        tag.put("CatPack", saveContainer(pack));
-        tag.put("AmmoPouch", saveContainer(ammoPouch));
+        if (!carriedToy.isEmpty()) tag.put("CarriedToy", carriedToy.save(registries));
+        tag.put("CatPack", saveContainer(pack, registries));
+        tag.put("AmmoPouch", saveContainer(ammoPouch, registries));
     }
 
-    public void load(CompoundTag tag) {
+    public void load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         for (Slot s : Slot.values()) {
-            slots[s.ordinal()] = tag.contains(s.nbtKey) ? ItemStack.of(tag.getCompound(s.nbtKey)) : ItemStack.EMPTY;
+            slots[s.ordinal()] = tag.contains(s.nbtKey) ? ItemStack.parseOptional(registries, tag.getCompound(s.nbtKey)) : ItemStack.EMPTY;
         }
         for (int i = 0; i < COSMETIC_SLOTS; i++) {
-            cosmetics[i] = tag.contains("CosmeticSlot" + i) ? ItemStack.of(tag.getCompound("CosmeticSlot" + i)) : ItemStack.EMPTY;
+            cosmetics[i] = tag.contains("CosmeticSlot" + i) ? ItemStack.parseOptional(registries, tag.getCompound("CosmeticSlot" + i)) : ItemStack.EMPTY;
         }
-        carriedToy = tag.contains("CarriedToy") ? ItemStack.of(tag.getCompound("CarriedToy")) : ItemStack.EMPTY;
-        if (tag.contains("CatPack", Tag.TAG_LIST)) loadContainer(pack, tag.getList("CatPack", Tag.TAG_COMPOUND));
-        if (tag.contains("AmmoPouch", Tag.TAG_LIST)) loadContainer(ammoPouch, tag.getList("AmmoPouch", Tag.TAG_COMPOUND));
+        carriedToy = tag.contains("CarriedToy") ? ItemStack.parseOptional(registries, tag.getCompound("CarriedToy")) : ItemStack.EMPTY;
+        if (tag.contains("CatPack", Tag.TAG_LIST)) loadContainer(pack, tag.getList("CatPack", Tag.TAG_COMPOUND), registries);
+        if (tag.contains("AmmoPouch", Tag.TAG_LIST)) loadContainer(ammoPouch, tag.getList("AmmoPouch", Tag.TAG_COMPOUND), registries);
     }
 
-    private static ListTag saveContainer(SimpleContainer container) {
+    private static ListTag saveContainer(SimpleContainer container, net.minecraft.core.HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty()) {
                 CompoundTag itemTag = new CompoundTag();
                 itemTag.putByte("Slot", (byte) i);
-                stack.save(itemTag);
-                list.add(itemTag);
+                list.add(stack.save(registries, itemTag));
             }
         }
         return list;
     }
 
-    private static void loadContainer(SimpleContainer container, ListTag list) {
+    private static void loadContainer(SimpleContainer container, ListTag list, net.minecraft.core.HolderLookup.Provider registries) {
         container.clearContent();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag itemTag = list.getCompound(i);
             int slot = itemTag.getByte("Slot") & 255;
-            if (slot < container.getContainerSize()) container.setItem(slot, ItemStack.of(itemTag));
+            if (slot < container.getContainerSize()) container.setItem(slot, ItemStack.parseOptional(registries, itemTag));
         }
     }
 }

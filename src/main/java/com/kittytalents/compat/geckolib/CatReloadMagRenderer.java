@@ -28,7 +28,7 @@ public final class CatReloadMagRenderer extends GeoObjectRenderer<CatReloadAnima
         this.animatable = animatable;
         poseStack.pushPose();
         renderRecursively(poseStack, animatable, magBone, renderType, bufferSource, buffer,
-                true, 0.0F, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                true, 0.0F, packedLight, OverlayTexture.NO_OVERLAY, -1);
         poseStack.popPose();
     }
 }

@@ -13,10 +13,9 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.io.File;
 import java.util.UUID;
@@ -26,7 +25,7 @@ import java.util.UUID;
  * quits. Inactive unless the JVM is started with {@code -Dkittytalents.screenShots=<output dir>} (Gradle task
  * {@code runScreenShots}). The cat is a client-only entity that is never added to the world; nothing is sent.
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
 public final class ScreenShots {
     private static final String OUTPUT = System.getProperty("kittytalents.screenShots");
     private static final int WARMUP_TICKS = 60, FRAMES_PER_SHOT = 6;
@@ -46,8 +45,8 @@ public final class ScreenShots {
     private ScreenShots() {}
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (OUTPUT == null || done || event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        if (OUTPUT == null || done) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         if (step < 0) {
@@ -59,8 +58,8 @@ public final class ScreenShots {
     }
 
     @SubscribeEvent
-    public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (OUTPUT == null || done || step < 0 || event.phase != TickEvent.Phase.END) return;
+    public static void onRenderTick(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (OUTPUT == null || done || step < 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (++frames < FRAMES_PER_SHOT) return;
         File dir = new File(OUTPUT);
@@ -92,7 +91,7 @@ public final class ScreenShots {
 
     /** During the HUD step, draw both HUDs for the fake cat as part of the normal GUI pass. */
     @SubscribeEvent
-    public static void onRenderGui(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+    public static void onRenderGui(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
         if (OUTPUT == null || done || step != HUD_STEP || cat == null) return;
         Minecraft mc = Minecraft.getInstance();
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
@@ -164,12 +163,12 @@ public final class ScreenShots {
                 var be = new com.kittytalents.block.KittyHabitatBlockEntity(pos, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get().defaultBlockState());
                 be.assignWorker(cat.getUUID(), "Hermes", com.kittytalents.entity.CatVariant.TABBY,
                         com.kittytalents.entity.ProductionTier.IRON, 70, false, "Nimble", "NONE");
-                net.minecraft.nbt.CompoundTag t = be.saveWithoutMetadata();
+                net.minecraft.nbt.CompoundTag t = be.saveWithoutMetadata(cat.registryAccess());
                 net.minecraft.nbt.CompoundTag catTag = cat.saveWithoutId(new net.minecraft.nbt.CompoundTag());
                 t.put("StoredCat", catTag);
                 t.putInt("TotalCycles", 1771);
                 t.putInt("Progress", 60);
-                be.load(t);
+                be.loadWithComponents(t, cat.registryAccess());
                 be.getInventory().setStackInSlot(4, new ItemStack(Items.IRON_INGOT, 12));
                 be.getInventory().setStackInSlot(0, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_1.get()));
                 var menu = new com.kittytalents.inventory.KittyHabitatMenu(0, inv, be);
@@ -184,7 +183,7 @@ public final class ScreenShots {
                 if (com.kittytalents.skin.CatSkins.get("shotpack:skin_0") == null) {
                     var list = new java.util.ArrayList<>(com.kittytalents.skin.CatSkins.all());
                     for (int i = 0; i < 8; i++) {
-                        list.add(new com.kittytalents.skin.CatSkins.Skin(new net.minecraft.resources.ResourceLocation("shotpack", "skin_" + i),
+                        list.add(new com.kittytalents.skin.CatSkins.Skin(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("shotpack", "skin_" + i),
                                 "Pack Skin " + i, com.kittytalents.skin.CatSkins.FALLBACK_TEXTURE, 900 + i, java.util.List.of()));
                     }
                     com.kittytalents.skin.CatSkins.set(list);
@@ -228,10 +227,10 @@ public final class ScreenShots {
     private static TalentedCat makeCat(Minecraft mc) {
         TalentedCat c = ModEntities.TALENTED_CAT.get().create(mc.level);
         if (c == null) throw new IllegalStateException("could not create TalentedCat");
-        c.setTame(true);
+        c.setTame(true, true);
         c.setOwnerUUID(mc.player.getUUID());
         c.setVariant(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT
-                .getOrThrow(net.minecraft.world.entity.animal.CatVariant.TABBY));
+                .getHolderOrThrow(net.minecraft.world.entity.animal.CatVariant.TABBY));
         c.setCustomName(Component.literal("Mittens"));
         c.setCatLevel(14);
         c.setSkillPoints(9);

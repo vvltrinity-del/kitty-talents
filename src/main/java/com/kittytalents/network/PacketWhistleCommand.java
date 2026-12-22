@@ -83,7 +83,7 @@ public class PacketWhistleCommand extends PacketBase {
         }
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.NOTE_BLOCK_FLUTE.get(), SoundSource.PLAYERS, 1.2F, 1.8F);
+                SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.2F, 1.8F);
 
         for (TalentedCat cat : cats) {
             switch (cmd) {
@@ -242,7 +242,7 @@ public class PacketWhistleCommand extends PacketBase {
         }
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.NOTE_BLOCK_FLUTE.get(), SoundSource.PLAYERS, 1.2F, 1.8F);
+                SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.2F, 1.8F);
         player.displayClientMessage(Component.translatable("message.kittytalents.whistle.guard_base",
                 firstArea.name(), assigned.size()).withStyle(net.minecraft.ChatFormatting.GREEN), true);
         return assigned.size();

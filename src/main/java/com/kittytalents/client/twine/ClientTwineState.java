@@ -72,14 +72,14 @@ public final class ClientTwineState {
             TalentedCat cat = activeCat(mc);
             if (cat != null) {
                 TwineCamera.bind(mc, cat);
-                cat.setMaxUpStep(1.0F);
+                cat.setStepHeight(1.0D);
                 cat.playSound(ModSounds.TWINE_ENTER.get(), 1.0F, 1.0F);
             }
             if (mc.player != null) TwineCamera.resetPlayerMouseBaseline(mc);
         } else if (activeCatId != -1 && (catEntityId == -1 || catEntityId == activeCatId)) {
             TalentedCat cat = activeCat(mc);
             if (cat != null) {
-                cat.setMaxUpStep(0.6F);
+                cat.setStepHeight(0.6D);
                 cat.setTwineInput(0.0F, 0.0F);
                 cat.playSound(ModSounds.TWINE_EXIT.get(), 0.9F, 1.0F);
             }

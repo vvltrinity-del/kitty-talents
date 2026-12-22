@@ -49,14 +49,14 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
 
     @Override
     protected void scale(TalentedCat cat, PoseStack poseStack, float partialTickTime) {
-        float scale = cat.getCatScale() * cat.getScale(); // steed size x growth stage (kittens are small)
+        float scale = cat.getCatScale() * cat.getAgeScale(); // steed size x growth stage (kittens are small)
         poseStack.scale(scale, scale, scale);
         super.scale(cat, poseStack, partialTickTime);
     }
 
     @Override
-    protected void setupRotations(TalentedCat cat, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks) {
-        super.setupRotations(cat, poseStack, ageInTicks, rotationYaw, partialTicks);
+    protected void setupRotations(TalentedCat cat, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks, float scale) {
+        super.setupRotations(cat, poseStack, ageInTicks, rotationYaw, partialTicks, scale);
         // Curled up asleep: roll onto the side like the vanilla cat renderer does.
         float lie = cat.getLieDownAmount(partialTicks);
         if (lie > 0.0F && !cat.isIncapacitated()) {

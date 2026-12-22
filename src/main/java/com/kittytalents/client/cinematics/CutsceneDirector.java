@@ -17,11 +17,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -106,8 +103,8 @@ public final class CutsceneDirector {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || activeType == null) return;
+    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        if (activeType == null) return;
         ageTicks++;
 
         Minecraft mc = Minecraft.getInstance();
@@ -146,22 +143,22 @@ public final class CutsceneDirector {
     }
 
     @SubscribeEvent
-    public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
+    public static void onRenderOverlay(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post event) {
         if (activeType == null) return;
-        if (!event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) return;
+        if (!event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) return;
         if (!forcePreview && !KittyTalentsClientConfig.areCutscenesOn()) {
             activeType = null;
             return;
         }
 
-        float t = Mth.clamp((ageTicks + event.getPartialTick()) / (float) Math.max(1, durationTicks), 0.0F, 1.0F);
+        float t = Mth.clamp((ageTicks + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / (float) Math.max(1, durationTicks), 0.0F, 1.0F);
         float easeIn = smoothstep(0.0F, 0.16F, t);
         float easeOut = 1.0F - smoothstep(0.80F, 1.0F, t);
         float alpha = Mth.clamp(easeIn * easeOut, 0.0F, 1.0F);
 
         GuiGraphics g = event.getGuiGraphics();
-        int w = event.getWindow().getGuiScaledWidth();
-        int h = event.getWindow().getGuiScaledHeight();
+        int w = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        int h = Minecraft.getInstance().getWindow().getGuiScaledHeight();
 
         boolean isMajor = activeType == CinematicEventType.DIRE_AWAKENING
                 || activeType == CinematicEventType.APOTHECAT_ASCENSION
@@ -267,8 +264,7 @@ public final class CutsceneDirector {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         Tesselator tess = Tesselator.getInstance();
-        BufferBuilder buf = tess.getBuilder();
-        buf.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buf = tess.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         int rays = 14;
         for (int i = 0; i < rays; i++) {
@@ -281,12 +277,12 @@ public final class CutsceneDirector {
             float ix = cx + Mth.cos(a0) * (radius * 0.45F);
             float iy = cy + Mth.sin(a0) * (radius * 0.45F);
 
-            buf.vertex(mat, ix, iy, 0).color(r, g, b, 0.0F).endVertex();
-            buf.vertex(mat, ox1, oy1, 0).color(r, g, b, maxAlpha).endVertex();
-            buf.vertex(mat, ox2, oy2, 0).color(r, g, b, maxAlpha).endVertex();
+            buf.addVertex(mat, ix, iy, 0).setColor(r, g, b, 0.0F);
+            buf.addVertex(mat, ox1, oy1, 0).setColor(r, g, b, maxAlpha);
+            buf.addVertex(mat, ox2, oy2, 0).setColor(r, g, b, maxAlpha);
         }
 
-        tess.end();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(buf.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();

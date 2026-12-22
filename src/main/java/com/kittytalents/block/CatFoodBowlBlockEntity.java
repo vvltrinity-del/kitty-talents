@@ -23,11 +23,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -92,7 +89,7 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     private final BowlItemStackHandler inventory = new BowlItemStackHandler(SLOT_COUNT, this);
-    private final LazyOptional<IItemHandler> handler = LazyOptional.of(() -> inventory);
+    private final IItemHandler handler = inventory;
     private int feedCooldown = 0;
     private int nearbyCatsCount = 0;
     private UUID ownerUUID = null;
@@ -203,24 +200,15 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
         return new CatFoodBowlMenu(containerId, playerInventory, this, this.dataAccess);
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return handler.cast();
-        }
-        return super.getCapability(cap, side);
+    /** What pipes and hoppers see from {@code side} (null: everything). */
+    public IItemHandler itemHandler(@Nullable Direction side) {
+        return handler;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        handler.invalidate();
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Inventory", inventory.serializeNBT(registries));
         tag.putInt("Cooldown", feedCooldown);
         if (ownerUUID != null) {
             tag.putUUID("OwnerUUID", ownerUUID);
@@ -229,10 +217,10 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         if (tag.contains("Inventory")) {
-            inventory.deserializeNBT(tag.getCompound("Inventory"));
+            inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
         }
         feedCooldown = tag.getInt("Cooldown");
         if (tag.hasUUID("OwnerUUID")) {
@@ -242,9 +230,9 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
         return tag;
     }
 

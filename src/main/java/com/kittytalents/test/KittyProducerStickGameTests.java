@@ -32,10 +32,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -86,6 +84,10 @@ public class KittyProducerStickGameTests {
         BlockPos centre = new BlockPos(chunk.getMiddleBlockX(), y, chunk.getMiddleBlockZ());
         long key = nextPadKey++;
         nether.getChunkSource().addRegionTicket(PAD_TICKET, chunk, 2, key);
+        // Generate the ring around the pad now: entities only tick once it exists, which can outlast a test's timeout.
+        for (int cx = -2; cx <= 2; cx++) {
+            for (int cz = -2; cz <= 2; cz++) nether.getChunk(chunk.x + cx, chunk.z + cz);
+        }
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
                 nether.setBlockAndUpdate(centre.offset(dx, -1, dz), Blocks.OBSIDIAN.defaultBlockState());
@@ -109,9 +111,9 @@ public class KittyProducerStickGameTests {
         return c;
     }
 
-    private static FakePlayer joinNether(GameTestHelper h, BlockPos at) {
+    private static TestPlayer joinNether(GameTestHelper h, BlockPos at) {
         ServerLevel nether = nether(h);
-        FakePlayer fp = FakePlayerFactory.get(nether, new GameProfile(UUID.randomUUID(), "kt_nether_" + System.nanoTime() % 100000));
+        TestPlayer fp = TestPlayer.create(nether, new GameProfile(UUID.randomUUID(), "kt_nether_" + System.nanoTime() % 100000));
         fp.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
         nether.addNewPlayer(fp);
         return fp;
@@ -135,26 +137,26 @@ public class KittyProducerStickGameTests {
         for (Tag tag : list) {
             if (tag instanceof CompoundTag ct) {
                 CompoundTag copy = ct.copy();
-                if (copy.contains("Modifiers", Tag.TAG_LIST)) {
+                if (copy.contains("modifiers", Tag.TAG_LIST)) {
                     List<CompoundTag> mods = new ArrayList<>();
-                    for (Tag mt : copy.getList("Modifiers", Tag.TAG_COMPOUND)) {
+                    for (Tag mt : copy.getList("modifiers", Tag.TAG_COMPOUND)) {
                         if (mt instanceof CompoundTag mct) mods.add(mct.copy());
                     }
                     mods.sort(Comparator.comparing(CompoundTag::toString));
                     ListTag sortedMods = new ListTag();
                     sortedMods.addAll(mods);
-                    copy.put("Modifiers", sortedMods);
+                    copy.put("modifiers", sortedMods);
                 }
                 entries.add(copy);
             }
         }
-        entries.sort(Comparator.comparing((CompoundTag ct) -> ct.getString("Name")).thenComparing(CompoundTag::toString));
+        entries.sort(Comparator.comparing((CompoundTag ct) -> ct.getString("id")).thenComparing(CompoundTag::toString));
         ListTag out = new ListTag();
         out.addAll(entries);
         return out;
     }
 
-    /** The cat's NBT keys whose values differ, ignoring {@link #MOVED_KEYS} and sorting {@code Attributes}. */
+    /** The cat's NBT keys whose values differ, ignoring {@link #MOVED_KEYS} and sorting {@code attributes}. */
     private static List<String> diff(CompoundTag a, CompoundTag b) {
         List<String> out = new ArrayList<>();
         Set<String> keys = new java.util.TreeSet<>(a.getAllKeys());
@@ -163,7 +165,7 @@ public class KittyProducerStickGameTests {
             if (MOVED_KEYS.contains(k)) continue;
             Tag ta = a.get(k);
             Tag tb = b.get(k);
-            if ("Attributes".equals(k) && ta instanceof ListTag la && tb instanceof ListTag lb) {
+            if ("attributes".equals(k) && ta instanceof ListTag la && tb instanceof ListTag lb) {
                 if (!java.util.Objects.equals(normalizeAttributes(la), normalizeAttributes(lb))) out.add(k);
             } else if (!java.util.Objects.equals(ta, tb)) {
                 out.add(k);
@@ -370,10 +372,10 @@ public class KittyProducerStickGameTests {
                     "the rebuilt cat should be beside its owner with the same UUID");
             h.assertTrue(back.getGeneration() == 1 && dir(h).getEntry(id).generation == 1, "the rebuild raises the generation to 1");
             CompoundTag after = back.saveWithoutId(new CompoundTag());
-            before.remove("Leash");
+            before.remove("leash");
             List<String> d = diff(before, after);
             h.assertTrue(d.isEmpty(), "the rebuilt cat's NBT should match its last save, differing keys: " + d
-                    + (d.contains("Attributes") ? "\nBEFORE " + before.get("Attributes") + "\nAFTER  " + after.get("Attributes") : ""));
+                    + (d.contains("attributes") ? "\nBEFORE " + before.get("attributes") + "\nAFTER  " + after.get("attributes") : ""));
             h.assertTrue(back.getPersistentData().getCompound("kittytalents_dmz").equals(dmz), "DMK data should come back unchanged");
             h.assertTrue(back.equipment().get(CatEquipment.Slot.WEAPON).is(Items.DIAMOND_SWORD)
                     && back.equipment().pack().getItem(4).getCount() == 7, "gear and pack should come back");
@@ -466,8 +468,8 @@ public class KittyProducerStickGameTests {
 
             // And in a Cat Carrier: releasing it yields no cat, and no sword.
             ItemStack carrier = new ItemStack(com.kittytalents.registry.ModItems.CAT_CARRIER.get());
-            carrier.getOrCreateTag().put("StoredCat", stale.copy());
-            carrier.getTag().putString("CatName", "ghost");
+            com.kittytalents.util.ItemNbt.edit(carrier, t -> t.put("StoredCat", stale.copy()));
+            com.kittytalents.util.ItemNbt.edit(carrier, t -> t.putString("CatName", "ghost"));
             fp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, carrier);
             BlockPos floor = h.absolutePos(new BlockPos(5, 1, 5));
             carrier.useOn(new net.minecraft.world.item.context.UseOnContext(fp, net.minecraft.world.InteractionHand.MAIN_HAND,
@@ -513,7 +515,7 @@ public class KittyProducerStickGameTests {
 
             TalentedCat d = ownedCat(h, fp, new BlockPos(2, 2, 1));
             dir(h).updateCat(d);
-            d.setTame(false);
+            d.setTame(false, true);
             d.setOwnerUUID(null);
             dir(h).updateCat(d);
             h.assertTrue(dir(h).getEntry(d.getUUID()) == null, "an untamed (released) cat is dropped");
@@ -523,7 +525,7 @@ public class KittyProducerStickGameTests {
             TalentedCat k = ownedCat(h, fp, new BlockPos(3, 2, 1));
             dir(h).updateCat(k);
             dir(h).getEntry(k.getUUID()).generation = 4;
-            CatDirectory copy = CatDirectory.load(dir(h).save(new CompoundTag()));
+            CatDirectory copy = CatDirectory.load(dir(h).save(new CompoundTag(), h.getLevel().registryAccess()));
             CatDirectory.Entry ce = copy.getEntry(k.getUUID());
             h.assertTrue(ce != null && ce.generation == 4 && ce.snapshot != null && ce.snapshot.equals(dir(h).getEntry(k.getUUID()).snapshot),
                     "snapshot and generation survive the directory file");

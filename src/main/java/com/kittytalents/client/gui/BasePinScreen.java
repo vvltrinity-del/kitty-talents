@@ -79,9 +79,13 @@ public class BasePinScreen extends Screen {
         }
     }
 
+    /** Drawn first in {@link #render}: 1.21's Screen.render would paint (and blur) it over our panel. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {}
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+        renderTransparentBackground(g);
         KTTheme.frame(g, px, py, pw, ph);
         KTTheme.banner(g, font, px + 6, py + 6, pw - 12, 16, title);
         g.drawCenteredString(font, KTText.t("base_pin.subtitle", "Right-click two corners to add a base. Sneak-click a cat, then a block, for a guard post."),
@@ -106,7 +110,7 @@ public class BasePinScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double delta) {
+    public boolean mouseScrolled(double mx, double my, double scrollX, double delta) {
         int max = Math.max(0, ClientBaseAreas.entries().size() - visibleRows());
         int next = Math.max(0, Math.min(max, scroll - (int) Math.signum(delta)));
         if (next != scroll) {

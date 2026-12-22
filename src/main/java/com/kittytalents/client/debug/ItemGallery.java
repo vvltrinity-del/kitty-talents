@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /** Dev-only screen (ScreenShots harness): accessory and block item icons, drawn large. */
 public class ItemGallery extends Screen {
@@ -23,7 +23,7 @@ public class ItemGallery extends Screen {
         g.fill(0, 0, width, height, 0xFF6F7F8F);
         int cols = 7, cellW = width / cols, cellH = height / 3;
         for (int i = 0; i < IDS.length; i++) {
-            ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("kittytalents", IDS[i])));
+            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("kittytalents", IDS[i])));
             int cx = (i % cols) * cellW + cellW / 2, cy = (i / cols) * cellH + cellH / 2;
             g.pose().pushPose();
             g.pose().translate(cx - 24, cy - 24, 0);

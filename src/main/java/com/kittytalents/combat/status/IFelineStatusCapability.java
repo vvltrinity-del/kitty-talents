@@ -3,10 +3,8 @@ package com.kittytalents.combat.status;
 import com.kittytalents.combat.FelineStatusType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.capabilities.AutoRegisterCapability;
-import net.minecraftforge.common.util.INBTSerializable;
+import net.neoforged.neoforge.common.util.INBTSerializable;
 
-@AutoRegisterCapability
 public interface IFelineStatusCapability extends INBTSerializable<CompoundTag> {
     void apply(FelineStatusType status, int power, int durationTicks);
     boolean has(FelineStatusType status);

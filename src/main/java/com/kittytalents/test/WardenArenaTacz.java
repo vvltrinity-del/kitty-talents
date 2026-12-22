@@ -9,6 +9,6 @@ final class WardenArenaTacz {
 
     static ItemStack ammo(String id, int count) {
         return com.tacz.guns.api.item.builder.AmmoItemBuilder.create()
-                .setId(new ResourceLocation("tacz", id)).setCount(count).build();
+                .setId(ResourceLocation.fromNamespaceAndPath("tacz", id)).setCount(count).build();
     }
 }

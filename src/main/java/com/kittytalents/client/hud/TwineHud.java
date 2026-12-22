@@ -14,8 +14,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 import java.util.HashMap;
 import java.util.List;
@@ -26,7 +24,7 @@ import java.util.Map;
  * Ultimate bars, the four ability slots with cooldown sweeps, and status badges underneath. Registered as a GUI
  * overlay above the hotbar, so F1 and other HUD-hiding screens hide it too.
  */
-public final class TwineHud implements IGuiOverlay {
+public final class TwineHud implements net.minecraft.client.gui.LayeredDraw.Layer {
     public static final TwineHud INSTANCE = new TwineHud();
     private static final int X = 6, Y = 6, W = 158, H = 77, SLOT = 24;
     private static final Map<String, ResourceLocation> ICONS = new HashMap<>();
@@ -34,13 +32,13 @@ public final class TwineHud implements IGuiOverlay {
     private TwineHud() {}
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics g, float partialTick, int screenWidth, int screenHeight) {
+    public void render(GuiGraphics g, net.minecraft.client.DeltaTracker delta) {
         if (!ClientTwineState.isTwined()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.options.hideGui) return;
         Entity entity = mc.level.getEntity(ClientTwineState.activeCatId());
         if (!(entity instanceof TalentedCat cat)) return;
-        draw(g, mc, cat, screenWidth, screenHeight);
+        draw(g, mc, cat, g.guiWidth(), g.guiHeight());
     }
 
     /** Draws the HUD for a cat (also used by the screenshot harness). */
@@ -99,7 +97,7 @@ public final class TwineHud implements IGuiOverlay {
     }
 
     private static void bar(GuiGraphics g, Font font, int y, String icon, float frac, int color, String value) {
-        g.blit(new ResourceLocation("kittytalents", "textures/gui/icons/" + icon + ".png"), X + 6, y - 1, 0, 0, 8, 8, 8, 8);
+        g.blit(ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/gui/icons/" + icon + ".png"), X + 6, y - 1, 0, 0, 8, 8, 8, 8);
         int bx = X + 18, bw = W - 18 - 6 - 36;
         KTTheme.bar(g, bx, y + 1, bw, 4, frac, color);
         g.drawString(font, value, X + W - 6 - font.width(value), y - 1, KTTheme.TEXT, false);
@@ -145,9 +143,9 @@ public final class TwineHud implements IGuiOverlay {
 
     private static ResourceLocation icon(String id) {
         return ICONS.computeIfAbsent(id, k -> {
-            ResourceLocation rl = new ResourceLocation("kittytalents", "textures/ability/" + k + ".png");
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/ability/" + k + ".png");
             return Minecraft.getInstance().getResourceManager().getResource(rl).isPresent() ? rl
-                    : new ResourceLocation("kittytalents", "textures/gui/icons/ultimate_star.png");
+                    : ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/gui/icons/ultimate_star.png");
         });
     }
 

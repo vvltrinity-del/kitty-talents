@@ -83,7 +83,7 @@ public class KittyTrackerItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Detects and locates your owned cats within 256 blocks.").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Right-Click: Scan nearby cats & coordinates").withStyle(ChatFormatting.AQUA));
     }

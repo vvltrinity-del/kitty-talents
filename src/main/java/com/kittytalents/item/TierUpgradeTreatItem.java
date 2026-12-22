@@ -116,7 +116,7 @@ public class TierUpgradeTreatItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Production Tier Catalyst").withStyle(targetTier.getFormatting(), ChatFormatting.BOLD));
         tooltip.add(Component.literal("Prerequisite: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(prerequisiteTier.getDisplayName() + " Tier").withStyle(prerequisiteTier.getFormatting())));

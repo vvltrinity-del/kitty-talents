@@ -61,7 +61,7 @@ public class KTCatModel extends EntityModel<TalentedCat> {
     private final Map<Anchor, List<ModelPart>> anchorChains = new EnumMap<>(Anchor.class);
 
     private static ModelLayerLocation layer(String name) {
-        return new ModelLayerLocation(new ResourceLocation(KittyTalents.MODID, "cat"), name);
+        return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "cat"), name);
     }
 
     public KTCatModel(ModelPart root) {
@@ -180,8 +180,8 @@ public class KTCatModel extends EntityModel<TalentedCat> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
-        root.render(poseStack, buffer, light, overlay, r, g, b, a);
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color) {
+        root.render(poseStack, buffer, light, overlay, color);
     }
 
     /** Moves the pose stack into the anchor's space (1 unit = 1 block; the anchor's local axes, see {@link #createMesh}). */

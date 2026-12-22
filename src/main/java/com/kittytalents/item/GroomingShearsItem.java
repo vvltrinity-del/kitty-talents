@@ -47,7 +47,7 @@ public class GroomingShearsItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Used to safely unequip accessories and groom cats.").withStyle(ChatFormatting.GRAY));
     }
 }

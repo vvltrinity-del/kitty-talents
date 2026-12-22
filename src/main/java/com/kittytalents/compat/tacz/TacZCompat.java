@@ -11,8 +11,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.Collections;
 import java.util.List;
@@ -41,9 +41,9 @@ public class TacZCompat {
         try {
             if (TacZImpl.isGun(stack)) return true;
         } catch (Throwable ignored) {}
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
-            if (stack.hasTag() && stack.getTag().contains("GunId")) return true;
+            if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("GunId")) return true;
             String path = id.getPath().toLowerCase();
             return path.contains("gun") || path.contains("rifle") || path.contains("pistol") ||
                    path.contains("shotgun") || path.contains("smg") || path.contains("sniper");
@@ -56,7 +56,7 @@ public class TacZCompat {
         try {
             if (TacZImpl.isAmmo(stack)) return true;
         } catch (Throwable ignored) {}
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
             String path = id.getPath().toLowerCase();
             return path.contains("ammo") || path.contains("bullet") || path.contains("box") || path.contains("round");
@@ -143,10 +143,10 @@ public class TacZCompat {
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty() && isMatchingAmmo(gun, stack)) {
-                if (stack.hasTag() && stack.getTag().contains("AmmoCount")) {
-                    int boxCount = stack.getTag().getInt("AmmoCount");
+                if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("AmmoCount")) {
+                    int boxCount = com.kittytalents.util.ItemNbt.get(stack).getInt("AmmoCount");
                     if (boxCount > 0) {
-                        stack.getTag().putInt("AmmoCount", boxCount - 1);
+                        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("AmmoCount", boxCount - 1));
                         return true;
                     }
                 } else {
@@ -174,8 +174,8 @@ public class TacZCompat {
         try {
             return TacZImpl.getAmmoCount(gun);
         } catch (Throwable ignored) {}
-        if (gun.hasTag() && gun.getTag().contains("GunCurrentAmmoCount")) {
-            return gun.getTag().getInt("GunCurrentAmmoCount");
+        if (com.kittytalents.util.ItemNbt.has(gun) && com.kittytalents.util.ItemNbt.get(gun).contains("GunCurrentAmmoCount")) {
+            return com.kittytalents.util.ItemNbt.get(gun).getInt("GunCurrentAmmoCount");
         }
         return 0;
     }
@@ -195,8 +195,8 @@ public class TacZCompat {
             TacZImpl.setAmmoCount(gun, count);
             return;
         } catch (Throwable ignored) {}
-        gun.getOrCreateTag().putInt("GunCurrentAmmoCount", count);
-        gun.getOrCreateTag().putBoolean("HasBulletInBarrel", count > 0);
+        com.kittytalents.util.ItemNbt.edit(gun, t -> t.putInt("GunCurrentAmmoCount", count));
+        com.kittytalents.util.ItemNbt.edit(gun, t -> t.putBoolean("HasBulletInBarrel", count > 0));
     }
 
     public static int getShootCooldownTicks(ItemStack gun) {
@@ -302,7 +302,7 @@ public class TacZCompat {
             ItemStack melee = pack.getItem(meleeSlot).copy();
             pack.setItem(meleeSlot, gun.copy());
             cat.setEquippedWeapon(melee);
-            cat.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.8F, 1.2F);
+            cat.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.2F);
             return true;
         } else {
             ItemStack gunCopy = gun.copy();
@@ -311,7 +311,7 @@ public class TacZCompat {
             if (!remainder.isEmpty()) {
                 cat.spawnAtLocation(remainder);
             }
-            cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.7F, 1.0F);
+            cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.7F, 1.0F);
             return true;
         }
     }
@@ -328,7 +328,7 @@ public class TacZCompat {
                 ItemStack gunToEquip = s.copy();
                 pack.setItem(i, oldWeapon.copy());
                 cat.setEquippedWeapon(gunToEquip);
-                cat.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.8F, 1.5F);
+                cat.playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.5F);
                 return true;
             }
         }

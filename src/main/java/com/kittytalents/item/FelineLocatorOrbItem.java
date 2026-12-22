@@ -28,19 +28,20 @@ public class FelineLocatorOrbItem extends Item {
     }
 
     public static void bindCat(ItemStack stack, TalentedCat cat) {
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
         tag.putUUID("BoundCatUUID", cat.getUUID());
         tag.putString("BoundCatName", cat.getName().getString());
         tag.putString("OrbColor", cat.getCollarColor().getName());
+        com.kittytalents.util.ItemNbt.set(stack, tag);
     }
 
     public static boolean isBound(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().hasUUID("BoundCatUUID");
+        return com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).hasUUID("BoundCatUUID");
     }
 
     @Nullable
     public static UUID getBoundUUID(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().hasUUID("BoundCatUUID") ? stack.getTag().getUUID("BoundCatUUID") : null;
+        return com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).hasUUID("BoundCatUUID") ? com.kittytalents.util.ItemNbt.get(stack).getUUID("BoundCatUUID") : null;
     }
 
     @Override
@@ -51,7 +52,7 @@ public class FelineLocatorOrbItem extends Item {
 
         if (!level.isClientSide) {
             UUID boundId = getBoundUUID(held);
-            String name = held.hasTag() && held.getTag().contains("BoundCatName") ? held.getTag().getString("BoundCatName") : "Companion";
+            String name = com.kittytalents.util.ItemNbt.has(held) && com.kittytalents.util.ItemNbt.get(held).contains("BoundCatName") ? com.kittytalents.util.ItemNbt.get(held).getString("BoundCatName") : "Companion";
 
             if (boundId == null) {
                 player.sendSystemMessage(Component.literal("Orb is empty. Right-click your cat with an Empty Locator Orb to bind it!").withStyle(ChatFormatting.GRAY));
@@ -101,9 +102,9 @@ public class FelineLocatorOrbItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         if (isBound(stack)) {
-            String name = stack.getTag().getString("BoundCatName");
+            String name = com.kittytalents.util.ItemNbt.get(stack).getString("BoundCatName");
             tooltip.add(Component.literal("Bound to: ").withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(name).withStyle(ChatFormatting.LIGHT_PURPLE)));
             tooltip.add(Component.literal("Right-click to track long-range coordinates and vital stats.").withStyle(ChatFormatting.DARK_GRAY));

@@ -68,12 +68,12 @@ public final class BaseAreas extends SavedData {
             t.putInt("Id", id);
             t.putString("Name", name);
             t.putString("Dim", dimension);
-            t.put("Min", NbtUtils.writeBlockPos(min));
-            t.put("Max", NbtUtils.writeBlockPos(max));
+            t.put("Min", com.kittytalents.util.NbtPos.write(min));
+            t.put("Max", com.kittytalents.util.NbtPos.write(max));
             return t;
         }
         static Area load(CompoundTag t) {
-            return new Area(t.getInt("Id"), t.getString("Name"), t.getString("Dim"), NbtUtils.readBlockPos(t.getCompound("Min")), NbtUtils.readBlockPos(t.getCompound("Max")));
+            return new Area(t.getInt("Id"), t.getString("Name"), t.getString("Dim"), com.kittytalents.util.NbtPos.read(t.getCompound("Min")), com.kittytalents.util.NbtPos.read(t.getCompound("Max")));
         }
         public void write(FriendlyByteBuf buf) {
             buf.writeVarInt(id);
@@ -91,7 +91,7 @@ public final class BaseAreas extends SavedData {
     private int nextId = 1;
 
     public static BaseAreas get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(BaseAreas::load, BaseAreas::new, NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(BaseAreas::new, (tag, registries) -> load(tag)), NAME);
     }
 
     private static BaseAreas load(CompoundTag tag) {
@@ -107,7 +107,7 @@ public final class BaseAreas extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         tag.putInt("NextId", nextId);
         CompoundTag owners = new CompoundTag();
         areas.forEach((o, list) -> {

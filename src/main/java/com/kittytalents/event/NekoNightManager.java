@@ -18,11 +18,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -40,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 4. Chat alerts and mystical sound cues are broadcast.
  * 5. Full manual controls available via /kittytalents nekonight start/stop/status.
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
 public class NekoNightManager {
 
     private static final Set<ResourceKey<Level>> ACTIVE_DIMENSIONS = Collections.synchronizedSet(new HashSet<>());
@@ -116,9 +115,9 @@ public class NekoNightManager {
     }
 
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.level.isClientSide()) return;
-        if (!(event.level instanceof ServerLevel level)) return;
+    public static void onLevelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        if (event.getLevel().isClientSide()) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
 
         // Check once per second (every 20 ticks)
         if (level.getGameTime() % 20L != 0L) return;
@@ -165,7 +164,7 @@ public class NekoNightManager {
     }
 
     @SubscribeEvent
-    public static void onLivingDamage(LivingDamageEvent event) {
+    public static void onLivingDamage(LivingDamageEvent.Pre event) {
         if (event.getEntity().level().isClientSide()) return;
         Level level = event.getEntity().level();
 
@@ -175,12 +174,12 @@ public class NekoNightManager {
 
         // Hostiles deal 25% more damage during Neko Night
         if (attacker instanceof Enemy) {
-            event.setAmount(event.getAmount() * 1.25F);
+            event.setNewDamage(event.getNewDamage() * 1.25F);
         }
 
         // Hostiles receive 15% less damage during Neko Night
         if (event.getEntity() instanceof Enemy) {
-            event.setAmount(event.getAmount() * 0.85F);
+            event.setNewDamage(event.getNewDamage() * 0.85F);
         }
     }
 }

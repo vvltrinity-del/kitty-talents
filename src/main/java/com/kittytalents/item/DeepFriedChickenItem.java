@@ -29,9 +29,9 @@ public class DeepFriedChickenItem extends Item {
     /** Values per meal: player food, cat hunger/saturation/health, whether a bowl comes back, tooltip line. */
     public record Meal(FoodProperties food, int catHunger, float catSaturation, float catHeal, boolean bowl, String flavor) {}
 
-    public static final Meal CHICKEN = new Meal(new FoodProperties.Builder().nutrition(8).saturationMod(0.6F).meat().alwaysEat().build(),
+    public static final Meal CHICKEN = new Meal(new FoodProperties.Builder().nutrition(8).saturationModifier(0.6F).alwaysEdible().build(),
             27, 8.0F, 7.0F, false, "Crispy, golden-brown deep-fried drumstick.");
-    public static final Meal CHICKEN_AND_RICE = new Meal(new FoodProperties.Builder().nutrition(15).saturationMod(0.5F).meat().alwaysEat().build(),
+    public static final Meal CHICKEN_AND_RICE = new Meal(new FoodProperties.Builder().nutrition(15).saturationModifier(0.5F).alwaysEdible().build(),
             50, 15.0F, 12.0F, true, "Deep fried chicken on steamed rice. The best meal a cat can get.");
 
     /** Kept for callers that read the player food of Deep Fried Chicken. */
@@ -96,9 +96,9 @@ public class DeepFriedChickenItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal(meal.flavor()).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.literal("Nutrition: " + meal.food().getNutrition() + " | Cat hunger: +" + meal.catHunger()).withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.literal("Nutrition: " + meal.food().nutrition() + " | Cat hunger: +" + meal.catHunger()).withStyle(ChatFormatting.YELLOW));
         tooltip.add(Component.literal("For players, Talented Cats and Food Bowls.").withStyle(ChatFormatting.GREEN));
     }
 }

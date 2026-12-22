@@ -1,52 +1,32 @@
 package com.kittytalents.combat.status;
 
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import com.kittytalents.KittyTalents;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-@Mod.EventBusSubscriber(modid = "kittytalents")
-public class FelineStatusProvider implements ICapabilitySerializable<CompoundTag> {
-    public static final ResourceLocation IDENTIFIER = new ResourceLocation("kittytalents", "feline_statuses");
-    public static final Capability<IFelineStatusCapability> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
+import javax.annotation.Nullable;
+import java.util.function.Supplier;
 
-    private final IFelineStatusCapability instance = new FelineStatusHolder();
-    private final LazyOptional<IFelineStatusCapability> optional = LazyOptional.of(() -> instance);
+/** The feline statuses (Bleed, Catnip Poison...) on a living entity, saved with it as a data attachment. */
+public final class FelineStatusProvider {
+    private FelineStatusProvider() {}
 
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        return cap == CAPABILITY ? optional.cast() : LazyOptional.empty();
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, KittyTalents.MODID);
+
+    public static final Supplier<AttachmentType<FelineStatusHolder>> STATUSES = ATTACHMENTS.register("feline_statuses",
+            () -> AttachmentType.serializable(FelineStatusHolder::new).build());
+
+    /** The entity's statuses, created when missing. */
+    public static IFelineStatusCapability of(LivingEntity entity) {
+        return entity.getData(STATUSES);
     }
 
-    @Override
-    public CompoundTag serializeNBT() {
-        return instance.serializeNBT();
-    }
-
-    @Override
-    public void deserializeNBT(CompoundTag nbt) {
-        instance.deserializeNBT(nbt);
-    }
-
-    public void invalidate() {
-        optional.invalidate();
-    }
-
-    @SubscribeEvent
-    public static void attachCapabilities(AttachCapabilitiesEvent<Entity> event) {
-        if (event.getObject() instanceof LivingEntity) {
-            event.addCapability(IDENTIFIER, new FelineStatusProvider());
-        }
+    /** The entity's statuses, or null if it never had any (so reading them adds no save data). */
+    @Nullable
+    public static IFelineStatusCapability existing(LivingEntity entity) {
+        return entity.getExistingData(STATUSES).orElse(null);
     }
 }

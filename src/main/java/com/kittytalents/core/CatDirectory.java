@@ -111,10 +111,7 @@ public class CatDirectory extends SavedData {
 
     public static CatDirectory get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(
-                CatDirectory::load,
-                CatDirectory::new,
-                DATA_NAME
-        );
+                new SavedData.Factory<>(CatDirectory::new, (tag, registries) -> load(tag)), DATA_NAME);
     }
 
     public static CatDirectory load(CompoundTag tag) {
@@ -128,7 +125,7 @@ public class CatDirectory extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Entry e : entries.values()) {
             list.add(e.save());

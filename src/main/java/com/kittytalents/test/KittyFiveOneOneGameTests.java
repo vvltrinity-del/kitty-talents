@@ -29,11 +29,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
@@ -151,7 +149,7 @@ public class KittyFiveOneOneGameTests {
     /** Items follow the co-owner roles: a Rider can't style or carry the cat; respec and stat reset are the owner's. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testCoOwnerItemsFollowTheRoles(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat c = ownedCat(h, owner, new BlockPos(2, 2, 2));
             c.addTrustedPlayer(friend.getUUID(), friend.getGameProfile().getName());
@@ -192,8 +190,8 @@ public class KittyFiveOneOneGameTests {
     /** The catnip recipe's time is read, and extra outputs roll by their chance. */
     @GameTest(template = "arena", timeoutTicks = 20)
     public static void testHabitatRecipeTimeAndExtraRolls(GameTestHelper h) {
-        var r = h.getLevel().getRecipeManager().byKey(new ResourceLocation(KittyTalents.MODID, "habitat_catnip_production"));
-        h.assertTrue(r.isPresent() && r.get() instanceof HabitatProductionRecipe hr && hr.getDuration() == 200,
+        var r = h.getLevel().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "habitat_catnip_production"));
+        h.assertTrue(r.isPresent() && r.get().value() instanceof HabitatProductionRecipe hr && hr.getDuration() == 200,
                 "the catnip recipe should run for its 200 ticks");
         var always = new HabitatProductionRecipe.WeightedOutput(new ItemStack(Items.DIAMOND), 1.0F);
         var never = new HabitatProductionRecipe.WeightedOutput(new ItemStack(Items.EMERALD), 0.0F);
@@ -209,9 +207,7 @@ public class KittyFiveOneOneGameTests {
         be.assignWorker(UUID.randomUUID(), "Tester", CatVariant.TABBY, ProductionTier.STANDARD, 10, false, "");
         for (int s = 0; s <= 3; s++) be.getInventory().setStackInSlot(s, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_1.get()));
         be.getInventory().setStackInSlot(SLOT_CATALYST_IN, new ItemStack(ModItems.CATNIP_CATALYST.get()));
-        be.getCapability(ForgeCapabilities.ENERGY).ifPresent(e -> {
-            for (int i = 0; i < 50; i++) e.receiveEnergy(400, false);
-        });
+                for (int i = 0; i < 50; i++) be.energy().receiveEnergy(400, false);
         h.succeedWhen(() -> {
             boolean catnip = false, treat = false;
             for (int i = 4; i <= 7; i++) {

@@ -14,12 +14,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.List;
 import java.util.Map;
@@ -46,7 +46,7 @@ public final class CaptainSquadCombos {
     private CaptainSquadCombos() {}
 
     public static void init() {
-        MinecraftForge.EVENT_BUS.register(CaptainSquadCombos.class);
+        NeoForge.EVENT_BUS.register(CaptainSquadCombos.class);
     }
 
     /** Clears tracking maps (helpful for deterministic GameTests). */
@@ -132,10 +132,10 @@ public final class CaptainSquadCombos {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onLivingHurt(LivingHurtEvent event) {
+    public static void onLivingHurt(LivingIncomingDamageEvent event) {
         if (event.isCanceled()) return;
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide) return;
+        if (victim.level().isClientSide || !com.kittytalents.util.HurtTiming.lands(event)) return;
 
         TalentedCat attacker = resolveAttackerCat(event.getSource().getEntity(), event.getSource().getDirectEntity());
         if (attacker == null || !attacker.isTame()) return;

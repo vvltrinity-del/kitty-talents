@@ -25,12 +25,12 @@ public class PacketSyncTwineBodies extends PacketBase {
     }
 
     public PacketSyncTwineBodies(FriendlyByteBuf buf) {
-        this.sessions = buf.readMap(FriendlyByteBuf::readUUID, FriendlyByteBuf::readUUID);
+        this.sessions = buf.readMap(b -> b.readUUID(), b -> b.readUUID());
     }
 
     @Override
     public void toBytes(FriendlyByteBuf buf) {
-        buf.writeMap(sessions, FriendlyByteBuf::writeUUID, FriendlyByteBuf::writeUUID);
+        buf.writeMap(sessions, (b, id) -> b.writeUUID(id), (b, id) -> b.writeUUID(id));
     }
 
     @Override

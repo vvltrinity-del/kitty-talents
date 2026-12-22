@@ -21,8 +21,8 @@ import snownee.jade.api.config.IPluginConfig;
 
 @WailaPlugin
 public class KittyJadePlugin implements IWailaPlugin {
-    public static final ResourceLocation CAT_INFO = new ResourceLocation(KittyTalents.MODID, "cat_info");
-    public static final ResourceLocation AUTOMATION_INFO = new ResourceLocation(KittyTalents.MODID, "automation_info");
+    public static final ResourceLocation CAT_INFO = ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "cat_info");
+    public static final ResourceLocation AUTOMATION_INFO = ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "automation_info");
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {

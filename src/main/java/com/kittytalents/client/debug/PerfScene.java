@@ -11,10 +11,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Developer harness (5.0 performance pass): in a singleplayer world, measures frame time with no cats, then with
@@ -22,7 +21,7 @@ import net.minecraftforge.fml.common.Mod;
  * started with {@code -Dkittytalents.perfScene=true} (Gradle task {@code runPerfScene}, tools/run_perf_scene.sh, which
  * also records a Java Flight Recorder profile).
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
 public final class PerfScene {
     private static final boolean ON = Boolean.getBoolean("kittytalents.perfScene");
     private static final int CATS = Integer.getInteger("kittytalents.perfCats", 4);
@@ -36,8 +35,8 @@ public final class PerfScene {
     private PerfScene() {}
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (!ON || event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        if (!ON) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
         tick++;
@@ -60,8 +59,8 @@ public final class PerfScene {
     }
 
     @SubscribeEvent
-    public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (!ON || event.phase != TickEvent.Phase.END) return;
+    public static void onRenderTick(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (!ON) return;
         long now = System.nanoTime();
         if (measuring && lastFrame != 0) { frames++; frameNanos += now - lastFrame; }
         lastFrame = now;
@@ -88,7 +87,7 @@ public final class PerfScene {
                 if (c == null) return;
                 double a = i * Math.PI * 2 / CATS;
                 c.moveTo(p.getX() + Math.cos(a) * 3, p.getY(), p.getZ() + Math.sin(a) * 3, 0, 0);
-                c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.COMMAND, null, null);
+                c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.COMMAND, null);
                 c.tame(p);
                 c.setOrderedToSit(false);
                 c.setCatMode(CatMode.FOLLOW);

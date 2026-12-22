@@ -27,7 +27,7 @@ public class ItemFoodBowl extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Capacity: Exactly 5 Food Stacks").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("Nearby hungry or injured cats navigate here to eat.").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Accepts fish, meats, sushi, cookies, and Deep Fried Chicken.").withStyle(ChatFormatting.GREEN));

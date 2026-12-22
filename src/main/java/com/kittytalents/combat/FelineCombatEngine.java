@@ -18,13 +18,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.List;
 
@@ -33,7 +33,7 @@ import java.util.List;
  * Manages combos, 4-way dodge, perfect dodge, Pounce 2.0 physics, elemental matchups,
  * and talent-driven combat mechanics.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents")
+@net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents")
 public class FelineCombatEngine {
 
     public enum DodgeDirection {
@@ -199,7 +199,7 @@ public class FelineCombatEngine {
      * Intercepts attacks on cats to evaluate Dodge and Perfect Dodge (R6).
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLivingAttack(LivingAttackEvent event) {
+    public static void onLivingAttack(LivingIncomingDamageEvent event) {
         // Void / kill damage can never be dodged (a dodging cat below the world would fall forever).
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (event.getEntity() instanceof TalentedCat cat) {
@@ -222,7 +222,7 @@ public class FelineCombatEngine {
 
             // Passive dodge from Feline Reflexes talent (R8)
             // 5.0: Reflexes parries melee only; projectiles are Feline Agility's job.
-            int reflexesLvl = event.getSource().isIndirect() ? 0 : cat.getTalentLevel(Talents.FELINE_REFLEXES);
+            int reflexesLvl = !event.getSource().isDirect() ? 0 : cat.getTalentLevel(Talents.FELINE_REFLEXES);
             if (reflexesLvl > 0) {
                 float passiveDodgeChance = reflexesLvl * com.kittytalents.talent.TalentTuning.REFLEX_DODGE_PER_RANK.f(); // up to 25%
                 if (cat.getRandom().nextFloat() < passiveDodgeChance) {
@@ -280,7 +280,8 @@ public class FelineCombatEngine {
      * Central damage calculation hook for combos, elements, status effects, and talents (R2, R6, R7, R8).
      */
     @SubscribeEvent
-    public static void onLivingHurt(LivingHurtEvent event) {
+    public static void onLivingHurt(LivingIncomingDamageEvent event) {
+        if (!com.kittytalents.util.HurtTiming.lands(event)) return;
         DamageSource source = event.getSource();
         LivingEntity victim = event.getEntity();
         Entity attackerEntity = source.getEntity();
@@ -456,7 +457,7 @@ public class FelineCombatEngine {
      * Ticks energy regeneration and pounce landing per tick.
      */
     @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
+    public static void onLivingTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof TalentedCat cat && !cat.level().isClientSide) {
             FelineEnergyEngine.tick(cat);
             checkPounceLanding(cat);

@@ -6,38 +6,34 @@ import com.kittytalents.client.gui.CatTalentScreen;
 import com.kittytalents.client.renderer.TalentedCatRenderer;
 import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModMenus;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            MenuScreens.register(ModMenus.CAT_TALENT_MENU.get(), CatTalentScreen::new);
-            MenuScreens.register(ModMenus.CAT_PACK_MENU.get(), CatPackScreen::new);
-            MenuScreens.register(ModMenus.CAT_FOOD_BOWL_MENU.get(), com.kittytalents.client.gui.CatFoodBowlScreen::new);
-            MenuScreens.register(ModMenus.KITTY_HABITAT_MENU.get(), com.kittytalents.client.gui.KittyHabitatScreen::new);
-            MenuScreens.register(ModMenus.KITTY_WORK_STATION_MENU.get(), com.kittytalents.client.gui.KittyWorkStationScreen::new);
-            MenuScreens.register(ModMenus.TREAT_OVEN_MENU.get(), com.kittytalents.client.gui.TreatOvenScreen::new);
-
-            // 6.0 Unified Live Settings Screen (Pause -> Mods -> Kitty Talents -> Config) & Cinematics renderers
-            net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
-                    net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
-                    () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
-                            (mc, parent) -> new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(parent))
-            );
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.ImpactFrameRenderer.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CutsceneDirector.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CatAnimationRenderer.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.GeckoLibReloadBridge.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CinematicsClientCommands.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(com.kittytalents.client.cinematics.ImpactFrameRenderer.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CutsceneDirector.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CatAnimationRenderer.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(com.kittytalents.client.cinematics.GeckoLibReloadBridge.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CinematicsClientCommands.class);
         });
+    }
+
+    @SubscribeEvent
+    public static void registerScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(ModMenus.CAT_TALENT_MENU.get(), CatTalentScreen::new);
+        event.register(ModMenus.CAT_PACK_MENU.get(), CatPackScreen::new);
+        event.register(ModMenus.CAT_FOOD_BOWL_MENU.get(), com.kittytalents.client.gui.CatFoodBowlScreen::new);
+        event.register(ModMenus.KITTY_HABITAT_MENU.get(), com.kittytalents.client.gui.KittyHabitatScreen::new);
+        event.register(ModMenus.KITTY_WORK_STATION_MENU.get(), com.kittytalents.client.gui.KittyWorkStationScreen::new);
+        event.register(ModMenus.TREAT_OVEN_MENU.get(), com.kittytalents.client.gui.TreatOvenScreen::new);
     }
 
     @SubscribeEvent
@@ -59,7 +55,7 @@ public class ClientModEvents {
     }
 
     @SubscribeEvent
-    public static void registerReloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+    public static void registerReloadListeners(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(com.kittytalents.client.renderer.CatArmorTextures.RELOAD_LISTENER);
     }
 
@@ -68,15 +64,15 @@ public class ClientModEvents {
     }
 
     @SubscribeEvent
-    public static void registerOverlays(net.minecraftforge.client.event.RegisterGuiOverlaysEvent event) {
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "companion_hud",
+    public static void registerOverlays(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "companion_hud"),
                 com.kittytalents.client.hud.CompanionHud.INSTANCE);
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "twine_hud",
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "twine_hud"),
                 com.kittytalents.client.hud.TwineHud.INSTANCE);
     }
 
     @SubscribeEvent
-    public static void registerKeyMappings(net.minecraftforge.client.event.RegisterKeyMappingsEvent event) {
+    public static void registerKeyMappings(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         com.kittytalents.client.twine.TwineInput.registerKeys(event);
     }
 }

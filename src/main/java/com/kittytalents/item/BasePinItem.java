@@ -50,11 +50,17 @@ public class BasePinItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(player.getItemInHand(hand));
+        CompoundTag before = tag.copy();
+        InteractionResult result = clickCat(stack, player, target, hand, tag);
+        if (!tag.equals(before)) com.kittytalents.util.ItemNbt.set(player.getItemInHand(hand), tag);
+        return result;
+    }
+
+    private InteractionResult clickCat(ItemStack stack, Player player, LivingEntity target, InteractionHand hand, CompoundTag tag) {
         if (!(target instanceof TalentedCat cat) || !player.isShiftKeyDown()) return InteractionResult.PASS;
         if (!com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.COMMAND)) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
-        ItemStack held = player.getItemInHand(hand);
-        CompoundTag tag = held.getOrCreateTag();
         if (tag.hasUUID("Cat") && tag.getUUID("Cat").equals(cat.getUUID())) {
             tag.remove("Cat");
             if (cat.getGuardPost() != null) {
@@ -73,13 +79,19 @@ public class BasePinItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(context.getItemInHand());
+        CompoundTag before = tag.copy();
+        InteractionResult result = useOn(context, tag);
+        if (!tag.equals(before)) com.kittytalents.util.ItemNbt.set(context.getItemInHand(), tag);
+        return result;
+    }
+
+    private InteractionResult useOn(UseOnContext context, CompoundTag tag) {
         Player player = context.getPlayer();
         Level level = context.getLevel();
         if (player == null) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         ServerPlayer sp = (ServerPlayer) player;
-        ItemStack stack = context.getItemInHand();
-        CompoundTag tag = stack.getOrCreateTag();
         BlockPos pos = context.getClickedPos();
 
         // Sneak + block with a selected cat: guard post.
@@ -98,11 +110,11 @@ public class BasePinItem extends Item {
 
         // Corners: first click stores A, second makes (or resizes) the area.
         if (!tag.contains("CornerA")) {
-            tag.put("CornerA", NbtUtils.writeBlockPos(pos));
+            tag.put("CornerA", com.kittytalents.util.NbtPos.write(pos));
             player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.corner_a", pos.toShortString()).withStyle(ChatFormatting.AQUA), true);
             return InteractionResult.CONSUME;
         }
-        BlockPos a = NbtUtils.readBlockPos(tag.getCompound("CornerA"));
+        BlockPos a = com.kittytalents.util.NbtPos.read(tag.getCompound("CornerA"));
         tag.remove("CornerA");
         BaseAreas bases = BaseAreas.get(sp.server);
         String dim = level.dimension().location().toString();
@@ -126,17 +138,17 @@ public class BasePinItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (level.isClientSide && selected && entity instanceof Player p && p.tickCount % 8 == 0) {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+            com.kittytalents.util.DistExecutor.unsafeRunWhenOn(net.neoforged.api.distmarker.Dist.CLIENT,
                     () -> () -> com.kittytalents.client.ClientBaseAreas.drawBorders(level, p));
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.kittytalents.base_pin.tip1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.kittytalents.base_pin.tip2").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.kittytalents.base_pin.tip3").withStyle(ChatFormatting.GRAY));
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
         if (tag != null && tag.contains("CatName")) {
             tooltip.add(Component.translatable("item.kittytalents.base_pin.selected", tag.getString("CatName")).withStyle(ChatFormatting.AQUA));
         }

@@ -11,7 +11,7 @@ public final class CinematicsClientDispatcher {
     private CinematicsClientDispatcher() {}
 
     public static void handle(PacketCinematicEvent packet) {
-        CinematicEventType type = packet.type();
+        CinematicEventType type = packet.eventType();
         if (type.isCutscene()) {
             CutsceneDirector.play(
                     type,

@@ -29,7 +29,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -54,9 +53,10 @@ public class KittyWorkClipboardItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide) {
-                CompoundTag tag = stack.getOrCreateTag();
+                CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
                 boolean linkOutput = !tag.getBoolean("LinkOutputMode");
                 tag.putBoolean("LinkOutputMode", linkOutput);
+                com.kittytalents.util.ItemNbt.set(stack, tag);
                 player.displayClientMessage(Component.literal("Clipboard Container Link Mode: ")
                         .withStyle(ChatFormatting.GOLD)
                         .append(Component.literal(linkOutput ? "OUTPUT (Deposit)" : "INPUT (Supply)")
@@ -69,10 +69,17 @@ public class KittyWorkClipboardItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(player.getItemInHand(hand));
+        CompoundTag before = tag.copy();
+        InteractionResult result = clickCat(stack, player, target, hand, tag);
+        if (!tag.equals(before)) com.kittytalents.util.ItemNbt.set(player.getItemInHand(hand), tag);
+        return result;
+    }
+
+    private InteractionResult clickCat(ItemStack stack, Player player, LivingEntity target, InteractionHand hand, CompoundTag tag) {
         if (target instanceof TalentedCat cat && com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.SET_JOB)) {
             if (!player.level().isClientSide) {
-                CompoundTag tag = stack.getOrCreateTag();
-                boolean alreadySelected = tag.hasUUID("CatUUID") && tag.getUUID("CatUUID").equals(cat.getUUID());
+                    boolean alreadySelected = tag.hasUUID("CatUUID") && tag.getUUID("CatUUID").equals(cat.getUUID());
 
                 if (player.isShiftKeyDown() && alreadySelected) {
                     // Cycle job on the selected cat
@@ -119,11 +126,18 @@ public class KittyWorkClipboardItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(context.getItemInHand());
+        CompoundTag before = tag.copy();
+        InteractionResult result = useOn(context, tag);
+        if (!tag.equals(before)) com.kittytalents.util.ItemNbt.set(context.getItemInHand(), tag);
+        return result;
+    }
+
+    private InteractionResult useOn(UseOnContext context, CompoundTag tag) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
-        CompoundTag tag = stack.getOrCreateTag();
         BlockEntity be = level.getBlockEntity(pos);
 
         // 1. Kitty Production Habitat: house or release cat
@@ -141,7 +155,7 @@ public class KittyWorkClipboardItem extends Item {
                 if (activeCat != null) {
                     String catName = activeCat.getName().getString();
                     habitat.houseWorker(activeCat);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.5F);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.0F, 1.5F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Housed " + catName + " inside Production Habitat! (Sneak-click with Clipboard to release)").withStyle(ChatFormatting.GREEN), true);
                     }
@@ -157,7 +171,7 @@ public class KittyWorkClipboardItem extends Item {
                     String role = tag.getString("CatRole");
                     String mutation = tag.contains("CatMutation") ? tag.getString("CatMutation") : "NONE";
                     habitat.assignWorker(catUUID, catName, variant, tier, catLvl, female, role, mutation);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.5F);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.0F, 1.5F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Worker " + catName + " assigned to Production Habitat").withStyle(ChatFormatting.GREEN), true);
                     }
@@ -175,7 +189,7 @@ public class KittyWorkClipboardItem extends Item {
                 TalentedCat activeCat = resolveSelectedCat(level, tag);
                 if (activeCat != null) {
                     station.bindWorker(activeCat);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.get(), SoundSource.BLOCKS, 1.0F, 1.4F);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.0F, 1.4F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Bound " + activeCat.getName().getString() + " to Kitty Work Station at " + pos.toShortString()).withStyle(ChatFormatting.GREEN), true);
                     }
@@ -187,7 +201,7 @@ public class KittyWorkClipboardItem extends Item {
         }
 
         // 3. Sneak + Right-click any container with ITEM_HANDLER: link as Input or Output
-        if (player != null && player.isShiftKeyDown() && be != null && be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).isPresent()) {
+        if (player != null && player.isShiftKeyDown() && be != null && com.kittytalents.work.WorkInventoryHelper.getHandlerAt(level, pos, null) != null) {
             if (!level.isClientSide) {
                 TalentedCat activeCat = resolveSelectedCat(level, tag);
                 if (activeCat != null) {
@@ -217,12 +231,12 @@ public class KittyWorkClipboardItem extends Item {
                     return InteractionResult.SUCCESS;
                 }
                 if (!tag.contains("CornerA")) {
-                    tag.put("CornerA", NbtUtils.writeBlockPos(pos));
+                    tag.put("CornerA", com.kittytalents.util.NbtPos.write(pos));
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Work Area Corner A set to " + pos.toShortString() + ". Right-click second corner!").withStyle(ChatFormatting.AQUA), true);
                     }
                 } else {
-                    BlockPos cornerA = NbtUtils.readBlockPos(tag.getCompound("CornerA"));
+                    BlockPos cornerA = com.kittytalents.util.NbtPos.read(tag.getCompound("CornerA"));
                     tag.remove("CornerA");
                     int maxR = KittyTalentsConfig.COMMON.maxStationRadius.get();
                     if (Math.abs(pos.getX() - cornerA.getX()) > maxR * 2 ||
@@ -260,8 +274,8 @@ public class KittyWorkClipboardItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        CompoundTag tag = stack.getTag();
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
+        CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
         if (hasSelectedCat(tag)) {
             tooltip.add(Component.literal("=== SELECTED CAT WORKER ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             tooltip.add(Component.literal("Name: ").withStyle(ChatFormatting.GRAY)

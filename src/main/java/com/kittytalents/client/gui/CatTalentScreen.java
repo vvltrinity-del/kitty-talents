@@ -105,7 +105,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
         int scale = (int) Math.min(h * 1.1F, w * 0.8F);
         int footX = x + w / 2, footY = y + h - Math.max(6, h / 7);
         g.enableScissor(x, y, x + w, y + h);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, footX, footY, scale,
+        CatPortrait.draw(g, footX, footY, scale,
                 (float) footX - mouseX, (float) (footY - scale) - mouseY, cat);
         g.disableScissor();
     }
@@ -164,7 +164,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(GuiGraphics g) {
+    public void renderTransparentBackground(GuiGraphics g) {
         // Keep the world visible behind the companion screen.
         g.fillGradient(0, 0, width, height, 0x6005050C, 0x900A0A14);
     }
@@ -190,7 +190,6 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         if (cat != null) tabs[currentTab].renderOverlay(this, g, mouseX, mouseY);
         renderTooltip(g, mouseX, mouseY);
@@ -231,9 +230,9 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         if (cat != null && tabs[currentTab].mouseScrolled(this, mouseX, mouseY, delta)) return true;
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
     }
 
     @Override

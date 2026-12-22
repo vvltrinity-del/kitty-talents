@@ -53,7 +53,7 @@ public final class SpiritFire {
         if (cat.distanceToSqr(t) > RANGE.get() * RANGE.get() || cat.tickCount % Math.max(1, FIRE_TICKS.i()) != 0) return;
         cat.setWisps(cat.getWisps() - 1);
         t.hurt(CatDamage.ability(cat, DamageTypes.MAGIC), DAMAGE.f());
-        t.setSecondsOnFire(2);
+        t.igniteForSeconds(2);
         Vec3 from = cat.position().add(0, 0.6, 0), to = t.position().add(0, t.getBbHeight() * 0.5, 0);
         for (int i = 0; i <= 10; i++) {
             Vec3 p = from.lerp(to, i / 10.0);

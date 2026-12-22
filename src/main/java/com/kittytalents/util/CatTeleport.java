@@ -6,15 +6,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.ITeleporter;
 
 import javax.annotation.Nullable;
-import java.util.function.Function;
 
 /**
  * Moving cats to a point, in any dimension (5.1.1). Used for followers through portals and the whistle's Return Home,
@@ -25,8 +21,7 @@ public final class CatTeleport {
 
     /**
      * Moves {@code entity} to {@code pos} in {@code dest} and returns it as it now exists (a cross-dimension move makes a
-     * copy). Uses an explicit teleporter: the default one runs the portal search, which throws for an entity that isn't
-     * standing in a portal. Returns null if the move failed.
+     * copy). Returns null if the move failed.
      */
     @Nullable
     public static Entity moveTo(Entity entity, ServerLevel dest, Vec3 pos) {
@@ -34,17 +29,8 @@ public final class CatTeleport {
             entity.teleportTo(pos.x, pos.y, pos.z);
             return entity;
         }
-        return entity.changeDimension(dest, new ITeleporter() {
-            @Override
-            public PortalInfo getPortalInfo(Entity e, ServerLevel to, Function<ServerLevel, PortalInfo> defaultPortalInfo) {
-                return new PortalInfo(pos, Vec3.ZERO, e.getYRot(), e.getXRot());
-            }
-
-            @Override
-            public boolean playTeleportSound(ServerPlayer p, ServerLevel src, ServerLevel to) {
-                return false;
-            }
-        });
+        return entity.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(dest, pos, Vec3.ZERO,
+                entity.getYRot(), entity.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
     }
 
     /** The dimension the cat's bed is in. Beds saved before dimensions were stored count as the cat's own. */

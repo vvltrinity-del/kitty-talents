@@ -16,14 +16,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -38,7 +36,7 @@ import java.util.function.Consumer;
  * {@code -Dkittytalents.renderMatrix=<output dir>} (see the {@code runRenderMatrix} Gradle task).
  * Each PNG holds four views of one combination: front 3/4, side, back 3/4, and from above.
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
 public final class RenderMatrix {
     private static final String OUTPUT = System.getProperty("kittytalents.renderMatrix");
     private static final int CELL = 320;
@@ -126,9 +124,9 @@ public final class RenderMatrix {
             String id = acc[i][0];
             String num = String.format("%02d", 90 + i);
             list.add(new Combo("acc_" + num + "_" + id, c -> c.setCosmeticSlotClient(0,
-                    new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kittytalents", id))))));
+                    new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("kittytalents", id))))));
             list.add(new Combo("acc_" + num + "_" + id + "_sit", c -> {
-                c.setCosmeticSlotClient(0, new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kittytalents", id))));
+                c.setCosmeticSlotClient(0, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("kittytalents", id))));
                 c.setInSittingPose(true);
             }));
         }
@@ -194,26 +192,26 @@ public final class RenderMatrix {
 
     /** An item from another mod, or null when that mod isn't loaded. */
     private static Item modItem(String namespace, String path) {
-        Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(namespace, path));
+        Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, path));
         return item == null || item == Items.AIR ? null : item;
     }
 
     private static ItemStack gun(String id) {
-        return com.kittytalents.compat.tacz.TacZCompat.makeGun(new net.minecraft.resources.ResourceLocation("tacz", id));
+        return com.kittytalents.compat.tacz.TacZCompat.makeGun(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tacz", id));
     }
 
     private static void armor(TalentedCat cat, Item head, Item chest, Item legs, Item feet) {
         Item[] items = {head, chest, legs, feet};
         for (int i = 0; i < 4; i++) {
             ItemStack stack = new ItemStack(items[i]);
-            if (stack.getItem() instanceof DyeableLeatherItem dyeable) dyeable.setColor(stack, 0x3B6FD4);
+            if (stack.is(net.minecraft.tags.ItemTags.DYEABLE)) stack.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0x3B6FD4, true));
             cat.setArmorSlotItemClient(i + 1, stack);
         }
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (OUTPUT == null || done || event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        if (OUTPUT == null || done) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         if (++ticksInWorld < WARMUP_TICKS) return;
@@ -225,9 +223,9 @@ public final class RenderMatrix {
             for (Combo combo : combos()) {
                 TalentedCat cat = ModEntities.TALENTED_CAT.get().create(mc.level);
                 if (cat == null) throw new IllegalStateException("could not create TalentedCat");
-                cat.setTame(true);
+                cat.setTame(true, true);
                 cat.setVariant(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT
-                        .getOrThrow(net.minecraft.world.entity.animal.CatVariant.TABBY));
+                        .getHolderOrThrow(net.minecraft.world.entity.animal.CatVariant.TABBY));
                 cat.setOnGround(true); // offscreen cats never tick; without this they render as airborne
                 combo.setup().accept(cat);
                 renderStrip(mc, cat, new File(dir, combo.name() + ".png"));
@@ -250,9 +248,9 @@ public final class RenderMatrix {
         Matrix4f oldProjection = RenderSystem.getProjectionMatrix();
         VertexSorting oldSorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, width, CELL, 0, 1000F, 3000F), VertexSorting.ORTHOGRAPHIC_Z);
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        modelView.setIdentity();
+        org.joml.Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
         modelView.translate(0, 0, -2000F);
         RenderSystem.applyModelViewMatrix();
 
@@ -268,11 +266,11 @@ public final class RenderMatrix {
             Quaternionf pose = new Quaternionf().rotateZ((float) Math.PI);
             Quaternionf camera = new Quaternionf().rotateX(pitch * ((float) Math.PI / 180F));
             pose.mul(camera);
-            InventoryScreen.renderEntityInInventory(graphics, CELL * i + CELL / 2, (int) (CELL * 0.68F), SCALE, pose, camera, cat);
+            InventoryScreen.renderEntityInInventory(graphics, CELL * i + CELL / 2, (int) (CELL * 0.68F), SCALE, new org.joml.Vector3f(), pose, camera, cat);
         }
         graphics.flush();
 
-        modelView.popPose();
+        modelView.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
 

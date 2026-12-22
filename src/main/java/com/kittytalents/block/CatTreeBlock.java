@@ -100,7 +100,7 @@ public class CatTreeBlock extends Block {
 
     /** Breaking the upper half in creative must not let the lower half drop an item (same rule as doors). */
     @Override
-    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && player.isCreative() && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
             BlockPos below = pos.below();
             BlockState lower = level.getBlockState(below);
@@ -109,7 +109,7 @@ public class CatTreeBlock extends Block {
                 level.levelEvent(player, 2001, below, Block.getId(lower));
             }
         }
-        super.playerWillDestroy(level, pos, state, player);
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override

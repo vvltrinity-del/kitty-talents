@@ -3,11 +3,11 @@ package com.kittytalents.client.twine;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -19,7 +19,7 @@ import java.lang.reflect.Proxy;
  * added to the continuous (unwrapped) {@link #yaw} and clamped {@link #pitch}, and reset to (0, 0). Keeping the cat's
  * yRot and yRotO in step stops Camera.setup() spinning across -180/+180 or rubber-banding.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineCamera {
     private static float yaw = 0.0F;
     private static float pitch = 0.0F;

@@ -15,9 +15,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -156,8 +155,7 @@ public final class GeckoLibReloadBridge {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
 
         Iterator<Map.Entry<Integer, AnimSession>> it = SESSIONS.entrySet().iterator();
@@ -240,7 +238,7 @@ public final class GeckoLibReloadBridge {
         AnimSession session = resolveSession(cat);
         if (session == null) return;
 
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         float elapsed = session.age + partialTick;
         float blend = computeEnvelope(elapsed, session.duration, session.clip);
         if (blend <= 0.001F) return;
@@ -350,7 +348,7 @@ public final class GeckoLibReloadBridge {
         // Soft knee-dip shock absorption on landing
         Integer landTicks = LAND_ABSORB_TICKS.get(id);
         if (landTicks != null && landTicks > 0 && !cat.isInSittingPose()) {
-            float pt = Minecraft.getInstance().getFrameTime();
+            float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
             float lf = Mth.clamp((landTicks - pt) / 6.0F, 0.0F, 1.0F);
             float dip = Mth.sin(lf * (float) Math.PI);
             m.body.y += dip * 0.85F;
@@ -420,7 +418,7 @@ public final class GeckoLibReloadBridge {
             if (soundOn) playLocal(mc, cat, SoundEvents.IRON_TRAPDOOR_OPEN, 0.28F, 1.85F);
         } else if (age == 18) {
             mc.level.addParticle(ParticleTypes.CRIT, cat.getX() + forwardX, baseY + 0.04D, cat.getZ() + forwardZ, 0.0D, 0.06D, 0.0D);
-            if (soundOn) playLocal(mc, cat, SoundEvents.ARMOR_EQUIP_IRON, 0.36F, 1.50F);
+            if (soundOn) playLocal(mc, cat, SoundEvents.ARMOR_EQUIP_IRON.value(), 0.36F, 1.50F);
         } else if (age == 24) {
             mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, cat.getX() + forwardX, baseY + 0.12D, cat.getZ() + forwardZ, 0.0D, 0.05D, 0.0D);
             if (soundOn) playLocal(mc, cat, SoundEvents.LEVER_CLICK, 0.32F, 1.75F);

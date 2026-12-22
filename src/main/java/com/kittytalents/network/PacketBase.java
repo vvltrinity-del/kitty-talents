@@ -8,10 +8,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import javax.annotation.Nullable;
-import java.util.function.Supplier;
 
 /**
  * Base for every Kitty Talents packet: decode (constructor) → validate → authorize ({@link CatPermissions}) → apply → sync.
@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  * Server handlers should be written as a public static {@code apply(sender, ...)} that returns whether the request
  * was applied, so GameTests can feed it malicious values directly.
  */
-public abstract class PacketBase {
+public abstract class PacketBase implements CustomPacketPayload {
 
     public abstract void toBytes(FriendlyByteBuf buf);
 
@@ -35,18 +35,18 @@ public abstract class PacketBase {
     protected void handleClient() {
     }
 
-    public final void handle(Supplier<NetworkEvent.Context> ctxSupplier) {
-        NetworkEvent.Context ctx = ctxSupplier.get();
-        boolean toServer = ctx.getDirection().getReceptionSide().isServer();
-        ctx.enqueueWork(() -> {
-            if (toServer) {
-                ServerPlayer sender = ctx.getSender();
-                if (sender != null) handleServer(sender);
-            } else {
-                handleClient();
-            }
-        });
-        ctx.setPacketHandled(true);
+    @Override
+    public final Type<? extends CustomPacketPayload> type() {
+        return PacketHandler.typeOf(getClass());
+    }
+
+    /** NeoForge calls this on the receiving side's main thread. */
+    final void handle(IPayloadContext ctx) {
+        if (ctx.flow().isServerbound()) {
+            if (ctx.player() instanceof ServerPlayer sender) handleServer(sender);
+        } else {
+            handleClient();
+        }
     }
 
     // ------------------------------------------------------------------ shared validation helpers

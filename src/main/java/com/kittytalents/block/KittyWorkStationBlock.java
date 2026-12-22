@@ -29,10 +29,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 public class KittyWorkStationBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<KittyWorkStationBlock> CODEC = simpleCodec(KittyWorkStationBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<KittyWorkStationBlock> codec() {
+        return CODEC;
+    }
+
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 10, 1, 15, 12, 15}, new double[]{1.5, 0, 1.5, 3, 10, 3}, new double[]{13, 0, 1.5, 14.5, 10, 3}, new double[]{1.5, 0, 13, 3, 10, 14.5}, new double[]{13, 0, 13, 14.5, 10, 14.5}, new double[]{2, 3, 2, 14, 4, 14}, new double[]{9, 12, 9, 14, 15, 13}));
@@ -85,10 +91,15 @@ public class KittyWorkStationBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.kittytalents.util.BlockUse.of(use(state, level, pos, player, hand, hit));
+    }
+
+    /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof KittyWorkStationBlockEntity station) {
             if (!level.isClientSide && player instanceof ServerPlayer sp) {
-                NetworkHooks.openScreen(sp, new SimpleMenuProvider(
+                sp.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new KittyWorkStationMenu(id, inv, station),
                         Component.translatable("block.kittytalents.kitty_work_station")
                 ), pos);

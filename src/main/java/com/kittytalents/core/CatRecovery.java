@@ -3,11 +3,11 @@ package com.kittytalents.core;
 import com.kittytalents.KittyTalents;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Keeps the Cat Directory's snapshots in step with the world (6.1).
@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
  *   data is written before its entities, so without this the file on disk would lag one save behind.</li>
  * </ul>
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
 public final class CatRecovery {
     private CatRecovery() {}
 

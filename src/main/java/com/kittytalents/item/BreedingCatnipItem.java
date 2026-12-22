@@ -51,7 +51,7 @@ public class BreedingCatnipItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Potent feline breeding catnip.").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("Feed two compatible Talented Cats to produce a talented kitten.").withStyle(ChatFormatting.GRAY));
     }

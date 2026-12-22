@@ -32,6 +32,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class CatBathBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<CatBathBlock> CODEC = simpleCodec(CatBathBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<CatBathBlock> codec() {
+        return CODEC;
+    }
+
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{2, 0, 2, 14, 8, 14}));
@@ -84,6 +91,11 @@ public class CatBathBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.kittytalents.util.BlockUse.of(use(state, level, pos, player, hand, hit));
+    }
+
+    /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatBathBlockEntity bath) {

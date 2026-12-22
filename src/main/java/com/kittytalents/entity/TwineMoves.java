@@ -249,7 +249,7 @@ public final class TwineMoves {
                 AABB aoe = leadCat.getBoundingBox().inflate(6.0D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, aoe, e -> e != partner && e != player && com.kittytalents.ai.CatTargeting.canHarm(leadCat, e))) {
                     target.hurt(leadCat.damageSources().mobAttack(leadCat), 14.0F);
-                    target.setSecondsOnFire(8);
+                    target.igniteForSeconds(8);
                     target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1));
                 }
                 level.sendParticles(ParticleTypes.FLAME, leadCat.getX(), leadCat.getY() + 0.3D, leadCat.getZ(), 40, 1.5D, 0.5D, 1.5D, 0.1D);

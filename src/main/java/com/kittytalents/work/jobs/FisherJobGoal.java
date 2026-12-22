@@ -68,7 +68,7 @@ public class FisherJobGoal extends AbstractCatJobGoal {
                 .withLuck(fisherRank)
                 .create(LootContextParamSets.FISHING);
 
-        LootTable table = sl.getServer().getLootData().getLootTable(BuiltInLootTables.FISHING);
+        LootTable table = sl.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
         List<ItemStack> catches = table.getRandomItems(params);
         if (catches.isEmpty()) {
             catches = List.of(new ItemStack(Items.COD));

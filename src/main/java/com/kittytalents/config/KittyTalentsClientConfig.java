@@ -1,6 +1,6 @@
 package com.kittytalents.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * Per-player display & cinematics settings (config/kittytalents-client.toml).
@@ -8,26 +8,26 @@ import net.minecraftforge.common.ForgeConfigSpec;
  * and can be toggled live in-game via Pause -> Mods -> Kitty Talents -> Config or `/ktcinematics` with zero restart.
  */
 public final class KittyTalentsClientConfig {
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
     // HUD
-    public static final ForgeConfigSpec.BooleanValue SHOW_COMPANION_HUD;
-    public static final ForgeConfigSpec.IntValue COMPANION_HUD_MAX;
-    public static final ForgeConfigSpec.IntValue COMPANION_HUD_RANGE;
-    public static final ForgeConfigSpec.BooleanValue SHOW_FRIEND_CATS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_TWINE_MARKERS;
+    public static final ModConfigSpec.BooleanValue SHOW_COMPANION_HUD;
+    public static final ModConfigSpec.IntValue COMPANION_HUD_MAX;
+    public static final ModConfigSpec.IntValue COMPANION_HUD_RANGE;
+    public static final ModConfigSpec.BooleanValue SHOW_FRIEND_CATS;
+    public static final ModConfigSpec.BooleanValue SHOW_TWINE_MARKERS;
 
     // Cinematics (6.0 — all defaulted to OFF, live in-game toggles)
-    public static final ForgeConfigSpec.BooleanValue CINEMATICS_MASTER;
-    public static final ForgeConfigSpec.BooleanValue CINEMATICS_CUTSCENES;
-    public static final ForgeConfigSpec.BooleanValue CINEMATICS_IMPACT_FRAMES;
-    public static final ForgeConfigSpec.BooleanValue CINEMATICS_CAT_ANIMATIONS;
-    public static final ForgeConfigSpec.BooleanValue CINEMATICS_CAMERA_EFFECTS;
-    public static final ForgeConfigSpec.BooleanValue CINEMATICS_LETTERBOX_BARS;
-    public static final ForgeConfigSpec.BooleanValue CINEMATICS_SOUND_CUES;
-    public static final ForgeConfigSpec.EnumValue<ImpactTriggerMode> IMPACT_TRIGGER_MODE;
-    public static final ForgeConfigSpec.EnumValue<ImpactIntensity> IMPACT_INTENSITY;
-    public static final ForgeConfigSpec.IntValue IMPACT_COOLDOWN_TICKS;
+    public static final ModConfigSpec.BooleanValue CINEMATICS_MASTER;
+    public static final ModConfigSpec.BooleanValue CINEMATICS_CUTSCENES;
+    public static final ModConfigSpec.BooleanValue CINEMATICS_IMPACT_FRAMES;
+    public static final ModConfigSpec.BooleanValue CINEMATICS_CAT_ANIMATIONS;
+    public static final ModConfigSpec.BooleanValue CINEMATICS_CAMERA_EFFECTS;
+    public static final ModConfigSpec.BooleanValue CINEMATICS_LETTERBOX_BARS;
+    public static final ModConfigSpec.BooleanValue CINEMATICS_SOUND_CUES;
+    public static final ModConfigSpec.EnumValue<ImpactTriggerMode> IMPACT_TRIGGER_MODE;
+    public static final ModConfigSpec.EnumValue<ImpactIntensity> IMPACT_INTENSITY;
+    public static final ModConfigSpec.IntValue IMPACT_COOLDOWN_TICKS;
 
     public enum ImpactTriggerMode {
         CRITS_AND_KILLS("Crits & Kills"),
@@ -84,7 +84,7 @@ public final class KittyTalentsClientConfig {
     }
 
     static {
-        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.push("hud");
         SHOW_COMPANION_HUD = b.comment("Show small health cards for your cats that are following you (or hurt) nearby.")

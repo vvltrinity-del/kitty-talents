@@ -175,7 +175,7 @@ public class CatAttackEffects {
         if (level == null || pos == null) return;
         int count = 10 + tier * 2;
         level.sendParticles(ParticleTypes.SNEEZE, pos.x, pos.y, pos.z, count, 0.3, 0.3, 0.3, 0.05);
-        level.sendParticles(ParticleTypes.ENTITY_EFFECT, pos.x, pos.y, pos.z, count / 2 + 1, 0.2, 0.2, 0.2, 0.0);
+        level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF87A363), pos.x, pos.y, pos.z, count / 2 + 1, 0.2, 0.2, 0.2, 0.0);
     }
 
     public static void spawnBleedParticles(ServerLevel level, Vec3 pos, int tier) {

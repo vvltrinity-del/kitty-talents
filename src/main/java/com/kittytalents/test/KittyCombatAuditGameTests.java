@@ -33,9 +33,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,15 +66,15 @@ public class KittyCombatAuditGameTests {
 
     /** A Twined (or AI) cat facing east at an enemy, with four friends around it. */
     private static final class Scene {
-        FakePlayer owner, friend;
+        TestPlayer owner, friend;
         TalentedCat cat, buddy;
         Villager villager;
         Wolf wolf;
         Mob foe, foe2;
         final Map<LivingEntity, Float> friendHp = new LinkedHashMap<>();
 
-        List<FakePlayer> players() {
-            List<FakePlayer> l = new ArrayList<>();
+        List<TestPlayer> players() {
+            List<TestPlayer> l = new ArrayList<>();
             if (owner != null) l.add(owner);
             if (friend != null) l.add(friend);
             return l;
@@ -140,7 +139,7 @@ public class KittyCombatAuditGameTests {
         if (e.getHealth() < hpBefore - 0.01F) return "lost health " + hpBefore + " -> " + e.getHealth();
         if (e.isOnFire()) return "was set on fire";
         for (MobEffectInstance i : e.getActiveEffects()) {
-            if (i.getEffect().getCategory() == MobEffectCategory.HARMFUL) return "got " + i.getEffect().getDescriptionId();
+            if (i.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) return "got " + i.getEffect().value().getDescriptionId();
         }
         for (FelineStatusType t : FelineStatusType.values()) {
             if (!t.isBeneficial() && FelineStatusEffects.hasStatus(e, t)) return "got status " + t;
@@ -156,7 +155,7 @@ public class KittyCombatAuditGameTests {
     }
 
     private static void end(GameTestHelper h, Scene s) {
-        for (FakePlayer p : s.players()) {
+        for (TestPlayer p : s.players()) {
             TwineManager.endForPlayer(p, null);
             KittyTalentGameTests.leave(h, p);
         }
@@ -286,7 +285,7 @@ public class KittyCombatAuditGameTests {
     }
 
     private static void aiCast(GameTestHelper h, CatAbility a) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(4, 2, 9));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(4, 2, 9));
         TalentedCat c = ownedCat(h, new BlockPos(8, 2, 9), owner, CatMode.AGGRESSIVE);
         c.setCatLevel(30);
         slot(a, c);
@@ -298,7 +297,7 @@ public class KittyCombatAuditGameTests {
         }
         c.setEnergy(FelineEnergyEngine.getMaxEnergy(c));
         c.setHealth(c.getMaxHealth() * 0.35F);
-        if (a == CatAbilities.TIDAL_SURGE) c.setSecondsOnFire(30); // Tidal Surge is the cat's fire extinguisher
+        if (a == CatAbilities.TIDAL_SURGE) c.igniteForSeconds(30); // Tidal Surge is the cat's fire extinguisher
         owner.setHealth(6.0F); // the healers also care about a hurt owner
         for (BlockPos p : new BlockPos[]{new BlockPos(14, 2, 8), new BlockPos(14, 2, 10), new BlockPos(15, 2, 9)}) foe(h, p);
         java.util.ArrayDeque<String> trail = new java.util.ArrayDeque<>();
@@ -309,7 +308,7 @@ public class KittyCombatAuditGameTests {
             var tg = c.getTarget();
             trail.addLast("t" + t[0] + (tg == null ? " no target" : " d=" + String.format("%.1f", c.distanceTo(tg)))
                     + " hp=" + Math.round(100 * c.getHealth() / c.getMaxHealth()) + "% e=" + c.getEnergy() + " p=" + a.getAiPriority(c)
-                    + " goals=" + c.goalSelector.getRunningGoals().map(w -> w.getGoal().getClass().getSimpleName()).toList());
+                    + " goals=" + c.goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning).map(w -> w.getGoal().getClass().getSimpleName()).toList());
         });
         h.succeedWhen(() -> {
             if (c.getAbilityCooldown(a.getId()) <= 0) {
@@ -388,7 +387,7 @@ public class KittyCombatAuditGameTests {
     /** Dodging next to a cow or a villager is not a "perfect dodge": no refund, and nobody passive gets slowed. */
     @GameTest(template = "arena", timeoutTicks = 20)
     public static void testDodgeNextToPassiveMobsIsNotPerfect(GameTestHelper h) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(3, 2, 3));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
             owner.moveTo(h.absolutePos(new BlockPos(18, 2, 20)).getX() + 0.5, h.absolutePos(new BlockPos(18, 2, 20)).getY(), h.absolutePos(new BlockPos(18, 2, 20)).getZ() + 0.5);
             TalentedCat c = ownedCat(h, new BlockPos(20, 2, 20), owner, CatMode.FOLLOW);
@@ -449,7 +448,7 @@ public class KittyCombatAuditGameTests {
      */
     @GameTest(template = "arena", timeoutTicks = 400)
     public static void testEveryTalentAtMaxRankInABrawl(GameTestHelper h) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(15, 2, 15));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(15, 2, 15));
         owner.setInvulnerable(true);
         List<TalentedCat> cats = new ArrayList<>();
         int i = 0;

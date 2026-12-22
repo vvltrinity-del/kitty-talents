@@ -23,14 +23,14 @@ public class CatCollarItem extends Item {
     }
 
     public static DyeColor getColor(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("CollarColor")) {
-            return DyeColor.byName(stack.getTag().getString("CollarColor"), DyeColor.RED);
+        if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("CollarColor")) {
+            return DyeColor.byName(com.kittytalents.util.ItemNbt.get(stack).getString("CollarColor"), DyeColor.RED);
         }
         return DyeColor.RED;
     }
 
     public static void setColor(ItemStack stack, DyeColor color) {
-        stack.getOrCreateTag().putString("CollarColor", color.getName());
+        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putString("CollarColor", color.getName()));
     }
 
     @Override
@@ -38,7 +38,7 @@ public class CatCollarItem extends Item {
         if (target instanceof TalentedCat cat && com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.STYLE)) {
             DyeColor color = getColor(stack);
             cat.setCollarColor(color);
-            cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.2F);
+            cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.2F);
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
@@ -51,7 +51,7 @@ public class CatCollarItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         DyeColor color = getColor(stack);
         tooltip.add(Component.literal("Color: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(color.getName().toUpperCase()).withStyle(ChatFormatting.YELLOW)));

@@ -23,9 +23,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -53,7 +52,7 @@ public class KittyLivingGameTests {
         throw new IllegalStateException("no CatTraitGoal on the cat");
     }
 
-    private static void hold(FakePlayer p, ItemStack stack) {
+    private static void hold(TestPlayer p, ItemStack stack) {
         p.setItemInHand(InteractionHand.MAIN_HAND, stack);
     }
 
@@ -64,7 +63,7 @@ public class KittyLivingGameTests {
     public static void testKittenGrowsThroughStages(GameTestHelper h) {
         h.assertTrue(GrowthStage.ofAge(-24000) == GrowthStage.NEWBORN && GrowthStage.ofAge(-12000) == GrowthStage.KITTEN
                 && GrowthStage.ofAge(-4000) == GrowthStage.JUNIOR && GrowthStage.ofAge(0) == GrowthStage.ADULT, "stage thresholds");
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         TalentedCat adult = cat(h, new BlockPos(1, 2, 1), CatTrait.NONE);
         TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatTrait.NONE);
         c.tame(owner);
@@ -72,7 +71,7 @@ public class KittyLivingGameTests {
         h.runAfterDelay(25, () -> {
             try {
                 h.assertTrue(c.getGrowthStage() == GrowthStage.NEWBORN, "a newborn should be synced as NEWBORN, got " + c.getGrowthStage());
-                h.assertTrue(c.getScale() < 0.5F && c.getBbHeight() < adult.getBbHeight() * 0.5F, "newborns are small (scale " + c.getScale() + ")");
+                h.assertTrue(c.getAgeScale() < 0.5F && c.getBbHeight() < adult.getBbHeight() * 0.5F, "newborns are small (scale " + c.getAgeScale() + ")");
                 h.assertTrue(c.getMaxHealth() < adult.getMaxHealth(), "kittens are weaker than adults");
                 // Fish: 10% of what is left. Treat: 25%.
                 c.setAge(GrowthStage.BABY_AGE); // it aged a little while we waited
@@ -85,7 +84,7 @@ public class KittyLivingGameTests {
                 c.setAge(-1);
                 c.feedGrowth(true);
                 h.assertTrue(c.getAge() == 0 && c.getGrowthStage() == GrowthStage.ADULT && !c.isBaby(), "fully grown");
-                h.assertTrue(Math.abs(c.getMaxHealth() - adult.getMaxHealth()) < 1e-4 && c.getScale() == 1.0F, "adult stats and size");
+                h.assertTrue(Math.abs(c.getMaxHealth() - adult.getMaxHealth()) < 1e-4 && c.getAgeScale() == 1.0F, "adult stats and size");
                 h.assertFalse(c.feedGrowth(true), "adults don't grow");
                 h.succeed();
             } finally {
@@ -171,7 +170,7 @@ public class KittyLivingGameTests {
 
         TalentedCat shy = cat(h, new BlockPos(2, 2, 3), CatTrait.SHY);
         TalentedCat target = cat(h, new BlockPos(3, 2, 3), CatTrait.NONE);
-        var arrowAt = h.getLevel().damageSources().arrow(new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), 0, 0, 0), z);
+        var arrowAt = h.getLevel().damageSources().arrow(new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.ARROW), null), z);
         float a = target.getHealth(), b = shy.getHealth();
         target.hurt(arrowAt, 4.0F);
         shy.hurt(arrowAt, 4.0F);
@@ -253,8 +252,8 @@ public class KittyLivingGameTests {
 
     @GameTest(template = "arena", timeoutTicks = 300)
     public static void testShyCatBacksAwayAndGreedyCatBegs(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(13, 2, 13));
-        FakePlayer stranger = joinFakeOwner(h, new BlockPos(4, 2, 4));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(13, 2, 13));
+        TestPlayer stranger = joinFakeOwner(h, new BlockPos(4, 2, 4));
         TalentedCat shy = cat(h, new BlockPos(5, 2, 5), CatTrait.SHY);
         TalentedCat greedy = cat(h, new BlockPos(6, 2, 13), CatTrait.GREEDY);
         shy.setCatMode(CatMode.WANDER);
@@ -286,7 +285,7 @@ public class KittyLivingGameTests {
     public static void testBondLevelsGainsAndPerks(GameTestHelper h) {
         h.assertTrue(CatBond.pointsFor(1) == 25 && CatBond.pointsFor(3) == 150 && CatBond.pointsFor(10) == 1375, "level thresholds");
         h.assertTrue(CatBond.levelFor(24) == 0 && CatBond.levelFor(25) == 1 && CatBond.levelFor(149) == 2 && CatBond.levelFor(99999) == 10, "levelFor");
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatTrait.NONE);
             c.tame(owner);
@@ -351,8 +350,8 @@ public class KittyLivingGameTests {
     /** Bond grows by itself: a kill next to the owner, and a minute spent near the owner. Not when the owner is away. */
     @GameTest(template = "arena", timeoutTicks = 1400)
     public static void testBondFromKillsAndTimeTogether(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(4, 2, 4));
-        FakePlayer away = joinFakeOwner(h, new BlockPos(4, 2, 4));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(4, 2, 4));
+        TestPlayer away = joinFakeOwner(h, new BlockPos(4, 2, 4));
         BlockPos far = h.absolutePos(new BlockPos(4, 2, 4)).offset(200, 0, 0);
         away.moveTo(far.getX(), far.getY(), far.getZ());
         TalentedCat near = cat(h, new BlockPos(5, 2, 5), CatTrait.NONE);

@@ -7,12 +7,12 @@ import com.kittytalents.talent.Talents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,7 +22,7 @@ import java.util.Map;
  * Registry of talent effects and the single dispatcher for their hooks (Phase 4).
  * TalentedCat calls in from tick / doHurtTarget / hurt / updateAttributes; owner and kill hooks come from events here.
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
 public final class TalentEngine {
     private static final Map<Talent, TalentEffect> EFFECTS = new LinkedHashMap<>();
 
@@ -120,7 +120,7 @@ public final class TalentEngine {
 
     /** Hunter Cat: each rank gives 10% to double an animal's drops; mastered, always (and for hostiles too). */
     @SubscribeEvent
-    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+    public static void onDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat.level().isClientSide) return;
         int rank = cat.getTalentLevel(Talents.HUNTER_CAT);
         if (rank <= 0) return;
@@ -141,8 +141,8 @@ public final class TalentEngine {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onOwnerHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide) return;
+    public static void onOwnerHurt(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide || !com.kittytalents.util.HurtTiming.lands(event)) return;
         float amount = event.getAmount();
         for (TalentedCat cat : catsGuarding(owner)) {
             for (Map.Entry<Talent, TalentEffect> e : EFFECTS.entrySet()) {

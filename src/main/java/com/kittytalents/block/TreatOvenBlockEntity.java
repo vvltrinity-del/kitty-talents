@@ -19,15 +19,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
-import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.energy.EnergyStorage;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,22 +57,22 @@ public class TreatOvenBlockEntity extends BlockEntity {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             if (slot == SLOT_OUTPUT) return false;
-            if (slot == SLOT_FUEL) return ForgeHooks.getBurnTime(stack, null) > 0;
+            if (slot == SLOT_FUEL) return stack.getBurnTime(null) > 0;
             return true;
         }
     };
 
     private final EnergyStorage energyStorage = new EnergyStorage(10000, 200, 200);
-    private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energyStorage);
-    private final LazyOptional<IItemHandler> fullItemCap = LazyOptional.of(() -> inventory);
-    private final LazyOptional<IItemHandler> topInputCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 3));
-    private final LazyOptional<IItemHandler> sideFuelCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 4));
-    private final LazyOptional<IItemHandler> bottomOutputCap = LazyOptional.of(() -> new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
+    private final IEnergyStorage energyCap = energyStorage;
+    private final IItemHandler fullItemCap = inventory;
+    private final IItemHandler topInputCap = new RangedWrapper(inventory, 0, 3);
+    private final IItemHandler sideFuelCap = new RangedWrapper(inventory, 0, 4);
+    private final IItemHandler bottomOutputCap = new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             return stack;
         }
-    });
+    };
 
     private int burnTime = 0;
     private int maxBurnTime = 0;
@@ -110,11 +107,11 @@ public class TreatOvenBlockEntity extends BlockEntity {
         ItemStack craftResult = ItemStack.EMPTY;
         int recipeCookTime = 120;
 
-        Optional<TreatBakingRecipe> recipeOpt = level.getRecipeManager()
-                .getRecipeFor(ModRecipes.TREAT_BAKING_TYPE.get(), recipeContainer, level);
+        Optional<net.minecraft.world.item.crafting.RecipeHolder<TreatBakingRecipe>> recipeOpt = level.getRecipeManager()
+                .getRecipeFor(ModRecipes.TREAT_BAKING_TYPE.get(), new com.kittytalents.recipe.KittyRecipeInput(recipeContainer.getItems()), level);
         if (recipeOpt.isPresent()) {
-            craftResult = recipeOpt.get().getResult().copy();
-            recipeCookTime = recipeOpt.get().getCookTime();
+            craftResult = recipeOpt.get().value().getResult().copy();
+            recipeCookTime = recipeOpt.get().value().getCookTime();
         } else {
             craftResult = getFallbackBakingResult(recipeContainer);
         }
@@ -125,7 +122,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
             // Consume fuel if not burning
             if (oven.burnTime <= 0) {
                 ItemStack fuel = oven.inventory.getStackInSlot(SLOT_FUEL);
-                int fuelBurn = ForgeHooks.getBurnTime(fuel, null);
+                int fuelBurn = fuel.getBurnTime(null);
                 if (fuelBurn > 0) {
                     oven.burnTime = fuelBurn;
                     oven.maxBurnTime = fuelBurn;
@@ -183,7 +180,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
         if (result.isEmpty()) return false;
         ItemStack out = inventory.getStackInSlot(SLOT_OUTPUT);
         if (out.isEmpty()) return true;
-        if (!ItemStack.isSameItemSameTags(out, result)) return false;
+        if (!ItemStack.isSameItemSameComponents(out, result)) return false;
         return out.getCount() + result.getCount() <= out.getMaxStackSize();
     }
 
@@ -232,34 +229,22 @@ public class TreatOvenBlockEntity extends BlockEntity {
         }
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ENERGY) {
-            return energyCap.cast();
-        }
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) return bottomOutputCap.cast();
-            if (side == Direction.UP) return topInputCap.cast();
-            if (side != null) return sideFuelCap.cast();
-            return fullItemCap.cast();
-        }
-        return super.getCapability(cap, side);
+    /** What pipes and hoppers see from {@code side} (null: everything). */
+    public IItemHandler itemHandler(@Nullable Direction side) {
+        if (side == Direction.DOWN) return bottomOutputCap;
+        if (side == Direction.UP) return topInputCap;
+        if (side != null) return sideFuelCap;
+        return fullItemCap;
+    }
+
+    public IEnergyStorage energy() {
+        return energyCap;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        energyCap.invalidate();
-        fullItemCap.invalidate();
-        topInputCap.invalidate();
-        sideFuelCap.invalidate();
-        bottomOutputCap.invalidate();
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Inventory", inventory.serializeNBT(registries));
         tag.putInt("BurnTime", burnTime);
         tag.putInt("MaxBurnTime", maxBurnTime);
         tag.putInt("CookProgress", cookProgress);
@@ -268,22 +253,22 @@ public class TreatOvenBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        if (tag.contains("Inventory")) inventory.deserializeNBT(tag.getCompound("Inventory"));
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        if (tag.contains("Inventory")) inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
         burnTime = tag.getInt("BurnTime");
         maxBurnTime = tag.getInt("MaxBurnTime");
         cookProgress = tag.getInt("CookProgress");
         maxCookProgress = Math.max(1, tag.getInt("MaxCookProgress"));
         if (tag.contains("Energy")) {
-            energyStorage.deserializeNBT(net.minecraft.nbt.IntTag.valueOf(tag.getInt("Energy"))); // set, not add (5.0)
+            energyStorage.deserializeNBT(registries, net.minecraft.nbt.IntTag.valueOf(tag.getInt("Energy"))); // set, not add (5.0)
         }
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
         return tag;
     }
 

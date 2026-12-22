@@ -56,7 +56,7 @@ public class GenderRibbonItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Silk ribbon of biological identity.").withStyle(ChatFormatting.LIGHT_PURPLE));
         tooltip.add(Component.literal("Right-click a Talented Cat to toggle gender (Male ♂ / Female ♀).").withStyle(ChatFormatting.GRAY));
     }

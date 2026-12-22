@@ -32,6 +32,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class CatRiceMillBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<CatRiceMillBlock> CODEC = simpleCodec(CatRiceMillBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<CatRiceMillBlock> codec() {
+        return CODEC;
+    }
+
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 0, 1, 15, 3, 15}, new double[]{4, 3, 4, 12, 9, 12}, new double[]{6.5, 9, 6.5, 9.5, 11, 9.5}, new double[]{5.5, 3, 1.5, 10.5, 4.5, 3.5}, new double[]{11.5, 7, 7.5, 14.5, 10.5, 8.5}));
@@ -84,6 +91,11 @@ public class CatRiceMillBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.kittytalents.util.BlockUse.of(use(state, level, pos, player, hand, hit));
+    }
+
+    /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatRiceMillBlockEntity mill) {
@@ -113,7 +125,7 @@ public class CatRiceMillBlock extends BaseEntityBlock {
             // Insert millable input
             if (!held.isEmpty() && CatRiceMillBlockEntity.isMillable(held)) {
                 ItemStack input = mill.getInventory().getStackInSlot(0);
-                if (input.isEmpty() || (ItemStack.isSameItemSameTags(input, held) && input.getCount() < input.getMaxStackSize())) {
+                if (input.isEmpty() || (ItemStack.isSameItemSameComponents(input, held) && input.getCount() < input.getMaxStackSize())) {
                     if (!level.isClientSide) {
                         int toAdd = Math.min(held.getCount(), 64 - input.getCount());
                         if (input.isEmpty()) {

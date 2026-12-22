@@ -3,8 +3,8 @@ package com.kittytalents.network;
 import com.kittytalents.cinematics.CinematicEventType;
 import com.kittytalents.client.cinematics.CinematicsClientDispatcher;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
+import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.util.DistExecutor;
 
 /**
  * Server -> Client broadcast for cutscenes, attack impact frames, procedural cat animations, and synced emotes.
@@ -72,7 +72,7 @@ public final class PacketCinematicEvent extends PacketBase {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> CinematicsClientDispatcher.handle(this));
     }
 
-    public CinematicEventType type() {
+    public CinematicEventType eventType() {
         return type;
     }
 

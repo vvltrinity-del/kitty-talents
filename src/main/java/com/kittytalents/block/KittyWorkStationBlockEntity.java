@@ -23,12 +23,9 @@ import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -67,14 +64,14 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         }
     };
 
-    private final LazyOptional<IItemHandler> fullHandler = LazyOptional.of(() -> inventory);
-    private final LazyOptional<IItemHandler> bottomOutputOnlyHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 0, OUTPUT_SLOTS) {
+    private final IItemHandler fullHandler = inventory;
+    private final IItemHandler bottomOutputOnlyHandler = new RangedWrapper(inventory, 0, OUTPUT_SLOTS) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             return stack;
         }
-    });
-    private final LazyOptional<IItemHandler> sideSupplyAndOutputHandler = LazyOptional.of(() -> new IItemHandler() {
+    };
+    private final IItemHandler sideSupplyAndOutputHandler = new IItemHandler() {
         @Override
         public int getSlots() {
             return UPGRADE_START; // 0..21
@@ -108,7 +105,7 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             return slot >= SUPPLY_START && slot < SUPPLY_END;
         }
-    });
+    };
 
     private final List<UUID> boundWorkers = new ArrayList<>();
     private final List<String> boundWorkerNames = new ArrayList<>();
@@ -273,28 +270,17 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         }
     }
 
-    @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) return bottomOutputOnlyHandler.cast();
-            if (side != null) return sideSupplyAndOutputHandler.cast();
-            return fullHandler.cast();
-        }
-        return super.getCapability(cap, side);
+    /** What pipes and hoppers see from {@code side} (null: everything). */
+    public IItemHandler itemHandler(@Nullable Direction side) {
+        if (side == Direction.DOWN) return bottomOutputOnlyHandler;
+        if (side != null) return sideSupplyAndOutputHandler;
+        return fullHandler;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        fullHandler.invalidate();
-        bottomOutputOnlyHandler.invalidate();
-        sideSupplyAndOutputHandler.invalidate();
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        tag.put("Inventory", inventory.serializeNBT());
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Inventory", inventory.serializeNBT(registries));
         ListTag workersTag = new ListTag();
         for (UUID id : boundWorkers) {
             CompoundTag w = new CompoundTag();
@@ -313,10 +299,10 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         if (tag.contains("Inventory")) {
-            inventory.deserializeNBT(tag.getCompound("Inventory"));
+            inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
         }
         boundWorkers.clear();
         if (tag.contains("BoundWorkers", Tag.TAG_LIST)) {
@@ -336,9 +322,9 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
         return tag;
     }
 

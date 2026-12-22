@@ -19,7 +19,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 public class TalentedCatPackLayer extends RenderLayer<TalentedCat, KTCatModel> {
-    private static final ResourceLocation PACK_TEX = new ResourceLocation("kittytalents", "textures/models/accessories/cat_backpack.png");
+    private static final ResourceLocation PACK_TEX = ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/models/accessories/cat_backpack.png");
     private final ModelPart packPart;
 
     public TalentedCatPackLayer(RenderLayerParent<TalentedCat, KTCatModel> parent) {
@@ -54,7 +54,7 @@ public class TalentedCatPackLayer extends RenderLayer<TalentedCat, KTCatModel> {
             poseStack.pushPose();
             this.getParentModel().translateToAnchor(KTCatModel.Anchor.BACK, poseStack);
             VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(PACK_TEX));
-            this.packPart.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            this.packPart.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, -1);
             poseStack.popPose();
         }
     }

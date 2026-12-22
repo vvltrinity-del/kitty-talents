@@ -98,12 +98,12 @@ public class FelineStatusHolder implements IFelineStatusCapability {
     }
 
     @Override
-    public CompoundTag serializeNBT() {
+    public CompoundTag serializeNBT(net.minecraft.core.HolderLookup.Provider registries) {
         return getActiveStatuses();
     }
 
     @Override
-    public void deserializeNBT(CompoundTag nbt) {
+    public void deserializeNBT(net.minecraft.core.HolderLookup.Provider registries, CompoundTag nbt) {
         active.clear();
         if (nbt == null) return;
         for (String key : nbt.getAllKeys()) {

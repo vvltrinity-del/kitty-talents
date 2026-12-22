@@ -10,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -88,7 +88,7 @@ public final class BaseTerrainSafety {
         if (path == null || path.getNodeCount() == 0) return true;
         for (int i = 0; i < path.getNodeCount(); i++) {
             Node n = path.getNode(i);
-            if (n.type == BlockPathTypes.WATER || isWaterAtOrBelow(level, n.asBlockPos())) {
+            if (n.type == PathType.WATER || isWaterAtOrBelow(level, n.asBlockPos())) {
                 return true;
             }
         }

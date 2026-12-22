@@ -24,14 +24,14 @@ public class CatnipTreatBagItem extends Item {
     }
 
     public int getStoredTreats(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("StoredTreats")) {
-            return stack.getTag().getInt("StoredTreats");
+        if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("StoredTreats")) {
+            return com.kittytalents.util.ItemNbt.get(stack).getInt("StoredTreats");
         }
         return 0;
     }
 
     public void setStoredTreats(ItemStack stack, int count) {
-        stack.getOrCreateTag().putInt("StoredTreats", Math.max(0, Math.min(64 * 9, count)));
+        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("StoredTreats", Math.max(0, Math.min(64 * 9, count))));
     }
 
     @Override
@@ -64,7 +64,7 @@ public class CatnipTreatBagItem extends Item {
         }
         if (count > 0) {
             setStoredTreats(held, getStoredTreats(held) + count);
-            player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.0F);
+            player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.0F);
             player.displayClientMessage(Component.literal("Stored " + count + " treats in bag! Total: " + getStoredTreats(held)).withStyle(ChatFormatting.GOLD), true);
             return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
         }
@@ -72,7 +72,7 @@ public class CatnipTreatBagItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         int treats = getStoredTreats(stack);
         tooltip.add(Component.literal("Stored Treats: " + treats + " / " + (64 * 9)).withStyle(ChatFormatting.YELLOW));
         tooltip.add(Component.literal("Right-Click air: Deposit treats from inventory").withStyle(ChatFormatting.GRAY));

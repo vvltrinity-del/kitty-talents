@@ -56,8 +56,8 @@ public class PacketBaseAreaAction extends PacketBase {
             case RESIZE -> {
                 ItemStack pin = pinIn(sender);
                 if (pin.isEmpty()) yield false;
-                pin.getOrCreateTag().putInt("ResizeId", id);
-                pin.getOrCreateTag().remove("CornerA");
+                com.kittytalents.util.ItemNbt.edit(pin, t -> t.putInt("ResizeId", id));
+                com.kittytalents.util.ItemNbt.edit(pin, t -> t.remove("CornerA"));
                 sender.displayClientMessage(Component.translatable("message.kittytalents.base_pin.resize_hint").withStyle(ChatFormatting.AQUA), true);
                 yield true;
             }

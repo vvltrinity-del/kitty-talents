@@ -54,7 +54,7 @@ public final class CatSkins {
 
     /** The "default" skin: use the breed's own look (or tabby if the breed has none). */
     public static final String DEFAULT = "";
-    public static final ResourceLocation FALLBACK_TEXTURE = new ResourceLocation("minecraft", "textures/entity/cat/tabby.png");
+    public static final ResourceLocation FALLBACK_TEXTURE = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/cat/tabby.png");
 
     private static volatile Map<ResourceLocation, Skin> byId = Map.of();
     private static volatile Map<String, ResourceLocation> breedTexture = Map.of();
@@ -125,7 +125,7 @@ public final class CatSkins {
                         GsonHelper.getAsJsonArray(json, "breed_default_for").forEach(b -> breeds.add(b.getAsString()));
                     }
                     skins.add(new Skin(e.getKey(), GsonHelper.getAsString(json, "name", e.getKey().getPath()),
-                            new ResourceLocation(GsonHelper.getAsString(json, "texture")),
+                            ResourceLocation.parse(GsonHelper.getAsString(json, "texture")),
                             GsonHelper.getAsInt(json, "order", 1000), List.copyOf(breeds)));
                 } catch (Exception ex) {
                     KittyTalents.LOGGER.error("[Skins] bad skin file {}: {}", e.getKey(), ex.toString());

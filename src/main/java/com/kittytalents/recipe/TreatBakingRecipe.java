@@ -1,20 +1,17 @@
 package com.kittytalents.recipe;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.kittytalents.registry.ModRecipes;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.Container;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.crafting.CraftingHelper;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,15 +19,13 @@ import java.util.List;
 /**
  * Data-driven recipe for the Treat Oven (type: "kittytalents:treat_baking").
  */
-public class TreatBakingRecipe implements Recipe<Container> {
-    private final ResourceLocation id;
+public class TreatBakingRecipe implements Recipe<RecipeInput> {
     private final NonNullList<Ingredient> ingredients;
     private final ItemStack result;
     private final int cookTime;
     private final float experience;
 
-    public TreatBakingRecipe(ResourceLocation id, NonNullList<Ingredient> ingredients, ItemStack result, int cookTime, float experience) {
-        this.id = id;
+    public TreatBakingRecipe(NonNullList<Ingredient> ingredients, ItemStack result, int cookTime, float experience) {
         this.ingredients = ingredients;
         this.result = result;
         this.cookTime = Math.max(20, cookTime);
@@ -50,9 +45,9 @@ public class TreatBakingRecipe implements Recipe<Container> {
      * Checks if inputs in slots 0..2 of the container satisfy all recipe ingredients (shapeless).
      */
     @Override
-    public boolean matches(Container container, Level level) {
+    public boolean matches(RecipeInput container, Level level) {
         List<ItemStack> inputs = new ArrayList<>();
-        int slotCount = Math.min(3, container.getContainerSize());
+        int slotCount = Math.min(3, container.size());
         for (int i = 0; i < slotCount; i++) {
             ItemStack s = container.getItem(i);
             if (!s.isEmpty()) inputs.add(s);
@@ -75,7 +70,7 @@ public class TreatBakingRecipe implements Recipe<Container> {
     }
 
     @Override
-    public ItemStack assemble(Container container, RegistryAccess registryAccess) {
+    public ItemStack assemble(RecipeInput container, HolderLookup.Provider registries) {
         return result.copy();
     }
 
@@ -90,13 +85,8 @@ public class TreatBakingRecipe implements Recipe<Container> {
     }
 
     @Override
-    public ItemStack getResultItem(RegistryAccess registryAccess) {
+    public ItemStack getResultItem(HolderLookup.Provider registries) {
         return result;
-    }
-
-    @Override
-    public ResourceLocation getId() {
-        return id;
     }
 
     @Override
@@ -110,42 +100,25 @@ public class TreatBakingRecipe implements Recipe<Container> {
     }
 
     public static class Serializer implements RecipeSerializer<TreatBakingRecipe> {
-        @Override
-        public TreatBakingRecipe fromJson(ResourceLocation id, JsonObject json) {
-            JsonArray ingArr = GsonHelper.getAsJsonArray(json, "ingredients");
-            NonNullList<Ingredient> ingredients = NonNullList.create();
-            for (JsonElement el : ingArr) {
-                Ingredient ing = Ingredient.fromJson(el);
-                if (!ing.isEmpty()) ingredients.add(ing);
-            }
-            ItemStack result = CraftingHelper.getItemStack(GsonHelper.getAsJsonObject(json, "result"), true, true);
-            int cookTime = GsonHelper.getAsInt(json, "cook_time", 160);
-            float exp = GsonHelper.getAsFloat(json, "experience", 0.35F);
-            return new TreatBakingRecipe(id, ingredients, result, cookTime, exp);
-        }
+        private static final MapCodec<TreatBakingRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Ingredient.CODEC_NONEMPTY.listOf(1, 3).fieldOf("ingredients").forGetter(r -> r.ingredients),
+                KittyRecipeCodecs.STACK.codec().fieldOf("result").forGetter(r -> r.result),
+                Codec.INT.optionalFieldOf("cook_time", 160).forGetter(r -> r.cookTime),
+                Codec.FLOAT.optionalFieldOf("experience", 0.35F).forGetter(r -> r.experience)
+        ).apply(i, (ingredients, result, cookTime, experience) ->
+                new TreatBakingRecipe(NonNullList.copyOf(ingredients), result, cookTime, experience)));
+        private static final StreamCodec<RegistryFriendlyByteBuf, TreatBakingRecipe> STREAM_CODEC = StreamCodec.composite(
+                Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), r -> r.ingredients,
+                ItemStack.STREAM_CODEC, r -> r.result,
+                ByteBufCodecs.VAR_INT, r -> r.cookTime,
+                ByteBufCodecs.FLOAT, r -> r.experience,
+                (ingredients, result, cookTime, experience) ->
+                        new TreatBakingRecipe(NonNullList.copyOf(ingredients), result, cookTime, experience));
 
         @Override
-        public @Nullable TreatBakingRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buf) {
-            int size = buf.readVarInt();
-            NonNullList<Ingredient> ingredients = NonNullList.withSize(size, Ingredient.EMPTY);
-            for (int i = 0; i < size; i++) {
-                ingredients.set(i, Ingredient.fromNetwork(buf));
-            }
-            ItemStack result = buf.readItem();
-            int cookTime = buf.readVarInt();
-            float exp = buf.readFloat();
-            return new TreatBakingRecipe(id, ingredients, result, cookTime, exp);
-        }
+        public MapCodec<TreatBakingRecipe> codec() { return CODEC; }
 
         @Override
-        public void toNetwork(FriendlyByteBuf buf, TreatBakingRecipe recipe) {
-            buf.writeVarInt(recipe.ingredients.size());
-            for (Ingredient ing : recipe.ingredients) {
-                ing.toNetwork(buf);
-            }
-            buf.writeItem(recipe.result);
-            buf.writeVarInt(recipe.cookTime);
-            buf.writeFloat(recipe.experience);
-        }
+        public StreamCodec<RegistryFriendlyByteBuf, TreatBakingRecipe> streamCodec() { return STREAM_CODEC; }
     }
 }

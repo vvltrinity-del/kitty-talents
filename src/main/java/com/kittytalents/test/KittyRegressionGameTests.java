@@ -23,8 +23,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -93,8 +93,8 @@ public class KittyRegressionGameTests {
             TalentedCat c = ownedCat(h, fp, new BlockPos(2, 2, 2));
             h.assertFalse(PacketChangeCatSkin.apply(fp, c.getId(), "testpack:sunset"), "Unknown skin must be refused");
             var list = new java.util.ArrayList<>(before);
-            list.add(new com.kittytalents.skin.CatSkins.Skin(new net.minecraft.resources.ResourceLocation("testpack", "sunset"), "Sunset",
-                    new net.minecraft.resources.ResourceLocation("testpack", "textures/sunset.png"), 5, java.util.List.of()));
+            list.add(new com.kittytalents.skin.CatSkins.Skin(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("testpack", "sunset"), "Sunset",
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("testpack", "textures/sunset.png"), 5, java.util.List.of()));
             com.kittytalents.skin.CatSkins.set(list);
             h.assertTrue(PacketChangeCatSkin.apply(fp, c.getId(), "testpack:sunset") && "testpack:sunset".equals(c.getSkin()), "Pack skin should apply");
             var saved = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
@@ -248,7 +248,7 @@ public class KittyRegressionGameTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testKillStatisticsAreRecorded(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
-        c.setTame(true);
+        c.setTame(true, true);
         c.setCatMode(CatMode.STAY);
         Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(3, 2, 2));
         z.setHealth(1.0F);
@@ -283,12 +283,12 @@ public class KittyRegressionGameTests {
     }
 
     /** Test-only RegisterCatGoalsEvent listener (the way an addon would use the API). */
-    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = KittyTalents.MODID)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
     public static final class ApiListener {
-        @net.minecraftforge.eventbus.api.SubscribeEvent
+        @net.neoforged.bus.api.SubscribeEvent
         public static void addMarker(com.kittytalents.api.event.RegisterCatGoalsEvent event) {
             // GameTest runs only: this class ships in the jar, real games must not get the marker goal.
-            if (System.getProperty("forge.enabledGameTestNamespaces") == null) return;
+            if (System.getProperty("neoforge.enabledGameTestNamespaces") == null) return;
             event.addGoal(com.kittytalents.api.CatGoalBand.NEEDS, new ApiMarkerGoal());
         }
     }
@@ -312,7 +312,7 @@ public class KittyRegressionGameTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testInfernoMasteryMakesCatFireImmune(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
-        c.setTame(true);
+        c.setTame(true, true);
         c.setCatMode(CatMode.STAY);
         var ds = h.getLevel().damageSources();
         c.setTalentLevel(Talents.INFERNO_CAT, Talents.INFERNO_CAT.getMaxLevel() - 1);
@@ -330,7 +330,7 @@ public class KittyRegressionGameTests {
         h.assertTrue(hurtBy.length() == 0, "Phoenix cat was hurt by: " + hurtBy);
         // Truly fire-immune: it doesn't catch fire either.
         h.assertTrue(c.fireImmune(), "Phoenix cat should be fire immune");
-        c.setSecondsOnFire(5);
+        c.igniteForSeconds(5);
         h.runAfterDelay(5, () -> {
             h.assertTrue(!c.isOnFire(), "Phoenix cat should not stay on fire");
             h.succeed();
@@ -446,7 +446,7 @@ public class KittyRegressionGameTests {
     @GameTest(template = "arena", timeoutTicks = 60)
     public static void testSkyFelineGlideNeverSpeedsUp(GameTestHelper h) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(16, 22, 16));
-        c.setTame(true);
+        c.setTame(true, true);
         c.setCatMode(CatMode.WANDER);
         c.setNoAi(true); // physics only
         c.setTalentLevel(Talents.SKY_FELINE, Talents.SKY_FELINE.getMaxLevel());

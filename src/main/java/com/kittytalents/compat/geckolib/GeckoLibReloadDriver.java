@@ -1,6 +1,6 @@
 package com.kittytalents.compat.geckolib;
 
-import com.eliotlash.mclib.math.IValue;
+import software.bernie.geckolib.loading.math.MathValue;
 import com.kittytalents.client.model.KTCatModel;
 import com.kittytalents.entity.TalentedCat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -11,12 +11,12 @@ import net.minecraft.util.Mth;
 import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.core.animation.Animation;
-import software.bernie.geckolib.core.animation.EasingType;
-import software.bernie.geckolib.core.keyframe.AnimationPoint;
-import software.bernie.geckolib.core.keyframe.BoneAnimation;
-import software.bernie.geckolib.core.keyframe.Keyframe;
-import software.bernie.geckolib.core.keyframe.KeyframeStack;
+import software.bernie.geckolib.animation.Animation;
+import software.bernie.geckolib.animation.EasingType;
+import software.bernie.geckolib.animation.keyframe.AnimationPoint;
+import software.bernie.geckolib.animation.keyframe.BoneAnimation;
+import software.bernie.geckolib.animation.keyframe.Keyframe;
+import software.bernie.geckolib.animation.keyframe.KeyframeStack;
 import software.bernie.geckolib.loading.object.BakedAnimations;
 
 import java.util.List;
@@ -115,9 +115,9 @@ public final class GeckoLibReloadDriver {
     }
 
     private static BonePose sampleBone(BoneAnimation boneAnim, double tick) {
-        KeyframeStack<Keyframe<IValue>> pos = boneAnim.positionKeyFrames();
-        KeyframeStack<Keyframe<IValue>> rot = boneAnim.rotationKeyFrames();
-        KeyframeStack<Keyframe<IValue>> scl = boneAnim.scaleKeyFrames();
+        KeyframeStack<Keyframe<MathValue>> pos = boneAnim.positionKeyFrames();
+        KeyframeStack<Keyframe<MathValue>> rot = boneAnim.rotationKeyFrames();
+        KeyframeStack<Keyframe<MathValue>> scl = boneAnim.scaleKeyFrames();
         return new BonePose(
                 sampleTrack(pos.xKeyframes(), tick, 0.0F),
                 sampleTrack(pos.yKeyframes(), tick, 0.0F),
@@ -131,10 +131,10 @@ public final class GeckoLibReloadDriver {
         );
     }
 
-    private static float sampleTrack(List<Keyframe<IValue>> frames, double tick, float defaultVal) {
+    private static float sampleTrack(List<Keyframe<MathValue>> frames, double tick, float defaultVal) {
         if (frames == null || frames.isEmpty()) return defaultVal;
         double total = 0.0D;
-        for (Keyframe<IValue> kf : frames) {
+        for (Keyframe<MathValue> kf : frames) {
             double len = kf.length();
             if (len <= 1.0E-6D) {
                 if (tick <= total) {
@@ -192,7 +192,7 @@ public final class GeckoLibReloadDriver {
         }
 
         if (hasRot) {
-            float pivotY = 0.35F * cat.getCatScale() * cat.getScale();
+            float pivotY = 0.35F * cat.getCatScale() * cat.getAgeScale();
             pose.translate(0.0F, pivotY, 0.0F);
             pose.mulPose(Axis.YP.rotation(-bodyYawRad));
             if (Math.abs(ry) > 0.001F) pose.mulPose(Axis.YP.rotation(ry));

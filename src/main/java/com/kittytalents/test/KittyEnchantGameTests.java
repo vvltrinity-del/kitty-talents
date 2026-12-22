@@ -12,8 +12,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 6.1: armor enchantments work on cats (they used to do nothing), and worn gear is counted once (armor used to be
@@ -35,10 +35,9 @@ public class KittyEnchantGameTests {
         return z;
     }
 
-    private static ItemStack enchanted(net.minecraft.world.item.Item item, net.minecraft.world.item.enchantment.Enchantment ench, int level) {
+    private static ItemStack enchanted(net.minecraft.world.item.Item item, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> ench, int level) {
         ItemStack s = new ItemStack(item);
-        s.enchant(ench, level);
-        return s;
+        return com.kittytalents.util.Enchants.enchant(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().registryAccess(), s, ench, level);
     }
 
     /** Worn armor and a held sword reach the attributes through vanilla's modifiers, exactly once. */
@@ -67,7 +66,7 @@ public class KittyEnchantGameTests {
         net.minecraft.world.item.Item[] iron = { Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS };
         for (int slot = 1; slot <= 4; slot++) {
             plain.setArmorSlotItem(slot, new ItemStack(iron[slot - 1]));
-            prot.setArmorSlotItem(slot, enchanted(iron[slot - 1], Enchantments.ALL_DAMAGE_PROTECTION, 4));
+            prot.setArmorSlotItem(slot, enchanted(iron[slot - 1], Enchantments.PROTECTION, 4));
         }
         Mob z = zombie(h, new BlockPos(3, 2, 3));
         h.runAfterDelay(5, () -> {

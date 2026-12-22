@@ -15,9 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -66,7 +65,7 @@ public class KittyPlaytestFixGameTests {
     /** Mounting makes a sitting cat stand up, and a ridden cat cannot be sat down. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void testCannotRideASittingCat(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.tame(p);
         c.setTalentLevel(Talents.CAT_MOUNT, 1);
@@ -92,7 +91,7 @@ public class KittyPlaytestFixGameTests {
     /** A stick opens the screen and nothing else: neither hand's pass may mount the cat. Twine works from the saddle. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testStickNeverMountsAndTwineDismounts(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
             c.tame(p);

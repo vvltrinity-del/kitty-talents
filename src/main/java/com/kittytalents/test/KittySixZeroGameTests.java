@@ -23,8 +23,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -54,7 +54,7 @@ public class KittySixZeroGameTests {
                 CinematicEventType.ULTIMATE_CAST, 42, 0xFFF97316, "SOUL FLAME BARRAGE", "Fire Ultimate", 1.5F, true);
         out.toBytes(buf);
         PacketCinematicEvent in = new PacketCinematicEvent(buf);
-        h.assertTrue(in.type() == CinematicEventType.ULTIMATE_CAST, "Event type mismatch");
+        h.assertTrue(in.eventType() == CinematicEventType.ULTIMATE_CAST, "Event type mismatch");
         h.assertTrue(in.catEntityId() == 42, "Entity ID mismatch");
         h.assertTrue(in.accentArgb() == 0xFFF97316, "Accent mismatch");
         h.assertTrue("SOUL FLAME BARRAGE".equals(in.title()), "Title mismatch");
@@ -85,14 +85,14 @@ public class KittySixZeroGameTests {
         UUID ownerId = UUID.randomUUID();
 
         TalentedCat captain = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
-        captain.setTame(true);
+        captain.setTame(true, true);
         captain.setOwnerUUID(ownerId);
         captain.setBondPoints(com.kittytalents.core.living.CatBond.pointsFor(TalentedCat.CAPTAIN_BOND));
         h.assertTrue(captain.promoteToCaptain(), "Captain promotion should succeed at bond 10");
         captain.setCatMode(CatMode.AGGRESSIVE);
 
         TalentedCat wingman = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 2));
-        wingman.setTame(true);
+        wingman.setTame(true, true);
         wingman.setOwnerUUID(ownerId);
         wingman.setCatMode(CatMode.AGGRESSIVE);
 

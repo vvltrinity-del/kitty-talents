@@ -1,7 +1,7 @@
 package com.kittytalents.core;
 
 import com.kittytalents.KittyTalents;
-import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +19,7 @@ public final class KittyGuide {
     /** Grants the guide step {@code step} to {@code player} (no-op if done or missing). */
     public static void award(ServerPlayer player, String step) {
         if (player == null || player.getServer() == null) return;
-        Advancement adv = player.getServer().getAdvancements().getAdvancement(new ResourceLocation(KittyTalents.MODID, "guide/" + step));
+        AdvancementHolder adv = player.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "guide/" + step));
         if (adv == null) return;
         AdvancementProgress progress = player.getAdvancements().getOrStartProgress(adv);
         if (progress.isDone()) return;

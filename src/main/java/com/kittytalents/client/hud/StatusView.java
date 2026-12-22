@@ -55,7 +55,7 @@ public final class StatusView {
     private static ResourceLocation icon(FelineStatusType t) {
         return switch (t) {
             case BURN, FREEZE, SHOCK, POISON, BLEED, MARKED, FORTIFIED ->
-                    new ResourceLocation("kittytalents", "textures/gui/icons/status_" + t.name().toLowerCase() + ".png");
+                    ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/gui/icons/status_" + t.name().toLowerCase() + ".png");
             default -> null;
         };
     }

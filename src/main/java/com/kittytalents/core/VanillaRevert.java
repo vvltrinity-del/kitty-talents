@@ -13,10 +13,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +31,7 @@ import java.util.List;
  * Cats (same UUID, talents, level, bond) as they load.</li>
  * </ul>
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
 public final class VanillaRevert {
     private VanillaRevert() {}
 
@@ -43,14 +42,14 @@ public final class VanillaRevert {
     public static final class State extends SavedData {
         boolean removing;
         static State get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(t -> {
+            return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, (t, registries) -> {
                 State s = new State();
                 s.removing = t.getBoolean("Removing");
                 return s;
-            }, State::new, "kittytalents_removal");
+            }), "kittytalents_removal");
         }
         @Override
-        public CompoundTag save(CompoundTag tag) {
+        public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
             tag.putBoolean("Removing", removing);
             return tag;
         }
@@ -116,7 +115,7 @@ public final class VanillaRevert {
         vanilla.setVariant(cat.getVariant());
         vanilla.setCollarColor(cat.getCollarColor());
         if (cat.isTame() && cat.getOwnerUUID() != null) {
-            vanilla.setTame(true);
+            vanilla.setTame(true, true);
             vanilla.setOwnerUUID(cat.getOwnerUUID());
         }
         vanilla.setOrderedToSit(cat.isOrderedToSit());
@@ -174,18 +173,17 @@ public final class VanillaRevert {
      * so without this they would stay loaded forever, even after Kitty Talents is removed.
      */
     @SubscribeEvent
-    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         runPending();
         for (Forced f : FORCED) f.level().setChunkForced(f.chunk().x, f.chunk().z, false);
         FORCED.clear();
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         if (!PENDING.isEmpty()) runPending();
         if (FORCED.isEmpty()) return;
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         FORCED.removeIf(f -> {
             if (server.getTickCount() < f.until()) return false;

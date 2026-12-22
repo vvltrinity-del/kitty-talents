@@ -31,7 +31,7 @@ public class VenomFangAbility extends CatAbility {
     public float getAiPriority(TalentedCat cat) {
         // Must match execute()'s bite range (< 4 blocks), otherwise the AI keeps picking a cast that always fails.
         // Undead are immune to Poison and Bleed: don't waste Energy on them.
-        if (cat.getTarget() != null && cat.getTarget().getMobType() == net.minecraft.world.entity.MobType.UNDEAD) return 0.2f;
+        if (cat.getTarget() != null && cat.getTarget().getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)) return 0.2f;
         if (cat.getTarget() != null && cat.distanceToSqr(cat.getTarget()) < 16.0D) {
             return 1.7f;
         }

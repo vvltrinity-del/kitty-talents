@@ -84,7 +84,7 @@ public class CombatTab implements CatTab {
 
     static ResourceLocation abilityIcon(String id) {
         return ICON_CACHE.computeIfAbsent(id, k -> {
-            ResourceLocation rl = new ResourceLocation("kittytalents", "textures/ability/" + k + ".png");
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath("kittytalents", "textures/ability/" + k + ".png");
             return Minecraft.getInstance().getResourceManager().getResource(rl).isPresent() ? rl : HomeTab.icon("ultimate_star");
         });
     }

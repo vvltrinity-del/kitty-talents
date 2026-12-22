@@ -15,8 +15,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -83,7 +83,7 @@ public class KittyAiGameTests {
             }
             h.succeedWhen(() -> {
                 for (int i = 0; i < cats.length; i++) {
-                    h.assertTrue(cats[i].getTarget() == zombies[i], modes.get(i) + " cat did not fight back (target=" + cats[i].getTarget() + ", lastHurtBy=" + cats[i].getLastHurtByMob() + ", sit=" + cats[i].isOrderedToSit() + ", goals=" + cats[i].goalSelector.getRunningGoals().map(w -> w.getGoal().getClass().getSimpleName()).toList() + ", items=" + cats[i].level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, cats[i].getBoundingBox().inflate(14)).stream().map(e -> e.getItem() + "@" + e.blockPosition()).toList() + ")");
+                    h.assertTrue(cats[i].getTarget() == zombies[i], modes.get(i) + " cat did not fight back (target=" + cats[i].getTarget() + ", lastHurtBy=" + cats[i].getLastHurtByMob() + ", sit=" + cats[i].isOrderedToSit() + ", goals=" + cats[i].goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning).map(w -> w.getGoal().getClass().getSimpleName()).toList() + ", items=" + cats[i].level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, cats[i].getBoundingBox().inflate(14)).stream().map(e -> e.getItem() + "@" + e.blockPosition()).toList() + ")");
                 }
             });
         });
@@ -215,9 +215,9 @@ public class KittyAiGameTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testLoadoutPacketValidatesAndAuthorizes(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatMode.FOLLOW);
-        var owner = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        var owner = TestPlayer.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_owner"));
-        var stranger = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        var stranger = TestPlayer.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_stranger"));
         BlockPos at = h.absolutePos(new BlockPos(2, 2, 3));
         owner.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -289,7 +289,7 @@ public class KittyAiGameTests {
                 lastMs[0] = catMs;
                 log.info("{} cats: {} ms/tick for the cats ({} us per cat), whole server {} ms/tick", step,
                         String.format("%.3f", catMs), String.format("%.1f", step == 0 ? 0 : catMs * 1000.0 / step),
-                        String.format("%.2f", server.getAverageTickTime()));
+                        String.format("%.2f", server.getAverageTickTimeNanos() / 1.0E6F));
             });
             t += 270;
         }
@@ -362,7 +362,7 @@ public class KittyAiGameTests {
                 if (trail.size() >= 8) trail.removeFirst();
                 trail.addLast("t" + tick[0] + " d=" + String.format("%.1f", c.distanceTo(z)) + " ground=" + c.onGround()
                         + " y=" + String.format("%.2f", c.getY() - h.absolutePos(BlockPos.ZERO).getY())
-                        + " goals=" + c.goalSelector.getRunningGoals().map(w -> w.getGoal().getClass().getSimpleName()).toList()
+                        + " goals=" + c.goalSelector.getAvailableGoals().stream().filter(net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning).map(w -> w.getGoal().getClass().getSimpleName()).toList()
                         + " nav=" + (c.getNavigation().isDone() ? "done" : c.getNavigation().isStuck() ? "stuck" : "path")
                         + " v=" + String.format("%.3f", c.getDeltaMovement().horizontalDistance())
                         + " spd=" + String.format("%.3f", c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED))
@@ -385,7 +385,7 @@ public class KittyAiGameTests {
         TalentedCat c = cat(h, new BlockPos(8, 2, 8), CatMode.FOLLOW);
         c.setEnergy(100);
         int energy = c.getEnergy();
-        var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), 0, 0, 0);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(h.getLevel(), 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
         net.minecraft.world.phys.Vec3 from = h.absoluteVec(new net.minecraft.world.phys.Vec3(8.5, 3.0, 13.5));
         arrow.setPos(from);
         arrow.setNoGravity(true);

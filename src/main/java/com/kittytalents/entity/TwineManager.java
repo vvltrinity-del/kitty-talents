@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.Map;
@@ -94,9 +93,9 @@ public final class TwineManager {
         register(player.getUUID(), cat.getUUID());
         DORMANT_POSITIONS.put(player.getUUID(), player.position());
         hideDormantBody(player);
-        cat.setMaxUpStep(1.0F);
+        cat.setStepHeight(1.0D);
 
-        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new PacketSyncTwine(cat.getId(), true));
+        PacketHandler.sendTo(player, new PacketSyncTwine(cat.getId(), true));
         player.playNotifySound(ModSounds.TWINE_ENTER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         com.kittytalents.core.KittyGuide.award(player, com.kittytalents.core.KittyGuide.TWINE);
         player.displayClientMessage(Component.literal("✦ Twined with " + cat.getName().getString() + "! Controlling companion. ✦").withStyle(ChatFormatting.GREEN), true);
@@ -131,7 +130,7 @@ public final class TwineManager {
         for (UUID body : DORMANT_BODY_STATES.keySet()) sessions.put(body, SESSIONS.getOrDefault(body, new UUID(0L, 0L)));
         var packet = new com.kittytalents.network.PacketSyncTwineBodies(sessions);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p instanceof net.minecraftforge.common.util.FakePlayer) continue;
+            if (p.isFakePlayer()) continue;
             com.kittytalents.network.PacketHandler.sendToPlayer(packet, p);
         }
     }
@@ -181,7 +180,7 @@ public final class TwineManager {
                 catId = cat.getId();
                 if (cat.isTwinedWith(player)) {
                     cat.clearTwineState();
-                    cat.setMaxUpStep(0.6F);
+                    cat.setStepHeight(0.6D);
                 }
             }
         }
@@ -195,7 +194,7 @@ public final class TwineManager {
         UUID mapped = REVERSE_SESSIONS.remove(cat.getUUID());
         if (playerUuid == null) playerUuid = mapped;
         cat.clearTwineState();
-        cat.setMaxUpStep(0.6F);
+        cat.setStepHeight(0.6D);
         if (playerUuid == null) return;
 
         // Only end the player's session if it is still this cat's (they may have moved on to another cat).
@@ -232,7 +231,7 @@ public final class TwineManager {
     }
 
     private static void finish(ServerPlayer player, int catId, @Nullable String reason) {
-        PacketHandler.INSTANCE.send(PacketDistributor.PLAYER.with(() -> player), new PacketSyncTwine(catId, false));
+        PacketHandler.sendTo(player, new PacketSyncTwine(catId, false));
         player.playNotifySound(ModSounds.TWINE_EXIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         if (reason != null && !reason.isEmpty()) {
             player.displayClientMessage(Component.literal(reason).withStyle(ChatFormatting.YELLOW), true);

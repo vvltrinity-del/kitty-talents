@@ -20,13 +20,13 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Locale;
 import java.util.Map;
@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class CinematicTriggers {
     private static final TagKey<EntityType<?>> FORGE_BOSSES =
-            TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("forge", "bosses"));
+            TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("c", "bosses"));
 
     private static final String COMPAT_ROOT_TAG = "kittytalentscompat";
     private static final String APOTHECAT_KEY = "apothecat";
@@ -49,7 +49,7 @@ public final class CinematicTriggers {
     private CinematicTriggers() {}
 
     public static void init() {
-        MinecraftForge.EVENT_BUS.register(CinematicTriggers.class);
+        NeoForge.EVENT_BUS.register(CinematicTriggers.class);
     }
 
     /** Direct 6.0 Pillar 1 hook called from {@link CatAbility#tryCast} whenever an Ultimate fires. */
@@ -133,7 +133,7 @@ public final class CinematicTriggers {
     }
 
     @SubscribeEvent
-    public static void onCatTick(LivingEvent.LivingTickEvent event) {
+    public static void onCatTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof TalentedCat cat) || cat.level().isClientSide) return;
         if (!cat.isAlive()) return;
 
@@ -277,15 +277,14 @@ public final class CinematicTriggers {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onLivingDamage(LivingDamageEvent event) {
-        if (event.isCanceled()) return;
+    public static void onLivingDamage(LivingDamageEvent.Pre event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide) return;
 
         TalentedCat attacker = resolveAttackerCat(event.getSource().getEntity(), event.getSource().getDirectEntity());
         if (attacker == null || !attacker.isTame()) return;
 
-        float dmg = event.getAmount();
+        float dmg = com.kittytalents.util.HurtTiming.healthLoss(event);
         if (dmg <= 0.5F) return;
 
         boolean gunAttack = attacker.hasEquippedGun() && (attacker.tickCount - attacker.getLastShotTick()) <= 5;

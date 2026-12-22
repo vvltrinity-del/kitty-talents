@@ -54,7 +54,7 @@ public class HealingTreatItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Restorative feline herbal treat.").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("Heals 14 HP and restores 30 Hunger.").withStyle(ChatFormatting.GRAY));
     }

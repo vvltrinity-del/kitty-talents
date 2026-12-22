@@ -58,7 +58,7 @@ public class CatLaserPointerItem extends Item {
                     cat.setCatMode(nextMode);
                 }
                 player.sendSystemMessage(Component.translatable("message.kittytalents.mode_switched", nextMode.getDisplayName()));
-                player.playSound(SoundEvents.UI_BUTTON_CLICK.get(), 0.6F, 1.2F);
+                player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F, 1.2F);
             }
         } else {
             // Normal click directs cats to navigate to the laser dot!

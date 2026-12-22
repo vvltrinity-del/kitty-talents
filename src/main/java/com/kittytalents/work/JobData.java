@@ -126,11 +126,11 @@ public class JobData {
         this.tunnelDirection = (dir != null && dir.getAxis().isHorizontal()) ? dir : Direction.NORTH;
     }
 
-    public CompoundTag save() {
+    public CompoundTag save(net.minecraft.core.HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putString("Job", job.getId());
         if (stationPos != null) {
-            tag.put("StationPos", NbtUtils.writeBlockPos(stationPos));
+            tag.put("StationPos", com.kittytalents.util.NbtPos.write(stationPos));
         }
         if (workArea != null) {
             tag.putIntArray("WorkArea", new int[]{
@@ -139,14 +139,14 @@ public class JobData {
             });
         }
         ListTag inList = new ListTag();
-        for (BlockPos p : linkedInputs) inList.add(NbtUtils.writeBlockPos(p));
+        for (BlockPos p : linkedInputs) inList.add(com.kittytalents.util.NbtPos.write(p));
         tag.put("LinkedInputs", inList);
 
         ListTag outList = new ListTag();
-        for (BlockPos p : linkedOutputs) outList.add(NbtUtils.writeBlockPos(p));
+        for (BlockPos p : linkedOutputs) outList.add(com.kittytalents.util.NbtPos.write(p));
         tag.put("LinkedOutputs", outList);
 
-        tag.put("Filter", filter.save());
+        tag.put("Filter", filter.save(registries));
         tag.putBoolean("ClockedIn", clockedIn);
         tag.putLong("LastWorkTick", lastWorkTick);
         tag.putInt("JobXp", jobXp);
@@ -158,10 +158,10 @@ public class JobData {
         return tag;
     }
 
-    public void load(CompoundTag tag) {
+    public void load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         if (tag == null) return;
         this.job = CatJob.fromId(tag.getString("Job"));
-        this.stationPos = tag.contains("StationPos") ? NbtUtils.readBlockPos(tag.getCompound("StationPos")) : null;
+        this.stationPos = tag.contains("StationPos") ? com.kittytalents.util.NbtPos.read(tag.getCompound("StationPos")) : null;
         if (tag.contains("WorkArea")) {
             int[] arr = tag.getIntArray("WorkArea");
             if (arr.length == 6) {
@@ -174,18 +174,18 @@ public class JobData {
         if (tag.contains("LinkedInputs", Tag.TAG_LIST)) {
             ListTag inList = tag.getList("LinkedInputs", Tag.TAG_COMPOUND);
             for (int i = 0; i < inList.size(); i++) {
-                linkedInputs.add(NbtUtils.readBlockPos(inList.getCompound(i)));
+                linkedInputs.add(com.kittytalents.util.NbtPos.read(inList.getCompound(i)));
             }
         }
         linkedOutputs.clear();
         if (tag.contains("LinkedOutputs", Tag.TAG_LIST)) {
             ListTag outList = tag.getList("LinkedOutputs", Tag.TAG_COMPOUND);
             for (int i = 0; i < outList.size(); i++) {
-                linkedOutputs.add(NbtUtils.readBlockPos(outList.getCompound(i)));
+                linkedOutputs.add(com.kittytalents.util.NbtPos.read(outList.getCompound(i)));
             }
         }
         if (tag.contains("Filter", Tag.TAG_COMPOUND)) {
-            filter.load(tag.getCompound("Filter"));
+            filter.load(tag.getCompound("Filter"), registries);
         }
         this.clockedIn = !tag.contains("ClockedIn") || tag.getBoolean("ClockedIn");
         this.lastWorkTick = tag.getLong("LastWorkTick");

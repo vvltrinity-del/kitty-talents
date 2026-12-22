@@ -55,7 +55,7 @@ public final class AccessoryModel {
     /** Loads an accessory, or null (with a log line) if its file is missing or broken. */
     @Nullable
     public static AccessoryModel load(String id) {
-        ResourceLocation file = new ResourceLocation(KittyTalents.MODID, "models/accessories/" + id + ".json");
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "models/accessories/" + id + ".json");
         Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(file);
         if (res.isEmpty()) {
             KittyTalents.LOGGER.warn("[Accessories] missing {}", file);
@@ -69,7 +69,7 @@ public final class AccessoryModel {
             for (JsonElement p : json.getAsJsonArray("parts")) addPart(mesh.getRoot(), p.getAsJsonObject(), names);
             ModelPart baked = mesh.getRoot().bake(size.get(0).getAsInt(), size.get(1).getAsInt());
             AccessoryModel model = new AccessoryModel(id, Mount.valueOf(json.get("anchor").getAsString()),
-                    new ResourceLocation(json.get("texture").getAsString()),
+                    ResourceLocation.parse(json.get("texture").getAsString()),
                     json.has("emissive") && json.get("emissive").getAsBoolean(), baked);
             model.index(baked, json.getAsJsonArray("parts"), 1);
             model.measure();
@@ -174,6 +174,6 @@ public final class AccessoryModel {
                 ? net.minecraft.client.renderer.RenderType.entityTranslucentEmissive(texture)
                 : net.minecraft.client.renderer.RenderType.entityCutoutNoCull(texture);
         root.render(pose, buffers.getBuffer(type), emissive ? 0xF000F0 : light,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, -1);
     }
 }

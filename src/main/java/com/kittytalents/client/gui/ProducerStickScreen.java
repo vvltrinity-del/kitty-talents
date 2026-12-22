@@ -178,7 +178,7 @@ public class ProducerStickScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         if (delta > 0 && scrollOffset > 0) {
             scrollOffset--;
             return true;
@@ -186,7 +186,7 @@ public class ProducerStickScreen extends Screen {
             scrollOffset++;
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
     }
 
     @Override
@@ -203,9 +203,13 @@ public class ProducerStickScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** Drawn first in {@link #render}: 1.21's Screen.render would paint (and blur) it over our panel. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {}
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-        renderBackground(g);
+        renderTransparentBackground(g);
         KTTheme.frame(g, px, py, pw, ph);
         KTTheme.titleBar(g, font, px, py, pw, 24, Component.literal("PRODUCER STICK"));
         refreshRebuildButton();

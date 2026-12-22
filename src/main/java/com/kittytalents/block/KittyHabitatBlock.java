@@ -33,6 +33,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class KittyHabitatBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<KittyHabitatBlock> CODEC = simpleCodec(KittyHabitatBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<KittyHabitatBlock> codec() {
+        return CODEC;
+    }
+
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final java.util.Map<Direction, VoxelShape> SHAPES = KTShapes.byFacing(KTShapes.of(new double[]{1, 0, 1, 15, 10, 15}, new double[]{0, 10, 0, 16, 12, 16}, new double[]{3, 12, 0, 13, 14, 16}, new double[]{4.6, 13, 0.4, 11.4, 15, 1.6}));
@@ -85,6 +92,11 @@ public class KittyHabitatBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.kittytalents.util.BlockUse.of(use(state, level, pos, player, hand, hit));
+    }
+
+    /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof KittyHabitatBlockEntity habitat) {
@@ -114,7 +126,7 @@ public class KittyHabitatBlock extends BaseEntityBlock {
 
             // Open Habitat Menu GUI
             if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer, new net.minecraft.world.SimpleMenuProvider(
+                serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider(
                         (id, inv, p) -> new com.kittytalents.inventory.KittyHabitatMenu(id, inv, habitat),
                         Component.literal("Kitty Production Habitat")
                 ), pos);

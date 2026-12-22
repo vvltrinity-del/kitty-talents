@@ -24,7 +24,7 @@ public class CatFoodItem extends Item {
     private final String foodDesc;
 
     public CatFoodItem(Properties properties, int catHunger, float catHealth, String desc) {
-        super(properties.food(new FoodProperties.Builder().nutrition(catHunger / 5).saturationMod(0.6F).build()));
+        super(properties.food(new FoodProperties.Builder().nutrition(catHunger / 5).saturationModifier(0.6F).build()));
         this.catHungerRestore = catHunger;
         this.catHealthRestore = catHealth;
         this.foodDesc = desc;
@@ -56,7 +56,7 @@ public class CatFoodItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Restores +" + catHungerRestore + " Cat Hunger | +" + (int) catHealthRestore + " HP").withStyle(ChatFormatting.GREEN));
         if (foodDesc != null && !foodDesc.isEmpty()) {
             tooltip.add(Component.literal(foodDesc).withStyle(ChatFormatting.GRAY));

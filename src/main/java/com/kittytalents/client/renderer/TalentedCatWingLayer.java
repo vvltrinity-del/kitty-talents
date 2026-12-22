@@ -72,11 +72,11 @@ public class TalentedCatWingLayer extends RenderLayer<TalentedCat, KTCatModel> {
             this.getParentModel().copyPropertiesTo(this.elytraModel);
             this.elytraModel.setupAnim(cat, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             ItemStack chestItem = cat.getArmorSlotItem(2);
-            VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(VANILLA_ELYTRA), false, chestItem.hasFoil());
-            this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(VANILLA_ELYTRA), chestItem.hasFoil());
+            this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, -1);
         }
         poseStack.popPose();
     }
 
-    private static final ResourceLocation VANILLA_ELYTRA = new ResourceLocation("textures/entity/elytra.png");
+    private static final ResourceLocation VANILLA_ELYTRA = ResourceLocation.parse("textures/entity/elytra.png");
 }

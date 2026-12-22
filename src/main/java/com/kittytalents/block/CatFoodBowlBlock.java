@@ -29,10 +29,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 public class CatFoodBowlBlock extends BaseEntityBlock {
+    public static final com.mojang.serialization.MapCodec<CatFoodBowlBlock> CODEC = simpleCodec(CatFoodBowlBlock::new);
+
+    @Override
+    protected com.mojang.serialization.MapCodec<CatFoodBowlBlock> codec() {
+        return CODEC;
+    }
+
     /** Front of the model; rotated by the blockstate (4.0 Phase 2: 3D models). Blocks placed in 3.0 load as NORTH. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** How full the bowl looks (0 empty .. 3 full), kept in step with the food inside by the block entity. */
@@ -96,6 +102,11 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.kittytalents.util.BlockUse.of(use(state, level, pos, player, hand, hit));
+    }
+
+    /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof CatFoodBowlBlockEntity bowl) {
@@ -119,7 +130,7 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
 
             if (!level.isClientSide) {
                 if (player instanceof ServerPlayer serverPlayer) {
-                    NetworkHooks.openScreen(serverPlayer, bowl, pos);
+                    serverPlayer.openMenu(bowl, pos);
                 }
                 return InteractionResult.CONSUME;
             }

@@ -41,33 +41,43 @@ public final class CatArmorTextures {
 
     private record Remapped(ResourceLocation texture, int partMask) {}
 
+    /** The armor material's id, such as {@code minecraft:gold}, or "" for items that are not armor. */
+    public static String materialName(ItemStack stack) {
+        return stack.getItem() instanceof ArmorItem armor
+                ? armor.getMaterial().unwrapKey().map(k -> k.location().toString()).orElse("") : "";
+    }
+
+    /** The material's texture layer: the first one for {@code type} null, the second (leather's overlay) for "overlay". */
+    @Nullable
+    private static net.minecraft.world.item.ArmorMaterial.Layer layer(ItemStack stack, @Nullable String type) {
+        if (!(stack.getItem() instanceof ArmorItem armor)) return null;
+        var layers = armor.getMaterial().value().layers();
+        int i = type == null ? 0 : 1;
+        return i < layers.size() ? layers.get(i) : null;
+    }
+
+    /** Whether the piece's base layer takes the item's dye color. */
+    public static boolean isDyeable(ItemStack stack) {
+        var layer = layer(stack, null);
+        return layer != null && layer.dyeable();
+    }
+
     /**
-     * The path the player's armor layer would use for this piece (HumanoidArmorLayer#getArmorResource), after Forge's
-     * per-item override. {@code type} is null for the base layer or "overlay" for the dyeable overlay.
+     * The texture the player's armor layer would use for this piece (HumanoidArmorLayer), after NeoForge's per-item
+     * override. {@code type} is null for the base layer or "overlay" for the dyeable overlay.
      */
     public static ResourceLocation humanoidTexture(Entity entity, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
-        String path = defaultHumanoidPath(stack, slot, type);
-        String resolved = net.minecraftforge.client.ForgeHooksClient.getArmorTexture(entity, stack, path, slot, type);
-        ResourceLocation loc = ResourceLocation.tryParse(resolved == null ? path : resolved);
-        return loc != null ? loc : new ResourceLocation(path);
+        var layer = layer(stack, type);
+        if (layer == null) return NO_TEXTURE;
+        return net.neoforged.neoforge.client.ClientHooks.getArmorTexture(entity, stack, layer, slot == EquipmentSlot.LEGS, slot);
     }
 
-    /** Whether Forge's per-item hook pointed this piece somewhere other than its material's standard texture. */
+    private static final ResourceLocation NO_TEXTURE = ResourceLocation.fromNamespaceAndPath("kittytalents", "none");
+
+    /** Whether the per-item hook pointed this piece somewhere other than its material's standard texture. */
     public static boolean itemOverridesTexture(Entity entity, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
-        ResourceLocation standard = ResourceLocation.tryParse(defaultHumanoidPath(stack, slot, type));
-        return standard != null && !standard.equals(humanoidTexture(entity, stack, slot, type));
-    }
-
-    private static String defaultHumanoidPath(ItemStack stack, EquipmentSlot slot, @Nullable String type) {
-        String material = stack.getItem() instanceof ArmorItem armor ? armor.getMaterial().getName() : "";
-        String domain = "minecraft";
-        int idx = material.indexOf(':');
-        if (idx != -1) {
-            domain = material.substring(0, idx);
-            material = material.substring(idx + 1);
-        }
-        return String.format(Locale.ROOT, "%s:textures/models/armor/%s_layer_%d%s.png", domain, material,
-                slot == EquipmentSlot.LEGS ? 2 : 1, type == null ? "" : "_" + type);
+        var layer = layer(stack, type);
+        return layer != null && !layer.texture(slot == EquipmentSlot.LEGS).equals(humanoidTexture(entity, stack, slot, type));
     }
 
     /** True when the file at {@code loc} comes from a resource pack (or server pack) rather than the game or a mod jar. */
@@ -111,7 +121,7 @@ public final class CatArmorTextures {
             for (int y = 0; y < result.height(); y++) {
                 for (int x = 0; x < result.width(); x++) out.setPixelRGBA(x, y, result.pixels()[y * result.width() + x]);
             }
-            ResourceLocation id = new ResourceLocation(KittyTalents.MODID,
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID,
                     "cat_armor_remap/" + source.getNamespace() + "/" + source.getPath());
             mc.getTextureManager().register(id, new DynamicTexture(out));
             return Optional.of(new Remapped(id, result.partMask()));

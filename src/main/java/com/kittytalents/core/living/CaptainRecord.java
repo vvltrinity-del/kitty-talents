@@ -14,7 +14,7 @@ public final class CaptainRecord extends SavedData {
     private final Map<UUID, UUID> captainOf = new HashMap<>();
 
     public static CaptainRecord get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(CaptainRecord::load, CaptainRecord::new, NAME);
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(CaptainRecord::new, (tag, registries) -> load(tag)), NAME);
     }
 
     private static CaptainRecord load(CompoundTag tag) {
@@ -26,7 +26,7 @@ public final class CaptainRecord extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         captainOf.forEach((o, c) -> tag.putUUID(o.toString(), c));
         return tag;
     }

@@ -20,7 +20,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.IPlantable;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
@@ -109,7 +108,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         if (block instanceof NetherWartBlock) return state.getValue(NetherWartBlock.AGE) >= 3;
         if (block instanceof CocoaBlock) return state.getValue(CocoaBlock.AGE) >= 2;
         if (block instanceof SweetBerryBushBlock) return state.getValue(SweetBerryBushBlock.AGE) >= 2;
-        if (block instanceof StemGrownBlock) return true;
+        if (com.kittytalents.work.WorkerFakePlayer.isStemFruit(state)) return true;
 
         for (net.minecraft.world.level.block.state.properties.Property<?> prop : state.getProperties()) {
             if (prop.getName().toLowerCase().contains("age") && prop instanceof net.minecraft.world.level.block.state.properties.IntegerProperty intProp) {
@@ -170,12 +169,12 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         if (s.isEmpty()) return false;
         if (netherWart) return s.is(Items.NETHER_WART);
         if (s.getItem() instanceof BlockItem bi && bi.getBlock() instanceof CropBlock) return true;
-        if (s.getItem() instanceof IPlantable) return true;
+        if (s.getItem() instanceof net.neoforged.neoforge.common.SpecialPlantable) return true;
         if (s.is(Items.WHEAT_SEEDS) || s.is(Items.BEETROOT_SEEDS) || s.is(Items.CARROT) || s.is(Items.POTATO)
                 || s.is(Items.MELON_SEEDS) || s.is(Items.PUMPKIN_SEEDS) || s.is(Items.TORCHFLOWER_SEEDS) || s.is(Items.PITCHER_POD)) {
             return true;
         }
-        String key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()).getPath();
+        String key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
         return key.contains("seed");
     }
 
@@ -208,7 +207,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         int greenPaw = cat.getTalentLevel(Talents.GREEN_PAW);
 
         // Case A: Mature CropBlock, tagged crops, or any age-based mature crop
-        if (isMatureCrop(sl, pos, state) && !(block instanceof NetherWartBlock) && !(block instanceof CocoaBlock) && !(block instanceof SweetBerryBushBlock) && !(block instanceof StemGrownBlock)) {
+        if (isMatureCrop(sl, pos, state) && !(block instanceof NetherWartBlock) && !(block instanceof CocoaBlock) && !(block instanceof SweetBerryBushBlock) && !com.kittytalents.work.WorkerFakePlayer.isStemFruit(state)) {
             cat.incrementBlocksMined();
             cat.syncStats();
 
@@ -320,7 +319,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         }
 
         // Case F: Melon / Pumpkin
-        if (block instanceof StemGrownBlock) {
+        if (com.kittytalents.work.WorkerFakePlayer.isStemFruit(state)) {
             List<ItemStack> drops = WorkerFakePlayer.breakBlockAndCollectDrops(sl, pos, cat.getOwnerUUID(), new ItemStack(Items.IRON_AXE));
             for (ItemStack d : drops) {
                 if (cat.getJobData().getFilter().matches(d)) {

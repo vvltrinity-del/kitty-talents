@@ -2,9 +2,10 @@ package com.kittytalents.network;
 
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
+import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.util.DistExecutor;
 
 
 public class PacketSyncCatEquipment extends PacketBase {
@@ -39,34 +40,35 @@ public class PacketSyncCatEquipment extends PacketBase {
         this.cosmeticsVisible = cosmeticsVisible;
     }
 
-    public PacketSyncCatEquipment(FriendlyByteBuf buf) {
+    public PacketSyncCatEquipment(RegistryFriendlyByteBuf buf) {
         this.entityId = buf.readInt();
-        this.weapon = buf.readItem();
-        this.tool = buf.readItem();
-        this.helmet = buf.readItem();
-        this.chest = buf.readItem();
-        this.legs = buf.readItem();
-        this.boots = buf.readItem();
-        this.accessory = buf.readItem();
-        this.cosmetic1 = buf.readItem();
-        this.cosmetic2 = buf.readItem();
-        this.cosmetic3 = buf.readItem();
+        this.weapon = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.tool = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.helmet = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.chest = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.legs = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.boots = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.accessory = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.cosmetic1 = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.cosmetic2 = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
+        this.cosmetic3 = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
         this.cosmeticsVisible = buf.readBoolean();
     }
 
     @Override
     public void toBytes(FriendlyByteBuf buf) {
+        RegistryFriendlyByteBuf items = (RegistryFriendlyByteBuf) buf;
         buf.writeInt(entityId);
-        buf.writeItem(weapon);
-        buf.writeItem(tool);
-        buf.writeItem(helmet);
-        buf.writeItem(chest);
-        buf.writeItem(legs);
-        buf.writeItem(boots);
-        buf.writeItem(accessory);
-        buf.writeItem(cosmetic1);
-        buf.writeItem(cosmetic2);
-        buf.writeItem(cosmetic3);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, weapon);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, tool);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, helmet);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, chest);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, legs);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, boots);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, accessory);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, cosmetic1);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, cosmetic2);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(items, cosmetic3);
         buf.writeBoolean(cosmeticsVisible);
     }
 

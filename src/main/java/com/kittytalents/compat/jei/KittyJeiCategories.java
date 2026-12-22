@@ -47,7 +47,7 @@ public final class KittyJeiCategories {
         }
         var level = Minecraft.getInstance().level;
         if (level != null) {
-            for (HabitatProductionRecipe r : level.getRecipeManager().getAllRecipesFor(com.kittytalents.registry.ModRecipes.HABITAT_PRODUCTION_TYPE.get())) {
+            for (HabitatProductionRecipe r : HabitatProductionRecipe.all(level)) {
                 String who = !r.getTierId().isEmpty() ? r.getTierId() + " cat" : !r.getVariantId().isEmpty() ? r.getVariantId() + " cat" : "Any cat";
                 out.add(new HabitatEntry(who.substring(0, 1).toUpperCase() + who.substring(1), r.getCatalyst(), r.getOutputs(), r.getDuration()));
             }

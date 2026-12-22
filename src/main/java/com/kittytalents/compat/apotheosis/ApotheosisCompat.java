@@ -10,15 +10,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 public class ApotheosisCompat {
     private static Boolean loaded = null;
 
     public static boolean isLoaded() {
         if (loaded == null) {
-            loaded = ModList.get().isLoaded("apotheosis") || ModList.get().isLoaded("attributeslib");
+            loaded = ModList.get().isLoaded("apotheosis") || ModList.get().isLoaded("apothic_attributes");
         }
         return loaded;
     }
@@ -39,7 +39,7 @@ public class ApotheosisCompat {
     public static void registerAttributes(AttributeSupplier.Builder builder) {
         if (!isLoaded()) return;
         for (String name : ATTRIBUTES) {
-            Attribute attr = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("attributeslib", name));
+            net.minecraft.core.Holder<Attribute> attr = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath("apothic_attributes", name)).orElse(null);
             if (attr != null) {
                 double base = "crit_damage".equals(name) ? 1.5D : 0.0D;
                 builder.add(attr, base);
@@ -49,7 +49,7 @@ public class ApotheosisCompat {
 
     public static double getAttributeValue(TalentedCat cat, String attributeName) {
         if (!isLoaded()) return 0.0D;
-        Attribute attr = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("attributeslib", attributeName));
+        net.minecraft.core.Holder<Attribute> attr = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.fromNamespaceAndPath("apothic_attributes", attributeName)).orElse(null);
         if (attr != null && cat.getAttributes().hasAttribute(attr)) {
             return cat.getAttributeValue(attr);
         }
@@ -73,7 +73,7 @@ public class ApotheosisCompat {
         // 2. Fire Damage
         double fireDamage = getAttributeValue(cat, "fire_damage");
         if (fireDamage > 0.0D) {
-            living.setSecondsOnFire((int) Math.max(1, fireDamage));
+            living.igniteForSeconds((int) Math.max(1, fireDamage));
             damage += (float) fireDamage;
         }
 

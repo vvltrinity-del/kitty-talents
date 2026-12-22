@@ -11,11 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -66,8 +63,7 @@ public final class ImpactFrameRenderer {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         if (cooldownTicks > 0) cooldownTicks--;
         if (activeType != null) {
             ageTicks++;
@@ -79,17 +75,17 @@ public final class ImpactFrameRenderer {
     }
 
     @SubscribeEvent
-    public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
+    public static void onRenderOverlay(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post event) {
         if (activeType == null) return;
-        if (!event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) return;
+        if (!event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) return;
         if (!forcePreview && !KittyTalentsClientConfig.areImpactFramesOn()) {
             activeType = null;
             return;
         }
 
-        float progress = Mth.clamp((ageTicks + event.getPartialTick()) / (float) Math.max(1, durationTicks), 0.0F, 1.0F);
-        int w = event.getWindow().getGuiScaledWidth();
-        int h = event.getWindow().getGuiScaledHeight();
+        float progress = Mth.clamp((ageTicks + event.getPartialTick().getGameTimeDeltaPartialTick(false)) / (float) Math.max(1, durationTicks), 0.0F, 1.0F);
+        int w = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        int h = Minecraft.getInstance().getWindow().getGuiScaledHeight();
         Matrix4f mat = event.getGuiGraphics().pose().last().pose();
 
         float vis = Mth.clamp(intensityScale, 0.4F, 1.4F);
@@ -104,8 +100,7 @@ public final class ImpactFrameRenderer {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         Tesselator tess = Tesselator.getInstance();
-        BufferBuilder buf = tess.getBuilder();
-        buf.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buf = tess.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         float cx = w * 0.5F;
         float cy = h * 0.5F;
@@ -131,7 +126,7 @@ public final class ImpactFrameRenderer {
             drawAttackMotif(buf, mat, cx, cy, w, h, activeType, rAcc, gAcc, bAcc, 1.0F, 1.0F, 1.0F, 0.65F * fade * vis, seed);
         }
 
-        tess.end();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(buf.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
@@ -180,9 +175,9 @@ public final class ImpactFrameRenderer {
             float outerX2 = cx + Mth.cos(baseAngle + halfSpread) * radius;
             float outerY2 = cy + Mth.sin(baseAngle + halfSpread) * radius;
 
-            buf.vertex(mat, tipX, tipY, 0).color(r, g, b, 0.0F).endVertex();
-            buf.vertex(mat, outerX1, outerY1, 0).color(r, g, b, clampedA).endVertex();
-            buf.vertex(mat, outerX2, outerY2, 0).color(r, g, b, clampedA).endVertex();
+            buf.addVertex(mat, tipX, tipY, 0).setColor(r, g, b, 0.0F);
+            buf.addVertex(mat, outerX1, outerY1, 0).setColor(r, g, b, clampedA);
+            buf.addVertex(mat, outerX2, outerY2, 0).setColor(r, g, b, clampedA);
         }
     }
 
@@ -239,37 +234,37 @@ public final class ImpactFrameRenderer {
         float nx = -Mth.sin(angle) * halfThick;
         float ny = Mth.cos(angle) * halfThick;
 
-        buf.vertex(mat, cx - dx, cy - dy, 0).color(r, g, b, 0.0F).endVertex();
-        buf.vertex(mat, cx + nx, cy + ny, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx - nx, cy - ny, 0).color(r, g, b, a).endVertex();
+        buf.addVertex(mat, cx - dx, cy - dy, 0).setColor(r, g, b, 0.0F);
+        buf.addVertex(mat, cx + nx, cy + ny, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, cx - nx, cy - ny, 0).setColor(r, g, b, a);
 
-        buf.vertex(mat, cx + dx, cy + dy, 0).color(r, g, b, 0.0F).endVertex();
-        buf.vertex(mat, cx - nx, cy - ny, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx + nx, cy + ny, 0).color(r, g, b, a).endVertex();
+        buf.addVertex(mat, cx + dx, cy + dy, 0).setColor(r, g, b, 0.0F);
+        buf.addVertex(mat, cx - nx, cy - ny, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, cx + nx, cy + ny, 0).setColor(r, g, b, a);
     }
 
     private static void drawDiamond(BufferBuilder buf, Matrix4f mat,
                                     float cx, float cy, float rx, float ry,
                                     float r, float g, float b, float a) {
-        buf.vertex(mat, cx, cy - ry, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx + rx, cy, 0).color(r, g, b, 0.0F).endVertex();
-        buf.vertex(mat, cx - rx, cy, 0).color(r, g, b, 0.0F).endVertex();
+        buf.addVertex(mat, cx, cy - ry, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, cx + rx, cy, 0).setColor(r, g, b, 0.0F);
+        buf.addVertex(mat, cx - rx, cy, 0).setColor(r, g, b, 0.0F);
 
-        buf.vertex(mat, cx, cy + ry, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx - rx, cy, 0).color(r, g, b, 0.0F).endVertex();
-        buf.vertex(mat, cx + rx, cy, 0).color(r, g, b, 0.0F).endVertex();
+        buf.addVertex(mat, cx, cy + ry, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, cx - rx, cy, 0).setColor(r, g, b, 0.0F);
+        buf.addVertex(mat, cx + rx, cy, 0).setColor(r, g, b, 0.0F);
     }
 
     private static void fillRect(BufferBuilder buf, Matrix4f mat,
                                  float x1, float y1, float x2, float y2,
                                  float r, float g, float b, float a) {
-        buf.vertex(mat, x1, y1, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x1, y2, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x2, y2, 0).color(r, g, b, a).endVertex();
+        buf.addVertex(mat, x1, y1, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, x1, y2, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, x2, y2, 0).setColor(r, g, b, a);
 
-        buf.vertex(mat, x1, y1, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x2, y2, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x2, y1, 0).color(r, g, b, a).endVertex();
+        buf.addVertex(mat, x1, y1, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, x2, y2, 0).setColor(r, g, b, a);
+        buf.addVertex(mat, x2, y1, 0).setColor(r, g, b, a);
     }
 
     private static float frac(double v) {

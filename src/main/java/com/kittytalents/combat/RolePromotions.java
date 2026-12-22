@@ -13,12 +13,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -41,7 +41,7 @@ import java.util.WeakHashMap;
  * Hybrid -> Paragon         +5% damage, reflects 5%, slowly regains Energy
  * </pre>
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
 public final class RolePromotions {
     private RolePromotions() {}
 
@@ -120,9 +120,9 @@ public final class RolePromotions {
     // ---------------------------------------------------------------- events
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onHurt(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide) return;
+        if (victim.level().isClientSide || !com.kittytalents.util.HurtTiming.lands(event)) return;
         DamageSource src = event.getSource();
         float amount = event.getAmount();
 
@@ -145,7 +145,7 @@ public final class RolePromotions {
                     }
                     case BREAKER -> {
                         FelineStatusEffects.applyStatus(victim, FelineStatusType.VULNERABLE, 2, 80);
-                        if (victim instanceof Player p && p.isBlocking()) p.disableShield(true);
+                        if (victim instanceof Player p && p.isBlocking()) p.disableShield();
                     }
                     case CONTROLLER -> {
                         for (LivingEntity e : victim.level().getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(3.0D),

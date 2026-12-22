@@ -61,7 +61,6 @@ public abstract class KTContainerScreen<T extends AbstractContainerMenu> extends
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         drawOverlay(g, mouseX, mouseY);
         renderTooltip(g, mouseX, mouseY);

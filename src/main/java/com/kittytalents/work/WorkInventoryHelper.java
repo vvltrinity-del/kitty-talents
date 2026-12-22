@@ -8,10 +8,8 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Predicate;
@@ -22,16 +20,9 @@ public final class WorkInventoryHelper {
     @Nullable
     public static IItemHandler getHandlerAt(Level level, @Nullable BlockPos pos, @Nullable Direction side) {
         if (level == null || pos == null || !level.isLoaded(pos)) return null;
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be == null) return null;
-        LazyOptional<IItemHandler> cap = be.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
-        if (cap.isPresent()) {
-            return cap.orElse(null);
-        }
-        if (side != null) {
-            return be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
-        }
-        return null;
+        var items = net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK;
+        IItemHandler handler = level.getCapability(items, pos, side);
+        return handler == null && side != null ? level.getCapability(items, pos, null) : handler;
     }
 
     public static ItemStack insertIntoHandler(@Nullable IItemHandler handler, ItemStack stack, boolean simulate) {
@@ -52,7 +43,7 @@ public final class WorkInventoryHelper {
         for (int i = 0; i < pack.getContainerSize(); i++) {
             ItemStack s = pack.getItem(i);
             if (s.isEmpty()) return true;
-            if (!probe.isEmpty() && ItemStack.isSameItemSameTags(s, probe) && s.getCount() < s.getMaxStackSize()) {
+            if (!probe.isEmpty() && ItemStack.isSameItemSameComponents(s, probe) && s.getCount() < s.getMaxStackSize()) {
                 return true;
             }
         }

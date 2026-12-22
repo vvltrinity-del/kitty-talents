@@ -51,7 +51,7 @@ public class PacketEquipCatItem extends PacketBase {
         if (cat == null) return false;
         if (slotId == TOGGLE_COSMETICS) {
             cat.setCosmeticsVisible(!cat.isCosmeticsVisible());
-            sender.playSound(SoundEvents.UI_BUTTON_CLICK.get(), 0.6F, 1.2F);
+            sender.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F, 1.2F);
             cat.syncEquipment();
             return true;
         }
@@ -90,7 +90,7 @@ public class PacketEquipCatItem extends PacketBase {
                         }
                     }
                 }
-                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
             } else if (carried.isEmpty() && !currentEquipped.isEmpty()) {
                 // Unequip straight into the player's inventory. (The cat screen has no inventory slots, so an item
                 // put on the cursor could not be placed anywhere until the menu closed.)
@@ -121,7 +121,7 @@ public class PacketEquipCatItem extends PacketBase {
             if (isValidItemForSlot(cat, slotId, stack, null)) {
                 setSlotItem(cat, slotId, stack.split(1));
                 inv.setChanged();
-                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                sender.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                 return;
             }
             if (rankBlocked.isEmpty()) rankBlocked = stack;

@@ -86,8 +86,7 @@ public class StyleTab implements CatTab {
             for (int c = 0; c < colors.length; c++) {
                 DyeColor dye = colors[c];
                 int sx = px + (c % 8) * cell, sy = py + (c / 8) * cell;
-                float[] rgb = dye.getTextureDiffuseColors();
-                int color = 0xFF000000 | ((int) (rgb[0] * 255) << 16) | ((int) (rgb[1] * 255) << 8) | (int) (rgb[2] * 255);
+                int color = dye.getTextureDiffuseColor();
                 s.add(new KTWidget(sx, sy, cell - 4, cell - 4, Component.literal(dye.getName()), (g, wx, wy, ww, wh, hover) -> {
                     boolean current = cat.getCollarColor() == dye;
                     g.fill(wx - 1, wy - 1, wx + ww + 1, wy + wh + 1, current ? KTTheme.GOLD_EDGE : KTTheme.OUTLINE);
@@ -144,7 +143,7 @@ public class StyleTab implements CatTab {
         int r = 32, ccx = rx + 8 + r + 3, ccy = y + TOP_H / 2;
         KTTheme.roundFrame(g, ccx, ccy, r);
         g.enableScissor(ccx - r + 4, ccy - r + 4, ccx + r - 4, ccy + r - 2);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, ccx, ccy + r - 12, 48, (float) ccx - mouseX, (float) (ccy - 10) - mouseY, cat);
+        com.kittytalents.client.gui.CatPortrait.draw(g, ccx, ccy + r - 12, 48, (float) ccx - mouseX, (float) (ccy - 10) - mouseY, cat);
         g.disableScissor();
 
         int ix = ccx + r + 12, iy = y + 9, maxW = rx + rw - 8 - ix;

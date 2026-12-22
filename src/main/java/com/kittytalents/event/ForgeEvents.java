@@ -20,26 +20,26 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
 public class ForgeEvents {
 
     @SubscribeEvent
-    public static void onAddReloadListeners(net.minecraftforge.event.AddReloadListenerEvent event) {
+    public static void onAddReloadListeners(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
         event.addListener(new com.kittytalents.skin.CatSkins.Loader());
         event.addListener(new com.kittytalents.core.tuning.Tuning.Loader());
     }
 
     /** Sends the datapack skin list on join (player set) and to everyone after /reload (player null). */
     @SubscribeEvent
-    public static void onDatapackSync(net.minecraftforge.event.OnDatapackSyncEvent event) {
+    public static void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
         var skins = new com.kittytalents.network.PacketSyncSkins();
         var tuning = new com.kittytalents.network.PacketSyncTuning();
         var players = event.getPlayer() != null ? java.util.List.of(event.getPlayer()) : event.getPlayerList().getPlayers();
@@ -58,7 +58,7 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onCommandsRegister(net.minecraftforge.event.RegisterCommandsEvent event) {
+    public static void onCommandsRegister(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
         com.kittytalents.command.KittyTalentsCommand.register(event.getDispatcher());
     }
 
@@ -180,7 +180,7 @@ public class ForgeEvents {
 
                 // Addons may redirect the gift (e.g. into a backpack); cancelled means it was delivered elsewhere.
                 var reward = new com.kittytalents.api.event.CatRewardEvent(cat, gift);
-                boolean taken = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(reward);
+                boolean taken = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(reward).isCanceled();
                 gift = reward.getReward();
                 if (!taken && !gift.isEmpty()) {
                     ItemEntity itemEntity = new ItemEntity(level, player.getX(), player.getY() + 0.5D, player.getZ(), gift);
@@ -195,7 +195,7 @@ public class ForgeEvents {
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!event.getLevel().isClientSide()) {
-            if (event.getState().is(Blocks.GRASS) || event.getState().is(Blocks.TALL_GRASS) || event.getState().is(Blocks.FERN)) {
+            if (event.getState().is(Blocks.SHORT_GRASS) || event.getState().is(Blocks.TALL_GRASS) || event.getState().is(Blocks.FERN)) {
                 if (event.getLevel().getRandom().nextFloat() < 0.15F) {
                     BlockPos pos = event.getPos();
                     ItemEntity itemEntity = new ItemEntity(
@@ -216,7 +216,7 @@ public class ForgeEvents {
     // ------------------------------------------------------------------
 
     @SubscribeEvent
-    public static void onPlayerLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+    public static void onPlayerLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.restoreOnLogin(sp); // body flags left by a crash mid-Twine
             com.kittytalents.entity.TwineManager.broadcastBodies(sp.getServer()); // who is Twined right now
@@ -224,26 +224,26 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
     }
 
     @SubscribeEvent
-    public static void onPlayerLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void onPlayerLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.endForPlayer(sp, null);
         }
     }
 
     @SubscribeEvent
-    public static void onPlayerChangeDim(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+    public static void onPlayerChangeDim(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.endForPlayer(sp, "Dimension changed - untwined.");
         }
     }
 
     @SubscribeEvent
-    public static void onPlayerDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+    public static void onPlayerDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.endForPlayer(sp, null);
         }
@@ -269,9 +269,8 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || event.side.isClient()) return;
-        if (!(event.player instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+    public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
         java.util.UUID catId = com.kittytalents.entity.TwineManager.getCatOf(sp.getUUID());
         if (catId == null) return;
 
@@ -308,18 +307,23 @@ public class ForgeEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onLivingDamage(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
+    /** Priority LOW: after Neko Night has changed the amount. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOW)
+    public static void onLivingDamage(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && com.kittytalents.entity.TwineManager.isPlayerTwined(sp.getUUID())) {
-            float remainingHealth = sp.getHealth() - event.getAmount();
+            float remainingHealth = sp.getHealth() - com.kittytalents.util.HurtTiming.healthLoss(event);
             if (remainingHealth <= sp.getMaxHealth() * 0.25F) {
                 sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
                 com.kittytalents.entity.TwineManager.endForPlayer(sp, "Emergency Untwine! Player health critically low (< 25%)!");
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDamaged(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
         if (!event.getEntity().level().isClientSide()) {
             if (event.getSource().getEntity() instanceof TalentedCat cat) {
-                cat.stats().addDamageDealt(event.getAmount());
+                cat.stats().addDamageDealt(event.getNewDamage());
                 cat.syncStats();
             }
             // Damage taken is counted in TalentedCat#hurt, after armor and talent reductions.
@@ -327,7 +331,7 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+    public static void onLivingDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (event.getSource().getEntity() instanceof TalentedCat cat) {
             if (cat.getMutation() == com.kittytalents.entity.CatBreedingManager.MutationType.NEKOMATA) {
                 java.util.List<ItemEntity> extraDrops = new java.util.ArrayList<>();
@@ -343,7 +347,7 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onStartTracking(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking event) {
+    public static void onStartTracking(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof TalentedCat cat && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             cat.syncTalents(player);
             cat.syncEquipment(player);
@@ -362,7 +366,7 @@ public class ForgeEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerChangedDimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+    public static void onPlayerChangedDimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
         net.minecraft.server.MinecraftServer server = player.getServer();
         if (server == null) return;

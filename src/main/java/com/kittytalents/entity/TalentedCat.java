@@ -75,8 +75,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
 import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketSyncCatEquipment;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -204,8 +202,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void setCatXp(int xp) { this.entityData.set(DATA_XP, Math.max(0, xp)); }
 
     private final com.kittytalents.work.JobData jobData = new com.kittytalents.work.JobData();
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> catItemCapability =
-            net.minecraftforge.common.util.LazyOptional.of(() -> new com.kittytalents.work.CatAmmoAndPackItemHandler(this));
+    private final com.kittytalents.work.CatAmmoAndPackItemHandler itemHandler = new com.kittytalents.work.CatAmmoAndPackItemHandler(this);
 
 
     @Nullable
@@ -281,9 +278,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         super(entityType, level);
         this.moveControl = new TalentedCatMoveControl(this);
         this.lookControl = new TalentedCatLookControl(this);
-        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.FENCE, 0.0F);
-        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DOOR_OPEN, 0.0F);
-        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, 16.0F);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.FENCE, 0.0F);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.DOOR_OPEN, 0.0F);
+        this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 16.0F);
         if (this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) {
             nav.setCanOpenDoors(true);
             nav.setCanPassDoors(true);
@@ -304,34 +301,34 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DATA_LEVEL, 1);
-        this.entityData.define(DATA_POINTS, 0);
-        this.entityData.define(DATA_HUNGER, 100);
-        this.entityData.define(DATA_MODE, CatMode.DOCILE.ordinal());
-        this.entityData.define(DATA_INCAPACITATED, false);
-        this.entityData.define(DATA_SKIN, "");
-        this.entityData.define(DATA_TRAIT, "none");
-        this.entityData.define(DATA_GROWTH, com.kittytalents.core.living.GrowthStage.ADULT.ordinal());
-        this.entityData.define(DATA_BOND, 0);
-        this.entityData.define(DATA_DIRE_AWAKENED, false);
-        this.entityData.define(DATA_FEMALE, false);
-        this.entityData.define(DATA_COSMETICS_VISIBLE, true);
-        this.entityData.define(DATA_VARIANT, CatVariant.TABBY.getId());
-        this.entityData.define(DATA_RESOURCE_TIER, ProductionTier.STANDARD.getId());
-        this.entityData.define(DATA_MUTATION, CatBreedingManager.MutationType.NONE.name());
-        this.entityData.define(DATA_TWINED, false);
-        this.entityData.define(DATA_JOB, (byte) com.kittytalents.work.CatJob.NONE.ordinal());
-        this.entityData.define(DATA_CLOCKED_IN, true);
-        this.entityData.define(DATA_WORK_STATUS, "Idle");
-        this.entityData.define(DATA_LAST_SHOT_TICK, -100);
-        this.entityData.define(DATA_ENERGY, 100);
-        this.entityData.define(DATA_XP, 0);
-        this.entityData.define(DATA_STATUSES, new net.minecraft.nbt.CompoundTag());
-        this.entityData.define(DATA_CAPTAIN, false);
-        this.entityData.define(DATA_WISPS, 0);
-        this.entityData.define(DATA_PROMOTED, "");
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_LEVEL, 1);
+        builder.define(DATA_POINTS, 0);
+        builder.define(DATA_HUNGER, 100);
+        builder.define(DATA_MODE, CatMode.DOCILE.ordinal());
+        builder.define(DATA_INCAPACITATED, false);
+        builder.define(DATA_SKIN, "");
+        builder.define(DATA_TRAIT, "none");
+        builder.define(DATA_GROWTH, com.kittytalents.core.living.GrowthStage.ADULT.ordinal());
+        builder.define(DATA_BOND, 0);
+        builder.define(DATA_DIRE_AWAKENED, false);
+        builder.define(DATA_FEMALE, false);
+        builder.define(DATA_COSMETICS_VISIBLE, true);
+        builder.define(DATA_VARIANT, CatVariant.TABBY.getId());
+        builder.define(DATA_RESOURCE_TIER, ProductionTier.STANDARD.getId());
+        builder.define(DATA_MUTATION, CatBreedingManager.MutationType.NONE.name());
+        builder.define(DATA_TWINED, false);
+        builder.define(DATA_JOB, (byte) com.kittytalents.work.CatJob.NONE.ordinal());
+        builder.define(DATA_CLOCKED_IN, true);
+        builder.define(DATA_WORK_STATUS, "Idle");
+        builder.define(DATA_LAST_SHOT_TICK, -100);
+        builder.define(DATA_ENERGY, 100);
+        builder.define(DATA_XP, 0);
+        builder.define(DATA_STATUSES, new net.minecraft.nbt.CompoundTag());
+        builder.define(DATA_CAPTAIN, false);
+        builder.define(DATA_WISPS, 0);
+        builder.define(DATA_PROMOTED, "");
     }
 
     @Override
@@ -563,7 +560,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     /** Body size from the growth stage (kittens are small); replaces vanilla's flat 0.5 for babies. */
     @Override
-    public float getScale() {
+    public float getAgeScale() {
         return getGrowthStage().scale();
     }
 
@@ -890,11 +887,11 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         net.minecraft.world.level.block.state.BlockState state = this.level().getBlockState(frontPos);
         if (!state.isAir()) {
             if (getEquippedTool().getItem() instanceof net.minecraft.world.item.DiggerItem digger) {
-                if (digger.isCorrectToolForDrops(state)) {
+                if (digger.isCorrectToolForDrops(getEquippedTool(), state)) {
                     this.level().destroyBlock(frontPos, true, this);
-                    getEquippedTool().hurtAndBreak(1, this, c -> {
-                        c.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
-                        c.setEquippedTool(ItemStack.EMPTY);
+                    if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) getEquippedTool().hurtAndBreak(1, sl, this, item -> {
+                        this.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
+                        this.setEquippedTool(ItemStack.EMPTY);
                     });
                     this.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 1.2F);
                     return true;
@@ -919,11 +916,6 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             return base.copy().withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(tier.getColorValue()));
         }
         return null;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
-        return dimensions.height * 0.85F;
     }
 
     public UUID getTwinedPlayerUUID() {
@@ -998,7 +990,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Nullable
     private Vec3 twineBodyPos() {
         if (this.level().isClientSide) {
-            return net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+            return com.kittytalents.util.DistExecutor.unsafeCallWhenOn(net.neoforged.api.distmarker.Dist.CLIENT,
                     () -> () -> com.kittytalents.client.twine.ClientTwineState.bodyPosition());
         }
         Player body = twinedPlayerUUID == null ? null : this.level().getPlayerByUUID(twinedPlayerUUID);
@@ -1194,9 +1186,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (!this.level().isClientSide) {
             com.kittytalents.network.PacketSyncTalents packet =
                     new com.kittytalents.network.PacketSyncTalents(this.getId(), this.getSkillPoints(), talents.view());
-            PacketHandler.INSTANCE.send(
-                    PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this),
-                    packet
+            PacketHandler.sendToTracking(this, packet
             );
         }
     }
@@ -1341,6 +1331,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             case CHEST -> getArmorSlotItem(2);
             case LEGS -> getArmorSlotItem(3);
             case FEET -> getArmorSlotItem(4);
+            case BODY -> super.getItemBySlot(slot);
         };
     }
 
@@ -1353,6 +1344,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             case CHEST -> setArmorSlotItem(2, stack);
             case LEGS -> setArmorSlotItem(3, stack);
             case FEET -> setArmorSlotItem(4, stack);
+            case BODY -> super.setItemSlot(slot, stack);
         }
     }
 
@@ -1420,9 +1412,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                     equipment.getCosmetic(2),
                     this.isCosmeticsVisible()
             );
-            PacketHandler.INSTANCE.send(
-                    PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this),
-                    packet
+            PacketHandler.sendToTracking(this, packet
             );
         }
     }
@@ -1459,8 +1449,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     /** Send the authoritative combat loadout to everyone tracking this cat. */
     public void syncLoadout() {
         if (!this.level().isClientSide) {
-            PacketHandler.INSTANCE.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this),
-                    new com.kittytalents.network.PacketSyncCatLoadout(this.getId(), com.kittytalents.core.component.CatLoadout.of(this)));
+            PacketHandler.sendToTracking(this, new com.kittytalents.network.PacketSyncCatLoadout(this.getId(), com.kittytalents.core.component.CatLoadout.of(this)));
         }
     }
 
@@ -1481,6 +1470,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 case CHESTPLATE -> 2;
                 case LEGGINGS -> 3;
                 case BOOTS -> 4;
+                case BODY -> 0;
             };
             if (slot > 0) {
                 ItemStack current = getArmorSlotItem(slot);
@@ -1488,7 +1478,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                     setArmorSlotItem(slot, stack.split(1));
                     updateAttributes();
                     syncEquipment();
-                    playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                    playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                     return true;
                 } else if (current.getItem() instanceof ArmorItem curArmor && armor.getDefense() > curArmor.getDefense()) {
                     ItemStack old = current.copy();
@@ -1497,7 +1487,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                     else equipment.pack().addItem(old);
                     updateAttributes();
                     syncEquipment();
-                    playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                    playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                     return true;
                 }
             }
@@ -1509,7 +1499,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             stack.getItem() instanceof net.minecraft.world.item.TridentItem) {
             if (getEquippedWeapon().isEmpty()) {
                 setEquippedWeapon(stack.split(1));
-                playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                 return true;
             }
         }
@@ -1520,7 +1510,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             stack.getItem() instanceof net.minecraft.world.item.FishingRodItem) {
             if (getEquippedTool().isEmpty()) {
                 setEquippedTool(stack.split(1));
-                playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+                playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                 return true;
             }
         }
@@ -1529,13 +1519,13 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (stack.getItem() instanceof com.kittytalents.item.CatAccessoryItem) {
             if (getEquippedAccessory().isEmpty()) {
                 setEquippedAccessory(stack.split(1));
-                playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.0F);
+                playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.0F);
                 return true;
             }
             for (int i = 0; i < CatEquipment.COSMETIC_SLOTS; i++) {
                 if (getCosmeticSlot(i).isEmpty()) {
                     setCosmeticSlot(i, stack.split(1));
-                    playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.0F);
+                    playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.0F);
                     return true;
                 }
             }
@@ -1546,7 +1536,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             for (int i = 0; i < CatEquipment.COSMETIC_SLOTS; i++) {
                 if (getCosmeticSlot(i).isEmpty()) {
                     setCosmeticSlot(i, stack.split(1));
-                    playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 1.0F, 1.0F);
+                    playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0F, 1.0F);
                     return true;
                 }
             }
@@ -1577,9 +1567,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
     public void syncTrust() {
         if (!this.level().isClientSide) {
-            PacketHandler.INSTANCE.send(
-                    PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this),
-                    new com.kittytalents.network.PacketSyncTrustedPlayers(this.getId(), trust.view(), trust.roles())
+            PacketHandler.sendToTracking(this, new com.kittytalents.network.PacketSyncTrustedPlayers(this.getId(), trust.view(), trust.roles())
             );
         }
     }
@@ -1603,9 +1591,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             statsDirty = false;
             CompoundTag tag = new CompoundTag();
             stats.save(tag);
-            PacketHandler.INSTANCE.send(
-                    PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this),
-                    new com.kittytalents.network.PacketSyncCatStats(this.getId(), tag)
+            PacketHandler.sendToTracking(this, new com.kittytalents.network.PacketSyncCatStats(this.getId(), tag)
             );
         }
     }
@@ -1687,18 +1673,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.entityData.set(DATA_LAST_SHOT_TICK, tick);
     }
 
-    @Override
-    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable net.minecraft.core.Direction facing) {
-        if (this.isAlive() && capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
-            return catItemCapability.cast();
-        }
-        return super.getCapability(capability, facing);
-    }
-
-    @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        catItemCapability.invalidate();
+    /** Ammo pouch and pack for other mods (guns, pipes), or null once the cat is dead. */
+    @Nullable
+    public net.neoforged.neoforge.items.IItemHandler itemHandler() {
+        return this.isAlive() ? itemHandler : null;
     }
 
     public int getPackSlotCount() {
@@ -1723,9 +1701,16 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         };
     }
 
+    /** Vanilla already applies the growth stage ({@link #getAgeScale}); this adds the steed size and our eye height. */
     @Override
-    public EntityDimensions getDimensions(Pose pose) {
-        return super.getDimensions(pose).scale(getCatScale());
+    public EntityDimensions getDefaultDimensions(Pose pose) {
+        EntityDimensions d = super.getDefaultDimensions(pose).scale(getCatScale());
+        return d.withEyeHeight(d.height() * 0.85F);
+    }
+
+    /** Block height the cat walks up without jumping (raised while Twined). */
+    public void setStepHeight(double blocks) {
+        setBase(Attributes.STEP_HEIGHT, blocks);
     }
 
     /** A cat that is sat, asleep or in Docile mode gets up (and follows) so it can carry a rider. */
@@ -1790,7 +1775,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         setBase(Attributes.KNOCKBACK_RESISTANCE, Math.min(0.75D, t.knockbackResistance));
     }
 
-    private void setBase(net.minecraft.world.entity.ai.attributes.Attribute attribute, double value) {
+    private void setBase(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double value) {
         var instance = this.getAttribute(attribute);
         if (instance != null) instance.setBaseValue(value);
     }
@@ -1814,18 +1799,17 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             // The weapon's own attack damage already reaches ATTACK_DAMAGE through its attribute modifier (a Netherite
             // sword adds 7, like for a player). There used to be a flat +4 on top of that for any held item.
             if (entity instanceof LivingEntity livingTarget) {
-                damage += net.minecraft.world.item.enchantment.EnchantmentHelper.getDamageBonus(getEquippedWeapon(), livingTarget.getMobType());
-                int fireAspect = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT, getEquippedWeapon());
-                if (fireAspect > 0) {
-                    livingTarget.setSecondsOnFire(fireAspect * 4);
+                // Sharpness, Smite... Fire Aspect is a post-attack effect since 1.21: see doPostAttackEffects below.
+                if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                    damage = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDamage(sl, getEquippedWeapon(), livingTarget, this.damageSources().mobAttack(this), damage);
                 }
-                int knockback = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.KNOCKBACK, getEquippedWeapon());
+                int knockback = com.kittytalents.util.Enchants.level(this.registryAccess(), net.minecraft.world.item.enchantment.Enchantments.KNOCKBACK, getEquippedWeapon());
                 if (knockback > 0) {
                     livingTarget.knockback(knockback * 0.5F, (double) net.minecraft.util.Mth.sin(this.getYRot() * ((float) Math.PI / 180F)), (double) (-net.minecraft.util.Mth.cos(this.getYRot() * ((float) Math.PI / 180F))));
                 }
             }
-            if (!this.level().isClientSide) {
-                getEquippedWeapon().hurtAndBreak(1, this, (cat) -> {
+            if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                getEquippedWeapon().hurtAndBreak(1, sl, this, item -> {
                     this.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
                     equipment.set(CatEquipment.Slot.WEAPON, ItemStack.EMPTY);
                     syncEquipment();
@@ -1841,9 +1825,11 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
         boolean hurt = entity.hurt(this.damageSources().mobAttack(this), damage);
         if (hurt) {
-            // Vanilla Mob#doHurtTarget does this: the target's Thorns and the weapon's post-hit enchantments (Bane of Arthropods).
-            this.doEnchantDamageEffects(this, entity);
-            // Damage dealt and kills are counted in ForgeEvents (LivingHurtEvent / LivingDeathEvent) so gun, ability
+            // Vanilla Mob#doHurtTarget does this: the target's Thorns and the weapon's post-hit enchantments (Fire Aspect, Bane of Arthropods).
+            if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(sl, entity, this.damageSources().mobAttack(this));
+            }
+            // Damage dealt and kills are counted in ForgeEvents (LivingIncomingDamageEvent / LivingDeathEvent) so gun, ability
             // and pounce hits count too; counting here as well recorded every melee kill twice.
             if (entity instanceof LivingEntity livingHit) {
                 // On-hit talents (Armory fire, Inferno, Venom, Charm, Alchemy, Catnip...) and role/tier attack effects.
@@ -1908,14 +1894,14 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         syncStats();
 
         // Damage armor durability
-        if (!this.level().isClientSide && amount > 2.0F) {
+        if (this.level() instanceof net.minecraft.server.level.ServerLevel sl && amount > 2.0F) {
             for (int i = 1; i <= 4; i++) {
                 ItemStack stack = getArmorSlotItem(i);
                 if (!stack.isEmpty()) {
                     final int slot = i;
-                    stack.hurtAndBreak(1, this, (cat) -> {
-                        cat.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
-                        cat.setArmorSlotItem(slot, ItemStack.EMPTY);
+                    stack.hurtAndBreak(1, sl, this, item -> {
+                        this.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
+                        this.setArmorSlotItem(slot, ItemStack.EMPTY);
                     });
                 }
             }
@@ -2031,11 +2017,11 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int lerpSteps, boolean teleport) {
-        if (this.level().isClientSide && this.isControlledByLocalInstance() && !teleport) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int lerpSteps) {
+        if (this.level().isClientSide && this.isControlledByLocalInstance()) {
             return;
         }
-        super.lerpTo(x, y, z, yRot, xRot, lerpSteps, teleport);
+        super.lerpTo(x, y, z, yRot, xRot, lerpSteps);
     }
 
     @Override
@@ -2096,8 +2082,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public boolean isControlledByLocalInstance() {
         if (this.level().isClientSide) {
             if (isTwined()) {
-                return net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(
-                        net.minecraftforge.api.distmarker.Dist.CLIENT,
+                return com.kittytalents.util.DistExecutor.unsafeCallWhenOn(
+                        net.neoforged.api.distmarker.Dist.CLIENT,
                         () -> () -> com.kittytalents.client.twine.ClientTwineState.isTwinedWith(this.getId())
                 ) == Boolean.TRUE;
             }
@@ -2110,9 +2096,13 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         return super.isControlledByLocalInstance();
     }
 
+    /**
+     * Same seat as 1.20.1 (3/4 of the cat's height). Players sat 0.35 below the seat then and 0.6 below it since 1.20.2,
+     * hence the quarter block.
+     */
     @Override
-    public double getPassengersRidingOffset() {
-        return (double) this.getDimensions(this.getPose()).height * 0.75D;
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+        return new Vec3(0.0D, dimensions.height() * 0.75D + 0.25D, 0.0D);
     }
 
     @Override
@@ -2334,7 +2324,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
 
     public void openTalentScreen(ServerPlayer player) {
-        NetworkHooks.openScreen(player, new SimpleMenuProvider(
+        player.openMenu(new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatTalentMenu(containerId, playerInventory, this),
                 this.getName()
         ), buf -> buf.writeInt(this.getId()));
@@ -2350,7 +2340,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             player.sendSystemMessage(Component.translatable("message.kittytalents.no_pack"));
             return;
         }
-        NetworkHooks.openScreen(player, new SimpleMenuProvider(
+        player.openMenu(new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatPackMenu(containerId, playerInventory, this),
                 Component.translatable("container.kittytalents.pack", this.getName())
         ), buf -> buf.writeInt(this.getId()));
@@ -2390,8 +2380,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         tag.putFloat("Satiety", satiety);
         tag.putInt(CatSchema.KEY_SCHEMA, CatSchema.CURRENT);
         tag.putString(CatSchema.KEY_MODE_NAME, getCatMode().name());
-        if (modeAnchor != null) tag.put("ModeAnchor", NbtUtils.writeBlockPos(modeAnchor));
-        if (guardPost != null) tag.put("GuardPost", NbtUtils.writeBlockPos(guardPost));
+        if (modeAnchor != null) tag.put("ModeAnchor", com.kittytalents.util.NbtPos.write(modeAnchor));
+        if (guardPost != null) tag.put("GuardPost", com.kittytalents.util.NbtPos.write(guardPost));
         if (guardedBaseId >= 0) tag.putInt("GuardedBaseId", guardedBaseId);
         if (spiritCatnipPrimed) tag.putBoolean(CatSchema.KEY_SPIRIT_PRIMED, true);
         tag.putBoolean("Incapacitated", isIncapacitated());
@@ -2412,26 +2402,28 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         tag.putInt("FrenzyTimer", frenzyTimer);
         tag.putInt("FrenzyCooldown", frenzyCooldown);
 
-        if (homeBedPos != null) tag.put("HomeBedPos", NbtUtils.writeBlockPos(homeBedPos));
+        if (homeBedPos != null) tag.put("HomeBedPos", com.kittytalents.util.NbtPos.write(homeBedPos));
         if (homeBedDimension != null && !homeBedDimension.isEmpty()) tag.putString("HomeBedDim", homeBedDimension);
 
         stats.save(tag);
 
-        equipment.save(tag);
+        equipment.save(tag, this.registryAccess());
         combat.save(tag);
         tag.putInt("Energy", energy);
 
         trust.save(tag);
         talents.save(tag);
         com.kittytalents.talent.TalentRevisions.save(tag);
-        tag.put("JobData", jobData.save());
+        tag.put("JobData", jobData.save(this.registryAccess()));
         if (generation > 0) tag.putLong(com.kittytalents.core.CatDirectory.KEY_GENERATION, generation);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        // Upgrade old saves in place before reading any field (ForgeData is already loaded into getPersistentData()).
+        // Forge kept addon data under "ForgeData"; NeoForge loads "NeoForgeData" only, so carry the old tag over.
+        if (tag.contains("ForgeData")) getPersistentData().merge(tag.getCompound("ForgeData"));
+        // Upgrade old saves in place before reading any field (NeoForgeData is already loaded into getPersistentData()).
         CatSchema.migrate(tag, getPersistentData());
         this.generation = tag.getLong(com.kittytalents.core.CatDirectory.KEY_GENERATION);
         if (tag.contains("CatLevel")) setCatLevel(tag.getInt("CatLevel"));
@@ -2443,8 +2435,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         String savedMode = tag.getString(CatSchema.KEY_MODE_NAME);
         if (tag.contains(CatSchema.KEY_MODE_NAME)) setCatMode(CatMode.fromSavedName(savedMode));
         // Anchor after the mode: setCatMode would otherwise re-anchor to the load position.
-        if (tag.contains("ModeAnchor")) this.modeAnchor = NbtUtils.readBlockPos(tag.getCompound("ModeAnchor"));
-        this.guardPost = tag.contains("GuardPost") ? NbtUtils.readBlockPos(tag.getCompound("GuardPost")) : null;
+        if (tag.contains("ModeAnchor")) this.modeAnchor = com.kittytalents.util.NbtPos.read(tag.getCompound("ModeAnchor"));
+        this.guardPost = tag.contains("GuardPost") ? com.kittytalents.util.NbtPos.read(tag.getCompound("GuardPost")) : null;
         this.guardedBaseId = tag.contains("GuardedBaseId") ? tag.getInt("GuardedBaseId") : -1;
         this.spiritCatnipPrimed = tag.getBoolean(CatSchema.KEY_SPIRIT_PRIMED);
         if (tag.contains("Incapacitated")) setIncapacitated(tag.getBoolean("Incapacitated"));
@@ -2469,12 +2461,12 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (tag.contains("FrenzyTimer")) this.frenzyTimer = tag.getInt("FrenzyTimer");
         if (tag.contains("FrenzyCooldown")) this.frenzyCooldown = tag.getInt("FrenzyCooldown");
 
-        if (tag.contains("HomeBedPos")) this.homeBedPos = NbtUtils.readBlockPos(tag.getCompound("HomeBedPos"));
+        if (tag.contains("HomeBedPos")) this.homeBedPos = com.kittytalents.util.NbtPos.read(tag.getCompound("HomeBedPos"));
         if (tag.contains("HomeBedDim")) this.homeBedDimension = tag.getString("HomeBedDim");
 
         stats.load(tag);
 
-        equipment.load(tag);
+        equipment.load(tag, this.registryAccess());
         combat.load(tag);
         if (tag.contains("Energy")) setEnergy(tag.getInt("Energy"));
 
@@ -2482,7 +2474,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         talents.load(tag);
         if (!this.level().isClientSide) com.kittytalents.talent.TalentRevisions.apply(this, tag);
         if (tag.contains("JobData", Tag.TAG_COMPOUND)) {
-            jobData.load(tag.getCompound("JobData"));
+            jobData.load(tag.getCompound("JobData"), this.registryAccess());
         }
         // Migrate legacy FARM / MINE / FISH modes to WORK + corresponding CatJob
         com.kittytalents.work.CatJob legacyJob = switch (savedMode.toUpperCase(java.util.Locale.ROOT)) {
@@ -2561,7 +2553,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             UUID owner = this.getOwnerUUID();
             if (owner != null) {
                 child.setOwnerUUID(owner);
-                child.setTame(true);
+                child.setTame(true, true);
             }
             boolean spiritUsed = this.isSpiritCatnipPrimed() ||
                     (otherParent instanceof TalentedCat o && o.isSpiritCatnipPrimed());
@@ -2614,8 +2606,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag) {
-        spawnData = super.finalizeSpawn(level, difficulty, reason, spawnData, dataTag);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData spawnData) {
+        spawnData = super.finalizeSpawn(level, difficulty, reason, spawnData);
 
         // Randomize gender
         this.setFemale(this.random.nextBoolean());

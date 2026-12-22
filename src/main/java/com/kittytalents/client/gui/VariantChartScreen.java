@@ -63,7 +63,7 @@ public class VariantChartScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         int next = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta)));
         if (next != scroll) {
             scroll = next;
@@ -72,9 +72,13 @@ public class VariantChartScreen extends Screen {
         return true;
     }
 
+    /** Drawn first in {@link #render}: 1.21's Screen.render would paint (and blur) it over our panel. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {}
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+        renderTransparentBackground(g);
         Font font = this.font;
         KTTheme.frame(g, px, py, pw, ph);
         KTTheme.banner(g, font, px + 6, py + 6, pw - 12, 16, title);

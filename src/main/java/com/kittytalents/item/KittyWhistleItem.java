@@ -28,8 +28,8 @@ public class KittyWhistleItem extends Item {
     }
 
     public WhistleCommand getCommand(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("WhistleCmd")) {
-            int idx = stack.getTag().getInt("WhistleCmd");
+        if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("WhistleCmd")) {
+            int idx = com.kittytalents.util.ItemNbt.get(stack).getInt("WhistleCmd");
             if (idx >= 0 && idx < WhistleCommand.values().length) {
                 return WhistleCommand.values()[idx];
             }
@@ -38,7 +38,7 @@ public class KittyWhistleItem extends Item {
     }
 
     public void setCommand(ItemStack stack, WhistleCommand cmd) {
-        stack.getOrCreateTag().putInt("WhistleCmd", cmd.ordinal());
+        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("WhistleCmd", cmd.ordinal()));
     }
 
     @Override
@@ -47,8 +47,8 @@ public class KittyWhistleItem extends Item {
 
         if (player.isShiftKeyDown()) {
             if (level.isClientSide) {
-                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
-                        net.minecraftforge.api.distmarker.Dist.CLIENT,
+                com.kittytalents.util.DistExecutor.unsafeRunWhenOn(
+                        net.neoforged.api.distmarker.Dist.CLIENT,
                         () -> () -> com.kittytalents.client.ClientModEvents.openWhistleScreen()
                 );
             }
@@ -56,7 +56,7 @@ public class KittyWhistleItem extends Item {
         }
 
         // Blow Whistle!
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.get(), SoundSource.PLAYERS, 1.0F, 1.8F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.0F, 1.8F);
 
         if (!level.isClientSide) {
             int radius = KittyTalentsConfig.COMMON.whistleRadius.get();
@@ -132,7 +132,7 @@ public class KittyWhistleItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         WhistleCommand cmd = getCommand(stack);
         tooltip.add(Component.literal("Mode: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(cmd.getTitle()).withStyle(ChatFormatting.YELLOW)));

@@ -16,9 +16,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(KittyTalents.MODID)
 @PrefixGameTestTemplate(false)
@@ -69,7 +68,7 @@ public class KittyTalentsGameTests {
         ItemStack rem = WorkInventoryHelper.insertIntoPos(helper.getLevel(), helper.absolutePos(pos), new ItemStack(Items.WHEAT, 16), false);
         helper.assertTrue(rem.isEmpty(), "Work Station output buffer should accept 16 wheat");
         helper.assertTrue(station.getInventory().getStackInSlot(0).getCount() == 16, "Slot 0 should contain 16 wheat");
-        helper.assertTrue(station.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(), "Work Station should expose ITEM_HANDLER capability");
+        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null) != null, "Work Station should expose ITEM_HANDLER capability");
         helper.succeed();
     }
 
@@ -79,8 +78,8 @@ public class KittyTalentsGameTests {
         helper.setBlock(pos, ModBlocks.TREAT_OVEN.get());
         TreatOvenBlockEntity oven = (TreatOvenBlockEntity) helper.getBlockEntity(pos);
         helper.assertTrue(oven != null, "Treat Oven block entity should exist");
-        helper.assertTrue(oven.getCapability(ForgeCapabilities.ENERGY).isPresent(), "Treat Oven should expose ENERGY capability");
-        helper.assertTrue(oven.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(), "Treat Oven should expose ITEM_HANDLER capability");
+        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, helper.absolutePos(pos), null) != null, "Treat Oven should expose ENERGY capability");
+        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null) != null, "Treat Oven should expose ITEM_HANDLER capability");
         helper.succeed();
     }
 
@@ -265,15 +264,15 @@ public class KittyTalentsGameTests {
                     "Zombie persistent data should not contain FelineStatuses");
             net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
             zombie.saveWithoutId(nbt);
-            if (nbt.contains("ForgeData")) {
-                helper.assertFalse(nbt.getCompound("ForgeData").contains("FelineStatuses"),
-                        "ForgeData should not have FelineStatuses");
+            if (nbt.contains("NeoForgeData")) {
+                helper.assertFalse(nbt.getCompound("NeoForgeData").contains("FelineStatuses"),
+                        "NeoForgeData should not have FelineStatuses");
             }
-            if (nbt.contains("ForgeCaps")) {
-                net.minecraft.nbt.CompoundTag caps = nbt.getCompound("ForgeCaps");
+            if (nbt.contains(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY)) {
+                net.minecraft.nbt.CompoundTag caps = nbt.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);
                 if (caps.contains("kittytalents:feline_statuses")) {
                     helper.assertTrue(caps.getCompound("kittytalents:feline_statuses").isEmpty(),
-                            "Status capability tag must be empty");
+                            "Status attachment tag must be empty");
                 }
             }
             helper.succeed();
@@ -289,7 +288,7 @@ public class KittyTalentsGameTests {
         var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 2, 5));
         zombie.setNoAi(true); // keep the provocation still so any cat movement is the cat's own AI
 
-        var player = helper.makeMockPlayer();
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         cat.setTwinedPlayer(player);
         cat.setTwineInput(0.0F, 0.0F);
         net.minecraft.world.phys.Vec3 start = cat.position();
@@ -324,7 +323,7 @@ public class KittyTalentsGameTests {
     public static void testGearClickEquipsFromInventoryAndUnequipsToInventory(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         // 5.0: iron armor needs no talent; diamond needs Feline Armor 1.
-        net.minecraft.server.level.ServerPlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(helper.getLevel());
+        net.minecraft.server.level.ServerPlayer player = TestPlayer.create(helper.getLevel(), "kt_test_player");
         player.getInventory().clearContent();
         player.getInventory().setItem(5, new ItemStack(Items.DIAMOND_HELMET)); // needs rank 1: must be skipped
         player.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));

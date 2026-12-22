@@ -227,9 +227,13 @@ public final class KittyTalentsSettingsScreen extends Screen {
         return cats.isEmpty() ? -1 : cats.get(0).getId();
     }
 
+    /** Drawn first in {@link #render}: 1.21's Screen.render would paint (and blur) it over our panel. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {}
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+        renderTransparentBackground(g);
         int left = (this.width - PANEL_W) / 2;
         int top = (this.height - PANEL_H) / 2;
 

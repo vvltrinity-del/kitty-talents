@@ -76,7 +76,7 @@ public class ItemFilter {
         return whitelist == found;
     }
 
-    public CompoundTag save() {
+    public CompoundTag save(net.minecraft.core.HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("Whitelist", whitelist);
         tag.putString("TagFilter", tagFilter);
@@ -86,15 +86,14 @@ public class ItemFilter {
             if (!s.isEmpty()) {
                 CompoundTag itemTag = new CompoundTag();
                 itemTag.putByte("Slot", (byte) i);
-                s.save(itemTag);
-                list.add(itemTag);
+                list.add(s.save(registries, itemTag));
             }
         }
         tag.put("GhostSlots", list);
         return tag;
     }
 
-    public void load(CompoundTag tag) {
+    public void load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         if (tag == null) return;
         this.whitelist = !tag.contains("Whitelist") || tag.getBoolean("Whitelist");
         this.tagFilter = tag.getString("TagFilter");
@@ -105,7 +104,7 @@ public class ItemFilter {
                 CompoundTag itemTag = list.getCompound(i);
                 int slot = itemTag.getByte("Slot") & 255;
                 if (slot < SLOTS) {
-                    ghostSlots.set(slot, ItemStack.of(itemTag));
+                    ghostSlots.set(slot, ItemStack.parseOptional(registries, itemTag));
                 }
             }
         }

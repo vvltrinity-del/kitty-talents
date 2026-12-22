@@ -2,8 +2,8 @@ package com.kittytalents.client.cinematics;
 
 import com.kittytalents.cinematics.CinematicEventType;
 import com.kittytalents.entity.TalentedCat;
-import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.ArrayDeque;
 import java.util.Deque;

@@ -24,8 +24,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -55,7 +55,7 @@ public class KittyTuningGameTests {
     private static void withTuning(String json, Runnable body) {
         Map<String, Double> before = Tuning.overrides();
         try {
-            Map<ResourceLocation, JsonElement> files = Map.of(new ResourceLocation("testpack", "tuning"), JsonParser.parseString(json));
+            Map<ResourceLocation, JsonElement> files = Map.of(ResourceLocation.fromNamespaceAndPath("testpack", "tuning"), JsonParser.parseString(json));
             Tuning.setOverrides(Tuning.parse(files));
             body.run();
         } finally {
