@@ -33,27 +33,45 @@ public final class CatArmorRecolor {
     /** Base and accent colour of an item texture, as 0xRRGGBB. */
     public record Palette(int base, int accent) {}
 
+    /** An accent this colourful (RGB max minus min, 0-255) is a real trim colour like gold or a gem. */
+    private static final int VIVID_CHROMA = 60;
+
     /** The palette of an item armor texture, or null when it has no opaque pixels. */
     public static Palette palette(int[] source) {
-        int opaque = 0;
+        int opaque = 0, mid = 0;
         Map<Integer, int[]> buckets = new HashMap<>();
+        Map<Integer, int[]> midBuckets = new HashMap<>();
         for (int p : source) {
             if ((p >>> 24) < 128) continue;
             opaque++;
             addToBucket(buckets, p);
+            // Near-white highlights and near-black outlines are shading, not the armor's colour.
+            float l = luma(rgb(p));
+            if (l > 0.08F && l < 0.92F) {
+                mid++;
+                addToBucket(midBuckets, p);
+            }
         }
         if (opaque == 0) return null;
-        int base = mostCommon(buckets);
+        int base = mid >= opaque / 4 ? mostCommon(midBuckets) : mostCommon(buckets);
 
-        Map<Integer, int[]> others = new HashMap<>();
-        int otherCount = 0;
+        Map<Integer, int[]> others = new HashMap<>(), vivid = new HashMap<>();
+        int otherCount = 0, vividCount = 0;
         for (int p : source) {
             if ((p >>> 24) < 128 || distance(rgb(p), base) <= ACCENT_DISTANCE) continue;
             otherCount++;
             addToBucket(others, p);
+            if (chroma(rgb(p)) >= VIVID_CHROMA) {
+                vividCount++;
+                addToBucket(vivid, p);
+            }
         }
+        int minAccent = (int) Math.max(3, opaque * MIN_ACCENT_SHARE);
         int accent;
-        if (otherCount >= Math.max(3, opaque * MIN_ACCENT_SHARE)) {
+        if (vividCount >= minAccent) {
+            // A gold trim or gem beats a plain white or black that only differs from the base by lightness.
+            accent = mostCommon(vivid);
+        } else if (otherCount >= minAccent) {
             accent = mostCommon(others);
         } else {
             float[] hsl = hsl(base);
@@ -88,8 +106,7 @@ public final class CatArmorRecolor {
         float plateL = Math.max(0.05F, mode / 100.0F);
         accentL = accentN > 0 ? accentL / accentN : 0.5F;
 
-        float[] base = hsl(palette.base());
-        float baseS = Math.min(base[1], 0.75F);
+        int[] baseRgb = channels(palette.base());
         int[] accentRgb = channels(palette.accent());
 
         int[] out = new int[template.length];
@@ -104,12 +121,15 @@ public final class CatArmorRecolor {
                 float f = l / Math.max(0.05F, accentL);
                 color = pack(scale(accentRgb[0], f), scale(accentRgb[1], f), scale(accentRgb[2], f));
             } else if (l <= plateL) {
-                // Shadows and seams: darker than the base by the template's ratio (curved so seams stay visible).
-                color = fromHsl(base[0], baseS, base[2] * (float) Math.pow(l / plateL, 1.5));
+                // Shadows, seams and straps: the base colour scaled down, never below 45% of it. Scaling the RGB keeps
+                // the base's own tint (HSL shading turned near-white armor bright blue) and the floor keeps the dark
+                // straps of the template from becoming black bands across the cat.
+                float f = 0.45F + 0.55F * (l / plateL);
+                color = pack(scale(baseRgb[0], f), scale(baseRgb[1], f), scale(baseRgb[2], f));
             } else {
-                // Highlights: toward white, at most a bit past halfway, losing some saturation as they brighten.
-                float t = (l - plateL) / Math.max(0.01F, 1.0F - plateL);
-                color = fromHsl(base[0], baseS * (1.0F - 0.45F * t), base[2] + (1.0F - base[2]) * t * 0.55F);
+                // Highlights: toward white, at most a bit past halfway.
+                float t = (l - plateL) / Math.max(0.01F, 1.0F - plateL) * 0.55F;
+                color = pack(lerpWhite(baseRgb[0], t), lerpWhite(baseRgb[1], t), lerpWhite(baseRgb[2], t));
             }
             out[i] = (alpha << 24) | toAbgr(color);
         }
@@ -139,6 +159,15 @@ public final class CatArmorRecolor {
 
     private static int pack(int r, int g, int b) {
         return (r << 16) | (g << 8) | b;
+    }
+
+    private static int lerpWhite(int v, float t) {
+        return Math.max(0, Math.min(255, Math.round(v + (255 - v) * t)));
+    }
+
+    private static int chroma(int rgb) {
+        int[] c = channels(rgb);
+        return Math.max(c[0], Math.max(c[1], c[2])) - Math.min(c[0], Math.min(c[1], c[2]));
     }
 
     private static int scale(int v, float f) {

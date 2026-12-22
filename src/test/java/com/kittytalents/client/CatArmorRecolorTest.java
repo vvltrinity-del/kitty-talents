@@ -119,6 +119,34 @@ public class CatArmorRecolorTest {
     }
 
     @Test
+    public void paleArmorDoesNotTurnBlueAndGoldTrimIsTheAccent() throws Exception {
+        // Like Aether's Valkyrie armor: blue-grey plates, a lot of near-white highlight, some gold trim.
+        int[] px = new int[200];
+        for (int i = 0; i < 200; i++) px[i] = abgr(i < 70 ? 0x708484 : i < 170 ? 0xF2FBFB : 0xDBA213, 255);
+        CatArmorRecolor.Palette p = CatArmorRecolor.palette(px);
+        assertEquals(0x708484, p.base(), "highlights are not the armor's colour");
+        assertEquals(0xDBA213, p.accent(), "gold trim wins over white");
+        // A near-white base keeps its faint tint when shaded instead of becoming a strong blue.
+        int[] out = CatArmorRecolor.recolor(ironTemplate(), CatArmorRecolor.palette(solid(64, 0xF2FBFB)));
+        for (int o : out) {
+            if ((o >>> 24) == 0) continue;
+            int c = rgbOf(o);
+            int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+            if (Math.abs(r - g) > 40 || Math.abs(g - b) > 40) continue; // studs take the accent
+            assertTrue(Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 12, Integer.toHexString(c));
+        }
+    }
+
+    @Test
+    public void darkStrapsAreNotBlackBands() throws Exception {
+        int[] out = CatArmorRecolor.recolor(ironTemplate(), CatArmorRecolor.palette(solid(64, 0xC0C0C0)));
+        for (int o : out) {
+            if ((o >>> 24) == 0) continue;
+            assertTrue(lightness(rgbOf(o)) >= 0.3F, Integer.toHexString(rgbOf(o)));
+        }
+    }
+
+    @Test
     public void onlyKnownMaterialsUseHandMadeCatTextures() {
         for (String m : new String[]{"iron", "minecraft:diamond", "leather", "turtle", "netherite",
                 "advancednetherite:netherite_gold", "netherite_emerald"}) {
