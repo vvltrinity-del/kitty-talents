@@ -68,8 +68,7 @@ public final class CinematicsClientCommands {
         dispatcher.register(
                 ClientCommands.literal("ktemote")
                         .executes(ctx -> {
-                            Minecraft mc = Minecraft.getInstance();
-                            mc.execute(() -> mc.gui.setScreen(new CatEmoteScreen(null)));
+                            pendingScreen = () -> new CatEmoteScreen(null);
                             return 1;
                         })
                         .then(ClientCommands.literal("salute").executes(ctx -> sendEmote(PacketCatEmote.Emote.SALUTE)))
@@ -84,9 +83,19 @@ public final class CinematicsClientCommands {
         return 1;
     }
 
+    private static java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> pendingScreen;
+
+    /** Called each client tick so command-triggered screens open after ChatScreen finishes closing. */
+    public static void openPendingScreen(Minecraft mc) {
+        var next = pendingScreen;
+        if (next != null) {
+            pendingScreen = null;
+            mc.gui.setScreen(next.get());
+        }
+    }
+
     private static void openMenuNextTick() {
-        Minecraft mc = Minecraft.getInstance();
-        mc.execute(() -> mc.gui.setScreen(new KittyTalentsSettingsScreen(null)));
+        pendingScreen = () -> new KittyTalentsSettingsScreen(null);
     }
 
     private static int triggerAnimPreview(String clipName) {

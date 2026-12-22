@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider , com.kittytalents.platform.items.ItemHandlerProvider{
+public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider, com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     public static final int SLOT_COUNT = 5;
 
     public static class BowlItemStackHandler extends ItemStackHandler {

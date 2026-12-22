@@ -173,7 +173,7 @@ public class KTCatModel extends EntityModel<TalentedCatRenderState> {
         TalentedCat cat = state.cat;
         if (cat == null) return;
         CatAnimator.prepare(this, cat, state.partialTick);
-        CatAnimator.animate(this, cat, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+        CatAnimator.animate(this, cat, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot, state.partialTick);
         // 4.0 Phase 6: kittens have their own look: a big head on a small body (set every frame; 1 for adults).
         float headScale = cat.getGrowthStage().headScale();
         head.xScale = head.yScale = head.zScale = headScale;

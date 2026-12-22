@@ -22,7 +22,7 @@ import com.kittytalents.platform.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class CatRiceMillBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
+public class CatRiceMillBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -117,6 +117,24 @@ public class CatRiceMillBlockEntity extends BlockEntity implements com.kittytale
                 }
             }
         }
+    }
+
+    private static final int[] SLOTS_INPUT = { 0 };
+    private static final int[] SLOTS_OUTPUT = { 1 };
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? SLOTS_OUTPUT : SLOTS_INPUT;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return side != Direction.DOWN && slot == 0 && isMillable(stack);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return side == Direction.DOWN && slot == 1;
     }
 
     @Override

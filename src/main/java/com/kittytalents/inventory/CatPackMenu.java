@@ -18,14 +18,18 @@ public class CatPackMenu extends AbstractContainerMenu {
     private final int numRows;
 
     public CatPackMenu(int containerId, Inventory playerInventory, FriendlyByteBuf extraData) {
-        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData));
+        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData), readRows(extraData));
     }
 
     public CatPackMenu(int containerId, Inventory playerInventory, TalentedCat cat) {
+        this(containerId, playerInventory, cat, cat == null ? 1 : Math.max(1, Math.min(3, cat.getPackSlotCount() / 9)));
+    }
+
+    private CatPackMenu(int containerId, Inventory playerInventory, TalentedCat cat, int syncedRows) {
         super(ModMenus.CAT_PACK_MENU.get(), containerId);
         this.cat = cat;
-        this.catContainer = cat.getCatPack();
-        this.numRows = Math.max(1, Math.min(3, cat.getPackSlotCount() / 9));
+        this.numRows = Math.max(1, Math.min(3, syncedRows > 0 ? syncedRows : (cat == null ? 1 : cat.getPackSlotCount() / 9)));
+        this.catContainer = cat != null ? cat.getCatPack() : new net.minecraft.world.SimpleContainer(this.numRows * 9);
 
         // Cat inventory slots
         for (int r = 0; r < this.numRows; ++r) {
@@ -48,8 +52,12 @@ public class CatPackMenu extends AbstractContainerMenu {
         }
     }
 
+    private static int readRows(FriendlyByteBuf buf) {
+        return (buf != null && buf.isReadable()) ? buf.readByte() : 0;
+    }
+
     private static TalentedCat getCatFromBuf(Level level, FriendlyByteBuf buf) {
-        if (buf != null) {
+        if (buf != null && buf.isReadable(4)) {
             int entityId = buf.readInt();
             Entity entity = level.getEntity(entityId);
             if (entity instanceof TalentedCat talentedCat) {

@@ -87,5 +87,6 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, TalentedCatRen
             poseStack.rotate(Axis.ZP.rotationDegrees(90.0F));
             poseStack.translate(0.1D, -0.2D, 0.0D);
         }
+        com.kittytalents.client.cinematics.GeckoLibReloadBridge.applyEntityPose(cat, state.partialTick, poseStack);
     }
 }

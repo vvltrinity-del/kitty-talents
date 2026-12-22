@@ -47,7 +47,7 @@ import java.util.UUID;
  * 8 = Food Input
  * 9 = Catalyst Input
  */
-public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
+public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     public static final int SLOT_FOOD_IN = 8;
     public static final int SLOT_CATALYST_IN = 9;
     public static final int TOTAL_SLOTS = 10;
@@ -784,6 +784,26 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             if (!stack.isEmpty() && (e.chance() >= 1.0F || random.nextFloat() < e.chance())) out.add(stack.copy());
         }
         return out;
+    }
+
+    private static final int[] SLOTS_BOTTOM = { 4, 5, 6, 7 };
+    private static final int[] SLOTS_SIDE = { 4, 5, 6, 7, SLOT_FOOD_IN, SLOT_CATALYST_IN };
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? SLOTS_BOTTOM : SLOTS_SIDE;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        if (side == Direction.DOWN) return false;
+        return (slot == SLOT_FOOD_IN && CatFoodHelper.isEdibleByCat(stack, null))
+                || (slot == SLOT_CATALYST_IN && isCatalyst(level, stack));
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot >= 4 && slot <= 7;
     }
 
     @Override

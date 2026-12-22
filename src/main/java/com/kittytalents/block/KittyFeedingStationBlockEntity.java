@@ -19,7 +19,7 @@ import com.kittytalents.platform.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class KittyFeedingStationBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
+public class KittyFeedingStationBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     private final ItemStackHandler inventory = new ItemStackHandler(4) {
         @Override
         protected void onContentsChanged(int slot) {

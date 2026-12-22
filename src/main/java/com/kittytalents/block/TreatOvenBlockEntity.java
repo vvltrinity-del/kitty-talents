@@ -37,7 +37,7 @@ import java.util.Optional;
  * Slot 4: Output
  * Optional FE energy storage (10,000 FE): boosts baking speed up to +100%.
  */
-public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
+public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     public static final int SLOT_ING_0 = 0;
     public static final int SLOT_ING_1 = 1;
     public static final int SLOT_ING_2 = 2;
@@ -228,6 +228,29 @@ public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalent
                 }
             }
         }
+    }
+
+    private static final int[] SLOTS_TOP = { 0, 1, 2 };
+    private static final int[] SLOTS_SIDE = { 0, 1, 2, SLOT_FUEL };
+    private static final int[] SLOTS_BOTTOM = { SLOT_OUTPUT };
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        if (side == Direction.DOWN) return SLOTS_BOTTOM;
+        if (side == Direction.UP) return SLOTS_TOP;
+        return SLOTS_SIDE;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        if (side == Direction.DOWN || slot == SLOT_OUTPUT) return false;
+        if (slot == SLOT_FUEL) return side != Direction.UP && com.kittytalents.util.Sided.burnTime(stack, null) > 0;
+        return slot >= 0 && slot < 3;
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return side == Direction.DOWN && slot == SLOT_OUTPUT;
     }
 
     @Override

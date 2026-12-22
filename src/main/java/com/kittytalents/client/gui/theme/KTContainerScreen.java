@@ -62,6 +62,5 @@ public abstract class KTContainerScreen<T extends AbstractContainerMenu> extends
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         drawOverlay(g, mouseX, mouseY);
-        extractTooltip(g, mouseX, mouseY);
     }
 }

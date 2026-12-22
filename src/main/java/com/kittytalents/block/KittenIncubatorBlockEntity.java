@@ -21,7 +21,7 @@ import com.kittytalents.platform.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class KittenIncubatorBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
+public class KittenIncubatorBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     // 0 = Parent A / Input, 1 = Parent B / Catalyst, 2 = Output Kitten/Essence
     private final ItemStackHandler inventory = new ItemStackHandler(3) {
         @Override
@@ -87,6 +87,24 @@ public class KittenIncubatorBlockEntity extends BlockEntity implements com.kitty
                 }
             }
         }
+    }
+
+    private static final int[] SLOTS_INPUT = { 0, 1 };
+    private static final int[] SLOTS_OUTPUT = { 2 };
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? SLOTS_OUTPUT : SLOTS_INPUT;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return side != Direction.DOWN && (slot == 0 || slot == 1);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return side == Direction.DOWN && slot == 2;
     }
 
     @Override

@@ -22,12 +22,13 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
     public static final int BUTTON_DISMISS = 0, BUTTON_PAUSE = 1;
 
     public KittyHabitatMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
-        this(containerId, playerInventory, (KittyHabitatBlockEntity) playerInventory.player.level().getBlockEntity(buf.readBlockPos()),
+        this(containerId, playerInventory,
+                playerInventory.player.level().getBlockEntity(buf.readBlockPos()) instanceof KittyHabitatBlockEntity be ? be : null,
                 new net.minecraft.world.inventory.SimpleContainerData(KittyHabitatBlockEntity.DATA_COUNT));
     }
 
     public KittyHabitatMenu(int containerId, Inventory playerInventory, KittyHabitatBlockEntity habitat) {
-        this(containerId, playerInventory, habitat, habitat.dataAccess);
+        this(containerId, playerInventory, habitat, habitat != null ? habitat.dataAccess : new net.minecraft.world.inventory.SimpleContainerData(KittyHabitatBlockEntity.DATA_COUNT));
     }
 
     private KittyHabitatMenu(int containerId, Inventory playerInventory, KittyHabitatBlockEntity habitat,
@@ -35,20 +36,21 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
         super(ModMenus.KITTY_HABITAT_MENU.get(), containerId);
         this.habitat = habitat;
         this.data = data;
-        this.access = ContainerLevelAccess.create(habitat.getLevel(), habitat.getBlockPos());
+        this.access = habitat != null ? ContainerLevelAccess.create(habitat.getLevel(), habitat.getBlockPos()) : ContainerLevelAccess.NULL;
         addDataSlots(data);
+        var inv = habitat != null ? habitat.getInventory() : new com.kittytalents.platform.items.ItemStackHandler(10);
 
         // 4 Upgrade slots (0..3), left panel
         for (int i = 0; i < 4; i++) {
-            this.addSlot(new SlotItemHandler(habitat.getInventory(), i, 14 + i * 20, 84));
+            this.addSlot(new SlotItemHandler(inv, i, 14 + i * 20, 84));
         }
         // 4 Output slots (4..7), right panel
         for (int i = 0; i < 4; i++) {
-            this.addSlot(new SlotItemHandler(habitat.getInventory(), 4 + i, 130 + i * 20, 103));
+            this.addSlot(new SlotItemHandler(inv, 4 + i, 130 + i * 20, 103));
         }
         // Supplies: 8 = food, 9 = catalyst, left panel
-        this.addSlot(new SlotItemHandler(habitat.getInventory(), KittyHabitatBlockEntity.SLOT_FOOD_IN, 14, 106));
-        this.addSlot(new SlotItemHandler(habitat.getInventory(), KittyHabitatBlockEntity.SLOT_CATALYST_IN, 34, 106));
+        this.addSlot(new SlotItemHandler(inv, KittyHabitatBlockEntity.SLOT_FOOD_IN, 14, 106));
+        this.addSlot(new SlotItemHandler(inv, KittyHabitatBlockEntity.SLOT_CATALYST_IN, 34, 106));
 
         // Player inventory and hotbar, centred
         int startX = (WIDTH - 162) / 2 + 1, startY = 147;
@@ -82,6 +84,7 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
     /** Server side of the screen buttons (the screen used to change only its client copy, so nothing happened). */
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (habitat == null) return false;
         if (id == BUTTON_DISMISS) {
             habitat.dismissWorker();
             return true;
@@ -123,6 +126,6 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, habitat.getBlockState().getBlock());
+        return habitat != null && stillValid(this.access, player, habitat.getBlockState().getBlock());
     }
 }

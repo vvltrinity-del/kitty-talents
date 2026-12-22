@@ -160,6 +160,32 @@ public class ModelRenderingVerificationTest {
         System.out.println("✓ Cat backpack texture verified (32x32 dimensions).");
     }
 
+    @org.junit.jupiter.api.Test
+    public void testAllItemModelsAvoidBuiltinEntityAndThreeAccessoriesHaveTextures() throws IOException {
+        File itemModelsDir = new File("src/main/resources/assets/kittytalents/models/item");
+        File[] files = itemModelsDir.listFiles((dir, name) -> name.endsWith(".json"));
+        assertNotNull(files, "models/item directory missing");
+        assertTrue(files.length > 0, "models/item directory is empty");
+        for (File f : files) {
+            String json = java.nio.file.Files.readString(f.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(!json.contains("builtin/entity"),
+                    "Item model must not use removed minecraft:builtin/entity parent: " + f.getName());
+        }
+        String[] fixed = { "combat_bandana", "kitsune_mask", "tactical_visor" };
+        File itemTexDir = new File("src/main/resources/assets/kittytalents/textures/item");
+        for (String id : fixed) {
+            File modelFile = new File(itemModelsDir, id + ".json");
+            assertTrue(modelFile.exists(), "Missing item model: " + id + ".json");
+            String json = java.nio.file.Files.readString(modelFile.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(json.contains("minecraft:item/generated"),
+                    id + ".json must use minecraft:item/generated parent");
+            assertTrue(json.contains("kittytalents:item/" + id),
+                    id + ".json must reference kittytalents:item/" + id);
+            File texFile = new File(itemTexDir, id + ".png");
+            assertTrue(texFile.exists(), "Missing item texture: " + id + ".png");
+        }
+    }
+
     private static void assertTrue(boolean condition, String msg) {
         if (!condition) throw new AssertionError("Assertion Failed: " + msg);
     }

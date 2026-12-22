@@ -39,7 +39,7 @@ import java.util.UUID;
  * Slots 18..21: Supply Input Slots (4 slots: seeds, saplings, torches, tools, food, ammo)
  * Slots 22..23: Upgrade Slots (2 slots)
  */
-public class KittyWorkStationBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerProvider {
+public class KittyWorkStationBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     public static final int OUTPUT_SLOTS = 18;
     public static final int SUPPLY_START = 18;
     public static final int SUPPLY_END = 22; // exclusive
@@ -268,6 +268,24 @@ public class KittyWorkStationBlockEntity extends BlockEntity implements com.kitt
                 }
             }
         }
+    }
+
+    private static final int[] SLOTS_BOTTOM = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
+    private static final int[] SLOTS_SIDE = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 };
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? SLOTS_BOTTOM : SLOTS_SIDE;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return side != Direction.DOWN && slot >= SUPPLY_START && slot < SUPPLY_END;
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot < OUTPUT_SLOTS;
     }
 
     @Override

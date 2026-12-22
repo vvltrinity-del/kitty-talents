@@ -27,6 +27,7 @@ public class KittyWorkStationScreen extends KTContainerScreen<KittyWorkStationMe
 
     @Override
     protected void drawPanels(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        if (station == null) return;
         int x = leftPos + 8, y = topPos + 26, w = 180;
         KTTheme.inset(g, x, y, w, 100);
         List<String> names = station.getBoundWorkerNames();

@@ -2251,10 +2251,15 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             player.sendSystemMessage(Component.translatable("message.kittytalents.no_pack"));
             return;
         }
+        syncTalents(player);
+        int rows = Math.max(1, Math.min(3, getPackSlotCount() / 9));
         com.kittytalents.platform.menu.Menus.open(player, new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatPackMenu(containerId, playerInventory, this),
                 Component.translatable("container.kittytalents.pack", this.getName())
-        ), buf -> buf.writeInt(this.getId()));
+        ), buf -> {
+            buf.writeInt(this.getId());
+            buf.writeByte(rows);
+        });
     }
 
     // Statistics getters & helpers

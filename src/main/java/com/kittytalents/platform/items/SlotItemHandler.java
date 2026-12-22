@@ -54,17 +54,10 @@ public class SlotItemHandler extends Slot {
 
     @Override
     public int getMaxStackSize(ItemStack stack) {
-        ItemStack max = stack.copyWithCount(stack.getMaxStackSize());
-        IItemHandler handler = itemHandler;
-        ItemStack current = handler.getStackInSlot(index);
-        if (handler instanceof IItemHandlerModifiable mod) {
-            mod.setStackInSlot(index, ItemStack.EMPTY);
-            ItemStack remainder = mod.insertItem(index, max, true);
-            mod.setStackInSlot(index, current);
-            return max.getCount() - remainder.getCount();
+        if (stack.isEmpty() || !itemHandler.isItemValid(index, stack)) {
+            return 0;
         }
-        ItemStack remainder = handler.insertItem(index, max, true);
-        return current.getCount() + max.getCount() - remainder.getCount();
+        return Math.min(itemHandler.getSlotLimit(index), stack.getMaxStackSize());
     }
 
     @Override

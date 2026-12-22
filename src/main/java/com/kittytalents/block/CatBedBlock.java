@@ -83,6 +83,31 @@ public class CatBedBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof CatBedBlockEntity bedEntity)) {
+            return InteractionResult.PASS;
+        }
+        // Link nearby owned cat to this bed
+        if (!level.isClientSide()) {
+            List<TalentedCat> cats = level.getEntitiesOfClass(TalentedCat.class, new AABB(pos).inflate(8.0D), c -> c.isOwnedBy(player));
+            if (!cats.isEmpty()) {
+                TalentedCat cat = cats.get(0);
+                bedEntity.setOwnerUUID(player.getUUID());
+                bedEntity.setLinkedCatUUID(cat.getUUID());
+                cat.setHomeBedPos(pos);
+                cat.setHomeBedDimension(level.dimension().identifier().toString());
+                player.sendSystemMessage(Component.translatable("message.kittytalents.bed_linked", cat.getName()));
+                level.playSound(null, pos, com.kittytalents.util.CatSounds.purreow(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                return InteractionResult.SUCCESS;
+            } else {
+                player.sendSystemMessage(Component.translatable("message.kittytalents.no_cat_near_bed"));
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
     protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
 
@@ -101,24 +126,7 @@ public class CatBedBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
 
-        // Link nearby owned cat to this bed
-        if (!level.isClientSide()) {
-            List<TalentedCat> cats = level.getEntitiesOfClass(TalentedCat.class, new AABB(pos).inflate(8.0D), c -> c.isOwnedBy(player));
-            if (!cats.isEmpty()) {
-                TalentedCat cat = cats.get(0);
-                bedEntity.setOwnerUUID(player.getUUID());
-                bedEntity.setLinkedCatUUID(cat.getUUID());
-                cat.setHomeBedPos(pos);
-                cat.setHomeBedDimension(level.dimension().identifier().toString());
-                player.sendSystemMessage(Component.translatable("message.kittytalents.bed_linked", cat.getName()));
-                level.playSound(null, pos, com.kittytalents.util.CatSounds.purreow(), SoundSource.BLOCKS, 1.0F, 1.0F);
-                return InteractionResult.SUCCESS;
-            } else {
-                player.sendSystemMessage(Component.translatable("message.kittytalents.no_cat_near_bed"));
-            }
-        }
-
-        return InteractionResult.SUCCESS;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override

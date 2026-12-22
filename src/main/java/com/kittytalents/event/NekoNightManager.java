@@ -84,7 +84,8 @@ public class NekoNightManager {
         STARTED_AT.put(level.dimension(), level.getOverworldClockTime());
 
         // Broadcast announcement to all players in the level
-        Component alert = Component.literal("§d§l[Neko Night]§r §eA mystical Neko Night has begun... The moon glows with feline spirit!§r");
+        Component alert = Component.literal("[Neko Night] ").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
+                .append(Component.literal("A mystical Neko Night has begun... The moon glows with feline spirit!").withStyle(ChatFormatting.YELLOW));
         for (ServerPlayer player : level.players()) {
             player.sendSystemMessage(alert);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -102,7 +103,8 @@ public class NekoNightManager {
     public static void stopNekoNight(ServerLevel level) {
         STARTED_AT.remove(level.dimension());
         if (ACTIVE_DIMENSIONS.remove(level.dimension())) {
-            Component alert = Component.literal("§d§l[Neko Night]§r §bThe morning sun rises, and the spirits of Neko Night fade away...§r");
+            Component alert = Component.literal("[Neko Night] ").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
+                    .append(Component.literal("The morning sun rises, and the spirits of Neko Night fade away...").withStyle(ChatFormatting.AQUA));
             for (ServerPlayer player : level.players()) {
                 player.sendSystemMessage(alert);
             }

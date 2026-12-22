@@ -97,6 +97,10 @@ public final class CatAnimator {
     }
 
     public static void animate(KTCatModel m, TalentedCat cat, float limbSwing, float amount, float age, float netHeadYaw, float headPitch) {
+        animate(m, cat, limbSwing, amount, age, netHeadYaw, headPitch, 0.0F);
+    }
+
+    public static void animate(KTCatModel m, TalentedCat cat, float limbSwing, float amount, float age, float netHeadYaw, float headPitch, float partialTick) {
         Frame f = frame(m);
         m.head.xRot = headPitch * (PI / 180F);
         m.head.yRot = netHeadYaw * (PI / 180F);
@@ -158,7 +162,7 @@ public final class CatAnimator {
             m.tailB.x = -TWIN_BASE_OFFSET;
             m.tailB.yRot = -splay;
         }
-        com.kittytalents.client.cinematics.GeckoLibReloadBridge.applyToCatModel(m, cat, age);
+        com.kittytalents.client.cinematics.GeckoLibReloadBridge.applyToCatModel(m, cat, age, partialTick);
     }
 
     /** Duration in ticks of each one-shot animation. */

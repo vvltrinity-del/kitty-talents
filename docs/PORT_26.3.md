@@ -30,6 +30,7 @@ JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-
 - `./gradlew build`: compiles, unit tests pass.
 - `./gradlew runGameTestServer`: the 1.20.1 GameTest suite, ported (245 tests, all but the TaCZ Warden arena), passes
   245/245. It found port bugs, fixed: see `docs/notes/2026-12-20-gametests-26.3-fabric.md`.
+- **Block use, menus and emotes (22 December):** `docs/notes/2026-12-22-block-use-menus-emotes.md`.
 
 ## What changed for players
 

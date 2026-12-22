@@ -82,24 +82,29 @@ public class KittyFeedingStationBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof KittyFeedingStationBlockEntity station) {
+            if (!level.isClientSide()) {
+                for (int i = 3; i >= 0; i--) {
+                    ItemStack inSlot = station.getInventory().getStackInSlot(i);
+                    if (!inSlot.isEmpty()) {
+                        player.addItem(inSlot.copy());
+                        station.getInventory().setStackInSlot(i, ItemStack.EMPTY);
+                        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
+                        break;
+                    }
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return InteractionResult.PASS;
+    }
+
+    @Override
     protected InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (level.getBlockEntity(pos) instanceof KittyFeedingStationBlockEntity station) {
-            if (held.isEmpty()) {
-                // Extract from last non-empty slot
-                if (!level.isClientSide()) {
-                    for (int i = 3; i >= 0; i--) {
-                        ItemStack inSlot = station.getInventory().getStackInSlot(i);
-                        if (!inSlot.isEmpty()) {
-                            player.addItem(inSlot.copy());
-                            station.getInventory().setStackInSlot(i, ItemStack.EMPTY);
-                            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
-                            break;
-                        }
-                    }
-                }
-                return InteractionResult.SUCCESS;
-            } else if (CatFoodHelper.isEdibleByCat(held, null)) {
+            if (!held.isEmpty() && CatFoodHelper.isEdibleByCat(held, null)) {
                 // Insert into first available slot
                 if (!level.isClientSide()) {
                     for (int i = 0; i < 4; i++) {
@@ -121,6 +126,7 @@ public class KittyFeedingStationBlock extends BaseEntityBlock {
                 }
                 return InteractionResult.SUCCESS;
             }
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         return InteractionResult.PASS;
     }

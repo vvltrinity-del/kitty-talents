@@ -25,6 +25,7 @@ public class TreatOvenScreen extends KTContainerScreen<TreatOvenMenu> {
 
     @Override
     protected void drawPanels(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        if (oven == null) return;
         int x = leftPos + 8, y = topPos + 26, w = 180;
         KTTheme.inset(g, x, y, w, 84);
         KTTheme.header(g, font, x + 6, y + 5, 70, KTText.t("oven.ingredients", "Ingredients"));

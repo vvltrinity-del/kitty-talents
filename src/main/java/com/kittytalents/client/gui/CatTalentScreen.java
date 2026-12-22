@@ -191,7 +191,6 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         if (cat != null) tabs[currentTab].renderOverlay(this, g, mouseX, mouseY);
-        extractTooltip(g, mouseX, mouseY);
     }
 
     private int tabW() { return Math.min(58, (pw - 16) / tabs.length - 2); }
