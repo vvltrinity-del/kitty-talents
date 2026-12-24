@@ -4,13 +4,18 @@ import com.kittytalents.KittyTalents;
 import com.kittytalents.entity.CatMode;
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.entity.interact.CatInteractions;
+import com.kittytalents.event.NekoNightManager;
 import com.kittytalents.registry.ModEntities;
 import com.kittytalents.talent.Talents;
 import com.kittytalents.work.CatJob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -113,5 +118,34 @@ public class KittyPlaytestFixGameTests {
         } finally {
             leave(h, p);
         }
+    }
+
+    /** Neko Night's monster buffs end at sunrise, also on a monster that was unloaded then. Other effects stay. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "neko_night")
+    public static void testNekoNightBuffsEndAtSunrise(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Zombie strong = h.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 2, 1)); // has its own Strength, from before the night
+        strong.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 12000));
+        Zombie buffed;
+        NekoNightManager.startNekoNight(level);
+        try {
+            buffed = h.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(3, 2, 3));
+            h.assertTrue(buffed.getActiveEffects().size() == 3, "a monster that spawns in a Neko Night gets 3 buffs, had " + buffed.getActiveEffects());
+        } finally {
+            NekoNightManager.stopNekoNight(level);
+        }
+        h.assertTrue(buffed.getActiveEffects().isEmpty(), "the buffs should end at sunrise, still had " + buffed.getActiveEffects());
+        h.assertTrue(strong.hasEffect(MobEffects.DAMAGE_BOOST), "a monster's own Strength is not Neko Night's to remove");
+
+        // Unloaded at sunrise: it comes back from disk with the saved effects and tag.
+        Zombie saved = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        h.assertTrue(saved != null, "could not create a zombie");
+        BlockPos at = h.absolutePos(new BlockPos(2, 2, 3));
+        saved.setPos(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
+        saved.addTag("kittytalents_neko_night_buff");
+        saved.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 12000));
+        level.addLegacyChunkEntities(java.util.stream.Stream.of(saved));
+        h.assertTrue(saved.getActiveEffects().isEmpty(), "a monster loaded after sunrise should lose the buffs, still had " + saved.getActiveEffects());
+        h.succeed();
     }
 }

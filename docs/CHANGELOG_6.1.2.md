@@ -1,4 +1,7 @@
-# Kitty Talents 6.1.2 (draft)
+# Kitty Talents 6.1.2
+
+Minecraft 1.21.1 (NeoForge) is the main version from 6.1.2 on, next to Forge 26.3 and Fabric 26.3. The last 1.20.1 release
+is 6.1.1.
 
 ## Modded armor looks like cat armor
 6.1.0 drew modded armor (and resource-pack retextures) from the armor's own texture by squeezing each face of the
@@ -11,6 +14,11 @@ Dyeable modded armor stays grey and takes its dye. Generated textures are rebuil
   base colour ignores near-white highlights and near-black outlines, and a colourful trim (gold, a gem) wins as the accent.
 - `CatArmorRecolor` (palette + recolour, unit tested) replaces `CatArmorUvRemap`; `CatArmorTextures` finds the item's
   texture and caches results.
-- Render matrix (1.21.1 branch): `gradlew runRenderMatrix -PrenderMods` loads Deeper and Darker and Advanced Netherite for
+- Render matrix: `gradlew runRenderMatrix -PrenderMods` loads Deeper and Darker and Advanced Netherite for
   `18_armor_modded_warden` / `_resonarium` and `18_armor_netherite_*`.
-- 1.21.1 branch: armor that colours itself, and optional resource packs that come inside a mod, now show on cats too.
+- Armor that colours itself, and optional resource packs that come inside a mod, now show on cats too.
+
+## Neko Night buffs end at sunrise
+Monsters that spawned during a Neko Night kept Strength, Speed and Resistance for up to 10 minutes after sunrise. The buffs
+now come off at sunrise, and a monster that was unloaded then loses them when it next loads. Effects a monster got from
+anything else stay.

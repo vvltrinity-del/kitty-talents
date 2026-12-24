@@ -1,5 +1,9 @@
 # Handoff to Antigravity: finish Kitty Talents 6.1.0 in 3 commits, then commit everything left
 
+> **Update 2026-12-24 (Claude): the repository has three branches now, all at 6.1.2.** `main` is Minecraft 1.21.1
+> (NeoForge), `mc-26.3` is Forge and `mc-26.3-fabric` is Fabric. The 1.20.1 code ended at `v6.1.1`; its last commit is
+> `7761944`, still in `main`'s history. See `docs/notes/2026-12-24-6.1.2.md`.
+>
 > **Update 2026-12-20 (Claude): 6.1.1 released for all three builds; the steps below are done.** `main`,
 > `mc-26.3` and `mc-26.3-fabric` are at 6.1.1 and pushed. The 1.20.1 GameTest suite was ported to 26.3 and passes
 > 245/245 on Forge and Fabric; it found port bugs in Gemini's 26.3 work, fixed in 6.1.1 (`docs/CHANGELOG_6.1.1.md`).

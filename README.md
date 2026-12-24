@@ -1,6 +1,8 @@
 # Kitty Talents 6.1 (Minecraft 1.21.1, NeoForge 21.1)
 
-> This is the 1.21.1 branch. See [docs/PORT_1.21.1.md](docs/PORT_1.21.1.md) for what differs from 1.20.1.
+> Other versions: [Forge 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3) and
+> [Fabric 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3-fabric). See
+> [docs/PORT_1.21.1.md](docs/PORT_1.21.1.md) for what differs from 1.20.1.
 
 Kitty Talents turns cats into trainable companions. They level up, learn talents, wear gear, fight with their own
 moves, work jobs, breed into stronger production tiers, and you can take direct control of one with **Twine**.
@@ -129,6 +131,6 @@ own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.c
 
 ## Installing
 
-Build with `./gradlew build` (JDK 21; the optional mods it compiles against download by themselves) and put `build/libs/kittytalents-neoforge-1.21.1-6.1.1.jar` in your `mods` folder with
+Build with `./gradlew build` (JDK 21; the optional mods it compiles against download by themselves) and put `build/libs/kittytalents-neoforge-1.21.1-6.1.2.jar` in your `mods` folder with
 NeoForge 21.1 for Minecraft 1.21.1. Server and clients must run the same build. Do not open a 1.20.1 world with it.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).
