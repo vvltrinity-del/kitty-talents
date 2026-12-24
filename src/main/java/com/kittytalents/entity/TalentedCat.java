@@ -362,7 +362,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void setHunger(int hunger) {
         int clamped = Math.max(0, Math.min(120, hunger));
         this.entityData.set(DATA_HUNGER, clamped);
-        if (clamped > 20 && getWorkStatus().contains("Too Hungry")) {
+        if (clamped > 30 && getWorkStatus().contains("Too Hungry")) {
             setWorkStatus("Idle");
         }
     }
@@ -478,6 +478,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         } else {
             this.setOrderedToSit(false);
         }
+        if (!this.level().isClientSide && (previous == CatMode.WORK) != (mode == CatMode.WORK)) updateAttributes(); // Express Delivery
     }
 
     public boolean isIncapacitated() {
@@ -1660,7 +1661,26 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         return this.entityData.get(DATA_CLOCKED_IN);
     }
 
+    /** Cats of this owner that are at work now, in every dimension, without this one. */
+    private int otherWorkers() {
+        int n = 0;
+        if (getOwnerUUID() == null || !(this.level() instanceof net.minecraft.server.level.ServerLevel here)) return 0;
+        for (var l : here.getServer().getAllLevels()) {
+            n += l.getEntities(com.kittytalents.registry.ModEntities.TALENTED_CAT.get(), c -> c != this && getOwnerUUID().equals(c.getOwnerUUID())
+                    && c.getCatMode() == CatMode.WORK && c.isClockedIn() && c.getCatJob() != com.kittytalents.work.CatJob.NONE).size();
+        }
+        return n;
+    }
+
     public void setClockedIn(boolean clockedIn) {
+        if (clockedIn && !this.level().isClientSide && getCatJob() != com.kittytalents.work.CatJob.NONE
+                && otherWorkers() >= com.kittytalents.config.KittyTalentsConfig.COMMON.maxWorkersPerPlayer.get()) {
+            clockedIn = false;
+            if (this.getOwner() instanceof Player owner) {
+                owner.displayClientMessage(Component.literal("You already have " + com.kittytalents.config.KittyTalentsConfig.COMMON.maxWorkersPerPlayer.get()
+                        + " cats at work.").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            }
+        }
         this.jobData.setClockedIn(clockedIn);
         this.entityData.set(DATA_CLOCKED_IN, clockedIn);
         // Invariant: a clocked-in cat with a job is always in WORK mode, whichever caller clocked it in.

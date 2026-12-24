@@ -115,8 +115,7 @@ public class CatBathBlock extends BaseEntityBlock {
                     if (!level.isClientSide) {
                         bath.setWaterLevel(0);
                         if (!player.getAbilities().instabuild) {
-                            held.shrink(1);
-                            player.addItem(new ItemStack(Items.WATER_BUCKET));
+                            player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new ItemStack(Items.WATER_BUCKET)));
                         }
                         level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
                     }

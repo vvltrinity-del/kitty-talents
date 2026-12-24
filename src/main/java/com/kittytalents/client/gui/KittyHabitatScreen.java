@@ -189,7 +189,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
 
         // 5.1.1: energy bar under the outputs (the stored FE was never shown). Hover it for the numbers.
         int fe = menu.getEnergy();
-        boolean powered = fe >= KittyHabitatBlockEntity.ENERGY_PER_TICK;
+        boolean powered = fe >= KittyHabitatBlockEntity.energyPerTick();
         int ex = rx + 6, ey = topPos + 122, ew = RW - 12;
         KTTheme.bar(g, ex, ey, ew, 3, fe / (float) KittyHabitatBlockEntity.ENERGY_CAPACITY, powered ? 0xFF38BDF8 : 0xFF6B6760);
         if (mouseX >= ex && mouseX < ex + ew && mouseY >= ey - 2 && mouseY < ey + 5) {

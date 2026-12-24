@@ -216,7 +216,7 @@
   "talent.kittytalents.timber_claws": "Timber Claws",
   "talent.kittytalents.timber_claws.desc": "Unlocks the Lumberjack job: fells trees, collects logs and replants saplings.",
   "talent.kittytalents.logistics_whiskers": "Logistics Whiskers",
-  "talent.kittytalents.logistics_whiskers.desc": "Unlocks the Courier job (moves filtered items between containers). Rank 3 unlocks the Sorter job.",
+  "talent.kittytalents.logistics_whiskers.desc": "Unlocks the Courier job (moves items between linked containers). Rank 3 unlocks the Sorter job.",
   "talent.kittytalents.work_ethic": "Work Ethic",
   "talent.kittytalents.work_ethic.desc": "Each rank makes job tasks 8% faster and reduces hunger drain while working.",
   "talent.kittytalents.marksman": "Marksman",

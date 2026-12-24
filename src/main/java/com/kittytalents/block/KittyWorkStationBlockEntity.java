@@ -49,10 +49,12 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     private final ItemStackHandler inventory = new ItemStackHandler(TOTAL_SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
-            if (level != null && !level.isClientSide) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
+            contentsChanged();
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot >= UPGRADE_START ? 1 : super.getSlotLimit(slot);
         }
 
         @Override
@@ -107,11 +109,41 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         }
     };
 
+    /** The redstone signal its workers were last told about. */
+    private boolean powered;
     private final List<UUID> boundWorkers = new ArrayList<>();
     private final List<String> boundWorkerNames = new ArrayList<>();
 
     public KittyWorkStationBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.KITTY_WORK_STATION.get(), pos, state);
+    }
+
+    /** Saves and syncs the slots. Shift-clicks change a stack in place, which the slots themselves don't notice. */
+    public void contentsChanged() {
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    private final IItemHandler outputs = new RangedWrapper(inventory, 0, OUTPUT_SLOTS);
+
+    /** The output slots only: where workers put what they bring. */
+    public IItemHandler outputHandler() {
+        return outputs;
+    }
+
+    /** How much less time its workers need, from the upgrade slots: 5% per upgrade tier, 60% with two Dire upgrades. */
+    public double getSpeedBonus() {
+        int tiers = 0;
+        for (int i = UPGRADE_START; i < TOTAL_SLOTS; i++) tiers += KittyHabitatBlockEntity.upgradeTier(inventory.getStackInSlot(i));
+        return Math.min(0.6D, 0.05D * tiers);
+    }
+
+    /** With a Smelter Upgrade the workers bring raw ore in as ingots. */
+    public boolean hasSmelter() {
+        for (int i = UPGRADE_START; i < TOTAL_SLOTS; i++) {
+            if (inventory.getStackInSlot(i).is(com.kittytalents.registry.ModItems.UPGRADE_SMELTER.get())) return true;
+        }
+        return false;
     }
 
     public ItemStackHandler getInventory() {
@@ -132,7 +164,11 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         UUID id = cat.getUUID();
         if (!boundWorkers.contains(id)) {
             if (boundWorkers.size() >= maxWorkers) {
-                boundWorkers.remove(0);
+                UUID out = boundWorkers.remove(0);
+                // The cat that made room no longer works here (if it isn't loaded, its job goal notices later).
+                if (level instanceof ServerLevel sl && sl.getEntity(out) instanceof TalentedCat old && worldPosition.equals(old.getJobData().getStationPos())) {
+                    old.getJobData().setStationPos(null);
+                }
                 if (!boundWorkerNames.isEmpty()) boundWorkerNames.remove(0);
             }
             boundWorkers.add(id);
@@ -140,7 +176,7 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         }
         cat.getJobData().setStationPos(this.worldPosition);
         cat.setCatMode(CatMode.WORK);
-        cat.setClockedIn(true);
+        cat.setClockedIn(level == null || !level.hasNeighborSignal(worldPosition));
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -169,17 +205,27 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         if (level.isClientSide || !(level instanceof ServerLevel sl)) return;
         if (level.getGameTime() % 40 != 0) return;
 
-        boolean redstonePowered = level.hasNeighborSignal(pos);
+        // Redstone clocks the workers in and out when it changes. In between their owner decides.
+        boolean powered = level.hasNeighborSignal(pos);
+        boolean changed = powered != station.powered;
+        if (changed) {
+            station.powered = powered;
+            station.setChanged();
+        }
         station.boundWorkerNames.clear();
 
         for (UUID id : new ArrayList<>(station.boundWorkers)) {
             Entity e = sl.getEntity(id);
             if (!(e instanceof TalentedCat cat) || !cat.isAlive()) continue;
+            if (!pos.equals(cat.getJobData().getStationPos())) { // bound to another station since
+                station.boundWorkers.remove(id);
+                station.setChanged();
+                continue;
+            }
 
             station.boundWorkerNames.add(cat.getName().getString() + " [" + cat.getCatJob().getDisplayName() + "]");
 
-            // Redstone signal pauses/resumes bound workers
-            cat.setClockedIn(!redstonePowered);
+            if (changed && cat.getCatMode() == CatMode.WORK) cat.setClockedIn(!powered);
 
             // Auto-feed hungry bound workers from supply slots (18..21) or adjacent feeding station
             if (cat.getHunger() < 75) {
@@ -288,6 +334,7 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
             workersTag.add(w);
         }
         tag.put("BoundWorkers", workersTag);
+        tag.putBoolean("Powered", powered);
 
         ListTag namesTag = new ListTag();
         for (String n : boundWorkerNames) {
@@ -304,6 +351,7 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
         if (tag.contains("Inventory")) {
             inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
         }
+        powered = tag.getBoolean("Powered");
         boundWorkers.clear();
         if (tag.contains("BoundWorkers", Tag.TAG_LIST)) {
             ListTag list = tag.getList("BoundWorkers", Tag.TAG_COMPOUND);

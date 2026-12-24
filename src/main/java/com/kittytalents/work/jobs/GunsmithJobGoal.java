@@ -23,6 +23,16 @@ public class GunsmithJobGoal extends AbstractCatJobGoal {
     }
 
     @Override
+    protected boolean scansArea() {
+        return false;
+    }
+
+    @Override
+    protected boolean depositsWhenIdle() {
+        return false;
+    }
+
+    @Override
     protected double getInteractReachSqr() {
         return 9.0D;
     }

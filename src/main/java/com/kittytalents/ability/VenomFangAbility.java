@@ -55,10 +55,10 @@ public class VenomFangAbility extends CatAbility {
             cat.playSound(SoundEvents.SPIDER_HURT, 1.0F, 1.4F);
 
             float dmg = (float) cat.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE.f();
-            target.hurt(cat.damageSources().mobAttack(cat), dmg);
+            target.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK), dmg);
 
-            FelineStatusEffects.applyStatus(target, FelineStatusType.POISON, 2, POISON.i());
-            FelineStatusEffects.applyStatus(target, FelineStatusType.BLEED, 1, 80);
+            FelineStatusEffects.applyStatus(target, FelineStatusType.POISON, 2, POISON.i(), cat);
+            FelineStatusEffects.applyStatus(target, FelineStatusType.BLEED, 1, 80, cat);
 
             if (cat.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.ITEM_SLIME, target.getX(), target.getY() + 0.4D, target.getZ(), 8, 0.2D, 0.2D, 0.2D, 0.05D);

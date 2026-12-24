@@ -31,6 +31,11 @@ public class FelineStatusEffects {
      * Applies a structured FelineStatusType with duration and intensity caps and immunity checks.
      */
     public static void applyStatus(LivingEntity target, FelineStatusType status, int power, int durationTicks) {
+        applyStatus(target, status, power, durationTicks, null);
+    }
+
+    /** @param by the cat that gets the credit when the status kills. */
+    public static void applyStatus(LivingEntity target, FelineStatusType status, int power, int durationTicks, @javax.annotation.Nullable LivingEntity by) {
         if (target == null || !target.isAlive() || target.level().isClientSide || status == null) return;
 
         // Immunity checks
@@ -43,7 +48,7 @@ public class FelineStatusEffects {
         }
 
         var cap = FelineStatusProvider.of(target);
-            cap.apply(status, power, durationTicks);
+            cap.apply(status, power, durationTicks, by == null ? null : by.getUUID());
             TRACKED_ENTITIES.add(target.getUUID());
             syncToClient(target, cap.getActiveStatuses());
     }
@@ -75,18 +80,22 @@ public class FelineStatusEffects {
      * Backward-compatible bridge for elemental status applications.
      */
     public static void applyElementStatus(LivingEntity target, FelineElement element, int power, int durationTicks) {
+        applyElementStatus(target, element, power, durationTicks, null);
+    }
+
+    public static void applyElementStatus(LivingEntity target, FelineElement element, int power, int durationTicks, @javax.annotation.Nullable LivingEntity by) {
         if (target == null || element == null || element == FelineElement.PHYSICAL) return;
         switch (element) {
-            case FIRE -> applyStatus(target, FelineStatusType.BURN, power, durationTicks);
-            case FROST -> applyStatus(target, FelineStatusType.FREEZE, power, durationTicks);
-            case POISON -> applyStatus(target, FelineStatusType.POISON, power, durationTicks);
-            case ELECTRIC -> applyStatus(target, FelineStatusType.SHOCK, power, durationTicks);
-            case SHADOW -> applyStatus(target, FelineStatusType.VULNERABLE, power, durationTicks);
-            case ARCANE -> applyStatus(target, FelineStatusType.MARKED, power, durationTicks);
-            case NATURE -> applyStatus(target, FelineStatusType.WEAKNESS, power, durationTicks);
+            case FIRE -> applyStatus(target, FelineStatusType.BURN, power, durationTicks, by);
+            case FROST -> applyStatus(target, FelineStatusType.FREEZE, power, durationTicks, by);
+            case POISON -> applyStatus(target, FelineStatusType.POISON, power, durationTicks, by);
+            case ELECTRIC -> applyStatus(target, FelineStatusType.SHOCK, power, durationTicks, by);
+            case SHADOW -> applyStatus(target, FelineStatusType.VULNERABLE, power, durationTicks, by);
+            case ARCANE -> applyStatus(target, FelineStatusType.MARKED, power, durationTicks, by);
+            case NATURE -> applyStatus(target, FelineStatusType.WEAKNESS, power, durationTicks, by);
             case WATER -> {
                 if (target.isOnFire()) target.clearFire();
-                applyStatus(target, FelineStatusType.FREEZE, power, durationTicks / 2);
+                applyStatus(target, FelineStatusType.FREEZE, power, durationTicks / 2, by);
             }
             default -> {}
         }
@@ -152,6 +161,15 @@ public class FelineStatusEffects {
         }
     }
 
+    /** Damage over time counts as the cat's that caused it, while that cat is around: kills give it XP and drops. */
+    private static net.minecraft.world.damagesource.DamageSource tickSource(LivingEntity entity, FelineStatusType status,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type, net.minecraft.world.damagesource.DamageSource plain) {
+        var cap = FelineStatusProvider.existing(entity);
+        UUID by = cap == null ? null : cap.getSource(status);
+        return by != null && entity.level() instanceof ServerLevel sl && sl.getEntity(by) instanceof com.kittytalents.entity.TalentedCat cat
+                && cat != entity && cat.isAlive() ? CatDamage.ability(cat, type) : plain;
+    }
+
     private static void executeStatusTick(LivingEntity entity, FelineStatusType status, int power, int ticksRemaining) {
         ServerLevel sl = entity.level() instanceof ServerLevel level ? level : null;
         double x = entity.getX();
@@ -166,13 +184,13 @@ public class FelineStatusEffects {
                     return;
                 }
                 if (ticksRemaining % 20 == 0) {
-                    entity.hurt(entity.damageSources().onFire(), 1.0F + power * 0.75F);
+                    entity.hurt(tickSource(entity, status, net.minecraft.world.damagesource.DamageTypes.ON_FIRE, entity.damageSources().onFire()), 1.0F + power * 0.75F);
                     if (sl != null) sl.sendParticles(ParticleTypes.FLAME, x, y, z, 4, 0.2, 0.2, 0.2, 0.05);
                 }
             }
             case POISON -> {
                 if (ticksRemaining % 25 == 0) {
-                    entity.hurt(entity.damageSources().magic(), 1.0F + power * 0.5F);
+                    entity.hurt(tickSource(entity, status, net.minecraft.world.damagesource.DamageTypes.MAGIC, entity.damageSources().magic()), 1.0F + power * 0.5F);
                     if (sl != null) sl.sendParticles(ParticleTypes.SNEEZE, x, y, z, 3, 0.2, 0.2, 0.2, 0.05);
                 }
             }
@@ -181,7 +199,7 @@ public class FelineStatusEffects {
                     Vec3 mov = entity.getDeltaMovement();
                     boolean isMoving = (mov.x * mov.x + mov.z * mov.z) > 0.005;
                     float dmg = (1.0F + power * 0.6F) * (isMoving ? 2.0F : 1.0F);
-                    entity.hurt(entity.damageSources().generic(), dmg);
+                    entity.hurt(tickSource(entity, status, net.minecraft.world.damagesource.DamageTypes.GENERIC, entity.damageSources().generic()), dmg);
                     if (sl != null) {
                         sl.sendParticles(ParticleTypes.DAMAGE_INDICATOR, x, y, z, isMoving ? 6 : 2, 0.2, 0.2, 0.2, 0.1);
                     }
@@ -198,7 +216,7 @@ public class FelineStatusEffects {
             }
             case SHOCK -> {
                 if (ticksRemaining % 30 == 0) {
-                    entity.hurt(entity.damageSources().lightningBolt(), 2.0F + power);
+                    entity.hurt(tickSource(entity, status, net.minecraft.world.damagesource.DamageTypes.LIGHTNING_BOLT, entity.damageSources().lightningBolt()), 2.0F + power);
                     entity.setDeltaMovement(0, entity.getDeltaMovement().y > 0 ? 0 : entity.getDeltaMovement().y, 0); // micro-stun
                     if (sl != null) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 6, 0.25, 0.25, 0.25, 0.1);
                 }

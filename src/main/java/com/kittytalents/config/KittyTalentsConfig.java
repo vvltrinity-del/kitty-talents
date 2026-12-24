@@ -28,7 +28,6 @@ public class KittyTalentsConfig {
         public final ModConfigSpec.IntValue maxWorkersPerPlayer;
         public final ModConfigSpec.IntValue maxWorkersPerStation;
         public final ModConfigSpec.IntValue maxStationRadius;
-        public final ModConfigSpec.BooleanValue workerChunkLoading;
         public final ModConfigSpec.IntValue habitatFePerTick;
         public final ModConfigSpec.BooleanValue rancherCulling;
         public final ModConfigSpec.IntValue rancherAnimalCap;
@@ -70,10 +69,8 @@ public class KittyTalentsConfig {
                     .defineInRange("maxWorkersPerStation", 2, 1, 8);
             maxStationRadius = builder.comment("Maximum allowed work area radius around a Kitty Work Station.")
                     .defineInRange("maxStationRadius", 32, 4, 64);
-            workerChunkLoading = builder.comment("Whether clocked-in worker cats keep their station chunk loaded.")
-                    .define("workerChunkLoading", false);
             habitatFePerTick = builder.comment("FE/t consumed by Kitty Habitat 2.0 for up to +100% speed boost.")
-                    .defineInRange("habitatFePerTick", 20, 1, 500);
+                    .defineInRange("habitatFePerTick", 40, 1, 500);
             rancherCulling = builder.comment("Whether Rancher cats cull surplus adult animals above rancherAnimalCap.")
                     .define("rancherCulling", false);
             rancherAnimalCap = builder.comment("Maximum animals per species in a Rancher work area.")

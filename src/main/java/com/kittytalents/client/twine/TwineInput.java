@@ -230,8 +230,9 @@ public final class TwineInput {
     /** R1: 4-way dodge, predicted locally and confirmed by the server. */
     private static void handleDodge(Minecraft mc, TalentedCat cat, float forward, float strafe) {
         if (!pressed(KEY_DODGE) || dodgeCooldown > 0) return;
-        if (cat.getEnergy() < 15) {
-            mc.player.displayClientMessage(Component.literal("Not enough Energy to dodge! (Need 15⚡)").withStyle(ChatFormatting.RED), true);
+        int cost = com.kittytalents.entity.TwineMoves.dodgeCost(cat);
+        if (cat.getEnergy() < cost) {
+            mc.player.displayClientMessage(Component.literal("Not enough Energy to dodge! (Need " + cost + "⚡)").withStyle(ChatFormatting.RED), true);
             return;
         }
         dodgeCooldown = 15;

@@ -547,4 +547,538 @@ public class KittyBugHuntGameTests {
             h.assertTrue(com.kittytalents.network.RateLimit.allow(owner, "other", 5), "each kind on its own");
         });
     }
+
+    // ---------------------------------------------------------------- jobs, stations, machines
+
+    private static net.minecraft.world.level.block.Block STATION() { return com.kittytalents.registry.ModBlocks.KITTY_WORK_STATION.get(); }
+
+    private static TalentedCat worker(GameTestHelper h, BlockPos at, com.kittytalents.work.CatJob job) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), at);
+        c.setCatLevel(20);
+        c.setTalentLevel(Talents.LOGISTICS_WHISKERS, 5);
+        for (var talent : List.of(Talents.KITTY_TOOLS, Talents.GREEN_PAW, Talents.TIMBER_CLAWS)) c.setTalentLevel(talent, 1);
+        c.setHunger(120);
+        c.setCatJob(job);
+        return c;
+    }
+
+    private static com.kittytalents.block.KittyWorkStationBlockEntity station(GameTestHelper h, BlockPos at) {
+        h.setBlock(at, STATION());
+        return (com.kittytalents.block.KittyWorkStationBlockEntity) h.getBlockEntity(at);
+    }
+
+    private static int stationCount(com.kittytalents.block.KittyWorkStationBlockEntity s, Item item, int from, int to) {
+        int n = 0;
+        for (int i = from; i < to; i++) if (s.getInventory().getStackInSlot(i).is(item)) n += s.getInventory().getStackInSlot(i).getCount();
+        return n;
+    }
+
+    private static int packCount(TalentedCat c, Item item) {
+        return c.getCatPack().countItem(item);
+    }
+
+    /** "age" and "stage" are no sign of a ripe crop: stems, cane and saplings were harvested to nothing. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testOnlyRealCropsAreRipe(GameTestHelper h) {
+        for (var b : List.of(net.minecraft.world.level.block.Blocks.MELON_STEM, net.minecraft.world.level.block.Blocks.PUMPKIN_STEM,
+                net.minecraft.world.level.block.Blocks.SUGAR_CANE, net.minecraft.world.level.block.Blocks.CACTUS, net.minecraft.world.level.block.Blocks.OAK_SAPLING,
+                net.minecraft.world.level.block.Blocks.MANGROVE_PROPAGULE, net.minecraft.world.level.block.Blocks.BAMBOO, net.minecraft.world.level.block.Blocks.KELP,
+                net.minecraft.world.level.block.Blocks.FIRE)) {
+            h.assertTrue(com.kittytalents.work.WorkerFakePlayer.cropAge(b.defaultBlockState()) == null, b + " is no crop");
+        }
+        for (var b : List.of(net.minecraft.world.level.block.Blocks.WHEAT, net.minecraft.world.level.block.Blocks.BEETROOTS, net.minecraft.world.level.block.Blocks.PITCHER_CROP)) {
+            h.assertTrue(com.kittytalents.work.WorkerFakePlayer.cropAge(b.defaultBlockState()) != null, b + " is a crop");
+        }
+        h.succeed();
+    }
+
+    /** Wheat into the station, the seeds beyond 16 as well, and the player's diamonds stay where they lie. */
+    @GameTest(template = "arena", timeoutTicks = 300)
+    public static void testFarmerDeliversAndPlants(GameTestHelper h) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        var s = station(h, at);
+        s.getInventory().setStackInSlot(18, new ItemStack(Items.WHEAT_SEEDS, 3)); // seeds only in the station
+        TalentedCat c = worker(h, at.east(2), com.kittytalents.work.CatJob.FARMER);
+        for (int i = 0; i < 3; i++) c.getCatPack().setItem(i, new ItemStack(Items.NETHER_WART, 64));
+        BlockPos soil = at.offset(3, -1, 2), ripe = at.offset(0, 0, 3);
+        h.setBlock(soil, net.minecraft.world.level.block.Blocks.FARMLAND);
+        h.setBlock(ripe.below(), net.minecraft.world.level.block.Blocks.FARMLAND);
+        h.setBlock(ripe, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7));
+        h.spawnItem(Items.DIAMOND, 8.5F, 2.0F, 12.0F);
+        s.bindWorker(c);
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getBlockState(soil.above()).is(net.minecraft.world.level.block.Blocks.WHEAT), "wheat planted on " + h.getBlockState(soil) + ": " + c.getWorkStatus() + " at " + h.relativePos(c.blockPosition()));
+            h.assertTrue(stationCount(s, Items.WHEAT, 0, 18) >= 1, "wheat in the station: " + c.getWorkStatus());
+            h.assertTrue(stationCount(s, Items.NETHER_WART, 0, 18) == 176 && packCount(c, Items.NETHER_WART) == 16, "16 wart kept, the rest delivered");
+            h.assertTrue(packCount(c, Items.DIAMOND) == 0, "the diamond is not the farmer's");
+        });
+    }
+
+    /** It waited for 25 full pack slots; now it brings things in as soon as nothing is left to do. */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void testCollectorBringsItsHaulIn(GameTestHelper h) {
+        BlockPos at = new BlockPos(8, 2, 8);
+        var s = station(h, at);
+        TalentedCat c = worker(h, at.east(2), com.kittytalents.work.CatJob.COLLECTOR);
+        h.spawnItem(Items.GOLD_INGOT, 10.5F, 2.0F, 11.5F);
+        s.bindWorker(c);
+        h.succeedWhen(() -> h.assertTrue(stationCount(s, Items.GOLD_INGOT, 0, 18) == 1, "gold in the station's output: " + c.getWorkStatus()));
+    }
+
+    /** With a full pack it used to pick things up and drop them again, for experience each time. */
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void testFullCollectorLeavesItems(GameTestHelper h) {
+        TalentedCat c = worker(h, new BlockPos(8, 2, 8), com.kittytalents.work.CatJob.COLLECTOR);
+        for (int i = 0; i < c.getCatPack().getContainerSize(); i++) c.getCatPack().setItem(i, new ItemStack(Items.DIRT, 64));
+        var item = h.spawnItem(Items.GOLD_INGOT, 9.5F, 2.0F, 9.5F);
+        c.setClockedIn(true);
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(item.isAlive() && c.getJobData().getJobXp() == 0, "left alone, and no experience");
+            h.succeed();
+        });
+    }
+
+    /** First the chest with room; and a station takes goods in its output slots, not between the supplies. */
+    @GameTest(template = "arena", timeoutTicks = 300)
+    public static void testCourierFindsRoom(GameTestHelper h) {
+        BlockPos in = new BlockPos(5, 2, 5), full = new BlockPos(8, 2, 5), empty = new BlockPos(8, 2, 9);
+        for (BlockPos p : List.of(in, full, empty)) h.setBlock(p, net.minecraft.world.level.block.Blocks.CHEST);
+        var fullChest = (net.minecraft.world.Container) h.getBlockEntity(full);
+        for (int i = 0; i < 27; i++) fullChest.setItem(i, new ItemStack(Items.DIRT, 64));
+        ((net.minecraft.world.Container) h.getBlockEntity(in)).setItem(0, new ItemStack(Items.IRON_INGOT, 8));
+        TalentedCat c = worker(h, new BlockPos(6, 2, 7), com.kittytalents.work.CatJob.COURIER);
+        c.getJobData().addLinkedInput(h.absolutePos(in));
+        c.getJobData().addLinkedOutput(h.absolutePos(full));
+        c.getJobData().addLinkedOutput(h.absolutePos(empty));
+        c.setClockedIn(true);
+        h.succeedWhen(() -> h.assertTrue(((net.minecraft.world.Container) h.getBlockEntity(empty)).countItem(Items.IRON_INGOT) == 8, "iron in the second chest: " + c.getWorkStatus()));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWorkersFillOnlyTheOutputSlots(GameTestHelper h) {
+        var s = station(h, AT);
+        for (int i = 0; i < 18; i++) s.getInventory().setStackInSlot(i, new ItemStack(Items.DIRT, 64));
+        ItemStack left = com.kittytalents.work.WorkInventoryHelper.insertIntoPos(h.getLevel(), h.absolutePos(AT), new ItemStack(Items.COBBLESTONE, 64), false);
+        h.assertTrue(left.getCount() == 64 && stationCount(s, Items.COBBLESTONE, 0, 24) == 0, "the supply slots stay free");
+        h.succeed();
+    }
+
+    /** A bound cat obeys its owner; redstone only counts when it changes. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void testStationDoesNotOverrideOrders(GameTestHelper h) {
+        var s = station(h, AT);
+        TalentedCat c = worker(h, new BlockPos(4, 2, 4), com.kittytalents.work.CatJob.COLLECTOR);
+        s.bindWorker(c);
+        c.setCatMode(CatMode.DOCILE);
+        h.runAfterDelay(50, () -> {
+            h.assertTrue(c.getCatMode() == CatMode.DOCILE && !c.isClockedIn(), "still resting");
+            c.setCatMode(CatMode.WORK);
+            c.setClockedIn(true);
+            h.setBlock(AT.above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+        });
+        h.runAfterDelay(100, () -> {
+            h.assertFalse(c.isClockedIn(), "redstone stops the work");
+            h.setBlock(AT.above(), net.minecraft.world.level.block.Blocks.AIR);
+        });
+        h.runAfterDelay(150, () -> {
+            h.assertTrue(c.isClockedIn(), "and lets it go on");
+            h.setBlock(AT, net.minecraft.world.level.block.Blocks.AIR);
+            h.assertTrue(c.getJobData().getStationPos() == null, "a broken station has no workers");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testStationMakesRoomForOneMore(GameTestHelper h) {
+        var s = station(h, AT);
+        TalentedCat[] c = new TalentedCat[3];
+        for (int i = 0; i < 3; i++) s.bindWorker(c[i] = worker(h, new BlockPos(4, 2, 2 + i), com.kittytalents.work.CatJob.COLLECTOR));
+        h.assertTrue(s.getBoundWorkers().size() == 2 && c[0].getJobData().getStationPos() == null && c[2].getJobData().getStationPos() != null, "the first cat made room");
+        h.assertTrue(s.getSpeedBonus() == 0, "no upgrades yet");
+        s.getInventory().insertItem(22, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_6.get(), 5), false);
+        h.assertTrue(s.getInventory().getStackInSlot(22).getCount() == 1 && Math.abs(s.getSpeedBonus() - 0.3) < 1e-6, "one upgrade per slot, 30%");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testClipboardBindsToTheStation(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            BlockPos at = new BlockPos(4, 2, 4);
+            var s = station(h, at);
+            ItemStack clipboard = new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get());
+            click(owner, c, clipboard);
+            clickBlock(h, owner, at, clipboard);
+            h.assertTrue(s.getBoundWorkers().contains(c.getUUID()), "bound, not a screen");
+        });
+    }
+
+    /** The ninth worker is refused (server config, 8 by default). */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWorkerLimit(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat last = null;
+            for (int i = 0; i < 9; i++) {
+                last = cat(h, owner);
+                last.setCatJob(com.kittytalents.work.CatJob.FARMER);
+                last.setClockedIn(true);
+                h.assertTrue(last.isClockedIn() == i < 8, "worker " + (i + 1));
+            }
+        });
+    }
+
+    /** A 2x2 dark oak is replanted as one; logs with a player's leaves on them are no tree. */
+    @GameTest(template = "arena", timeoutTicks = 400)
+    public static void testLumberjackKnowsTrees(GameTestHelper h) {
+        BlockPos tree = new BlockPos(6, 2, 6), cabin = new BlockPos(14, 2, 6);
+        var log = net.minecraft.world.level.block.Blocks.DARK_OAK_LOG;
+        List<BlockPos> trunk = List.of(tree, tree.east(), tree.south(), tree.south().east());
+        for (BlockPos p : trunk) {
+            h.setBlock(p.below(), net.minecraft.world.level.block.Blocks.DIRT);
+            for (int y = 0; y < 3; y++) h.setBlock(p.above(y), log);
+            h.setBlock(p.above(3), net.minecraft.world.level.block.Blocks.DARK_OAK_LEAVES);
+        }
+        h.setBlock(cabin, net.minecraft.world.level.block.Blocks.OAK_LOG);
+        for (int i = 1; i <= 4; i++) h.setBlock(cabin.above(i), net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+        TalentedCat c = worker(h, new BlockPos(10, 2, 8), com.kittytalents.work.CatJob.LUMBERJACK);
+        c.setTalentLevel(Talents.KITTY_TOOLS, 5);
+        c.setClockedIn(true);
+        h.succeedWhen(() -> {
+            for (BlockPos p : trunk) h.assertTrue(h.getBlockState(p).is(net.minecraft.world.level.block.Blocks.DARK_OAK_SAPLING), "a sapling, not " + h.getBlockState(p) + ": " + c.getWorkStatus() + " at " + h.relativePos(c.blockPosition()));
+            h.assertBlockPresent(net.minecraft.world.level.block.Blocks.OAK_LOG, cabin);
+        });
+    }
+
+    /** A cow somebody else fed on the way must not be culled instead, and pets never are. */
+    @GameTest(template = "arena", timeoutTicks = 200)
+    public static void testRancherSparesTheHerd(GameTestHelper h) {
+        var culling = com.kittytalents.config.KittyTalentsConfig.COMMON.rancherCulling;
+        boolean before = culling.get();
+        culling.set(true);
+        BlockPos at = new BlockPos(8, 2, 8);
+        List<net.minecraft.world.entity.animal.Cow> cows = new ArrayList<>();
+        for (int i = 0; i < 2; i++) cows.add(h.spawn(EntityType.COW, at.offset(i * 2, 0, 3)));
+        TalentedCat c = worker(h, at, com.kittytalents.work.CatJob.RANCHER);
+        c.getCatPack().setItem(0, new ItemStack(Items.WHEAT, 1)); // enough for one cow
+        c.setClockedIn(true);
+        h.runAfterDelay(160, () -> {
+            culling.set(before);
+            for (var cow : cows) h.assertTrue(cow.isAlive() && cow.getHealth() == cow.getMaxHealth(), "no cow was hurt");
+            h.succeed();
+        });
+    }
+
+    /** A housed cat works as well as it was trained. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testHousedCatUsesItsTalents(GameTestHelper h) {
+        h.setBlock(AT, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get());
+        var be = (com.kittytalents.block.KittyHabitatBlockEntity) h.getBlockEntity(AT);
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
+        c.setTalentLevel(Talents.MOLE_CAT, 4);
+        be.houseWorker(c);
+        h.assertTrue(be.workerTalent(Talents.MOLE_CAT) == 4 && be.workerTalent(Talents.FISHER_CAT) == 0, "Mole Cat 4 counts inside");
+        be.getInventory().insertItem(0, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_6.get(), 9), false);
+        h.assertTrue(be.getInventory().getStackInSlot(0).getCount() == 1, "one upgrade per slot");
+        h.setBlock(AT.above(), net.minecraft.world.level.block.Blocks.STONE); // a roof
+        TalentedCat out = be.releaseHousedCat(h.absolutePos(AT.above()));
+        h.assertTrue(out != null && !out.isInWall(), "released beside it, not inside the stone");
+        h.succeed();
+    }
+
+    /** What doesn't fit in the inventory stays in the machine. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testFullInventoryLosesNothing(GameTestHelper h) {
+        with(h, owner -> {
+            h.setBlock(AT, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get());
+            var be = (com.kittytalents.block.KittyHabitatBlockEntity) h.getBlockEntity(AT);
+            for (int i = 4; i < 8; i++) be.getInventory().setStackInSlot(i, new ItemStack(Items.IRON_INGOT, 64));
+            for (int i = 1; i < 36; i++) owner.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            owner.setShiftKeyDown(true);
+            clickBlock(h, owner, AT, ItemStack.EMPTY);
+            int left = 0;
+            for (int i = 4; i < 8; i++) left += be.getInventory().getStackInSlot(i).getCount();
+            h.assertTrue(left + inInventory(owner, Items.IRON_INGOT) == 256 && inInventory(owner, Items.IRON_INGOT) == 64, "64 taken, 192 left, not " + left);
+            owner.setShiftKeyDown(false);
+
+            BlockPos tub = new BlockPos(4, 2, 4);
+            h.setBlock(tub, com.kittytalents.registry.ModBlocks.CAT_BATH.get());
+            ((com.kittytalents.block.CatBathBlockEntity) h.getBlockEntity(tub)).setWaterLevel(3);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            clickBlock(h, owner, tub, new ItemStack(Items.BUCKET, 2));
+            h.assertTrue(inInventory(owner, Items.WATER_BUCKET) + onGround(h, Items.WATER_BUCKET).size() == 1, "the water bucket is somewhere");
+        });
+    }
+
+    /** Shift-clicking onto a stack changed it without telling the block, so a restart lost or doubled items. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testShiftClickIsSaved(GameTestHelper h) {
+        with(h, owner -> {
+            var s = station(h, AT);
+            s.getInventory().setStackInSlot(18, new ItemStack(Items.WHEAT, 10));
+            owner.getInventory().setItem(9, new ItemStack(Items.WHEAT, 20));
+            var menu = new com.kittytalents.inventory.KittyWorkStationMenu(1, owner.getInventory(), s);
+            var chunk = h.getLevel().getChunkAt(h.absolutePos(AT));
+            chunk.setUnsaved(false);
+            menu.quickMoveStack(owner, 24);
+            h.assertTrue(stationCount(s, Items.WHEAT, 0, 22) == 30 && chunk.isUnsaved(), "30 wheat, and the chunk will be saved");
+        });
+    }
+
+    /** Any two things made a spawn egg: dirt and dirt, for example. */
+    @GameTest(template = "empty", timeoutTicks = 260)
+    public static void testIncubatorWantsFoodAndCatnip(GameTestHelper h) {
+        BlockPos other = new BlockPos(4, 2, 4);
+        h.setBlock(AT, com.kittytalents.registry.ModBlocks.KITTEN_INCUBATOR.get());
+        h.setBlock(other, com.kittytalents.registry.ModBlocks.KITTEN_INCUBATOR.get());
+        var good = ((com.kittytalents.block.KittenIncubatorBlockEntity) h.getBlockEntity(AT)).getInventory();
+        var bad = ((com.kittytalents.block.KittenIncubatorBlockEntity) h.getBlockEntity(other)).getInventory();
+        h.assertTrue(good.insertItem(0, new ItemStack(Items.DIRT), true).getCount() == 1 && good.insertItem(1, new ItemStack(Items.COD), true).getCount() == 1, "wrong things are refused");
+        h.assertTrue(good.insertItem(0, new ItemStack(Items.COD), false).isEmpty() && good.insertItem(1, new ItemStack(ModItems.CATNIP.get()), false).isEmpty(), "cod and catnip go in");
+        bad.setStackInSlot(0, new ItemStack(Items.DIRT));
+        bad.setStackInSlot(1, new ItemStack(Items.DIRT));
+        h.runAfterDelay(230, () -> {
+            h.assertTrue(good.getStackInSlot(2).is(ModItems.TALENTED_CAT_SPAWN_EGG.get()), "a kitten");
+            h.assertTrue(bad.getStackInSlot(2).isEmpty() && bad.getStackInSlot(0).getCount() == 1, "dirt makes no kitten");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void testBathWashesEveryCat(GameTestHelper h) {
+        h.setBlock(AT, com.kittytalents.registry.ModBlocks.CAT_BATH.get());
+        ((com.kittytalents.block.CatBathBlockEntity) h.getBlockEntity(AT)).setWaterLevel(3);
+        List<TalentedCat> cats = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 2 + i));
+            c.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 6000));
+            cats.add(c);
+        }
+        h.succeedWhen(() -> cats.forEach(c -> h.assertFalse(c.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "washed clean")));
+    }
+
+    // ---------------------------------------------------------------- combat and talents
+
+    private static net.minecraft.world.entity.monster.Zombie dummy(GameTestHelper h, BlockPos at) {
+        var z = h.spawn(EntityType.ZOMBIE, at);
+        z.setNoAi(true);
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // no burning in the sun
+        z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+        z.setHealth(400);
+        return z;
+    }
+
+    private static float hit(TalentedCat c, net.minecraft.world.entity.LivingEntity victim, float amount) {
+        float before = victim.getHealth();
+        victim.invulnerableTime = 0;
+        victim.hurt(c.damageSources().mobAttack(c), amount);
+        return before - victim.getHealth();
+    }
+
+    /** Behind the target and looking at it; not with a wall there, and not across the map. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testShadowStrikeLandsBehind(GameTestHelper h) {
+        with(h, owner -> {
+            var z = dummy(h, new BlockPos(3, 2, 3));
+            z.setYRot(0); // looks south
+            TalentedCat c = cat(h, owner);
+            c.moveTo(z.getX(), z.getY(), z.getZ() + 2);
+            c.setTarget(z);
+            c.setEnergy(100);
+            var strike = com.kittytalents.ability.CatAbilities.get("shadow_strike");
+            h.assertTrue(strike.tryCast(c, owner), "cast");
+            h.assertTrue(c.getZ() < z.getZ() - 1, "behind a target that looks south, at z " + (c.getZ() - z.getZ()));
+            h.assertTrue(c.getLookAngle().dot(z.position().subtract(c.position()).normalize()) > 0.7, "looking at it");
+        });
+    }
+
+    /** Dual Strike's second hit reset the combo each time, so a Nekomata never got to its finisher. */
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void testTwoHitsInOneStrikeKeepTheCombo(GameTestHelper h) {
+        var z = dummy(h, new BlockPos(3, 2, 3));
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 3));
+        c.setNoAi(true);
+        for (int i = 0; i < 4; i++) {
+            int step = i + 1;
+            h.runAfterDelay(5 + i * 20, () -> {
+                hit(c, z, 2);
+                hit(c, z, 2);
+                h.assertTrue(c.combat().comboStep == step, "step " + step + ", not " + c.combat().comboStep);
+                if (step == 4) h.succeed();
+            });
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testDodgingFireEarnsNothing(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTalentLevel(Talents.FELINE_REFLEXES, 5);
+        var z = dummy(h, new BlockPos(3, 2, 4));
+        c.setEnergy(20);
+        c.combat().dodgeEnd = c.combat().perfectDodgeEnd = h.getLevel().getGameTime() + 10;
+        c.hurt(c.damageSources().inFire(), 1);
+        h.assertTrue(c.getEnergy() == 20, "nothing for dodging fire");
+        c.hurt(z.damageSources().mobAttack(z), 1);
+        c.hurt(z.damageSources().mobAttack(z), 1);
+        h.assertTrue(c.getEnergy() == 45, "25 for the first attack only: " + c.getEnergy());
+        c.combat().dodgeEnd = -1;
+        for (int i = 0; i < 60; i++) {
+            c.setHealth(c.getMaxHealth());
+            c.invulnerableTime = 0;
+            c.hurt(c.damageSources().drown(), 1);
+            h.assertTrue(c.getHealth() < c.getMaxHealth(), "nobody parries drowning");
+        }
+        h.succeed();
+    }
+
+    /** 0.70 for a Healer, weak elements and so on left pests alive. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testExterminatorKillsAtOnce(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTalentLevel(Talents.MOUSER, Talents.MOUSER.getMaxLevel());
+        c.setCatRole(com.kittytalents.combat.CatRole.HEALER);
+        h.assertTrue(com.kittytalents.talent.effect.TalentEngine.isMastered(c, Talents.MOUSER), "mastered");
+        var spider = h.spawn(EntityType.SPIDER, new BlockPos(3, 2, 3));
+        c.doHurtTarget(spider);
+        h.assertTrue(spider.isDeadOrDying(), "dead, not at " + spider.getHealth());
+        h.succeed();
+    }
+
+    /** Poison, burn, bleed and shock kills belong to the cat that caused them. */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void testPoisonKillsCountForTheCat(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setNoAi(true);
+        var pillager = h.spawn(EntityType.PILLAGER, new BlockPos(4, 2, 4));
+        pillager.setNoAi(true);
+        pillager.setHealth(1);
+        com.kittytalents.combat.FelineStatusEffects.applyStatus(pillager, com.kittytalents.combat.FelineStatusType.POISON, 2, 60, c);
+        h.succeedWhen(() -> {
+            h.assertTrue(pillager.isDeadOrDying(), "poisoned to death");
+            h.assertTrue(pillager.getLastDamageSource() != null && pillager.getLastDamageSource().getEntity() == c, "by the cat");
+        });
+    }
+
+    /** 1.3 x 1.25 and 0.8 x 0.85; the guide says 30% and 20%. */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "neko_night_damage")
+    public static void testNekoNightDamageCountsOnce(GameTestHelper h) {
+        var z = dummy(h, new BlockPos(3, 2, 3));
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+        z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(0);
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setNoAi(true);
+        c.setTalentLevel(Talents.CRITICAL_CLAWS, 0);
+        c.setCatRole(com.kittytalents.combat.CatRole.TANK); // no crits
+        float plain = hit(c, z, 10);
+        c.combat().comboStep = 0;
+        c.combat().comboExpiry = 0;
+        com.kittytalents.event.NekoNightManager.startNekoNight(h.getLevel());
+        try {
+            z.removeAllEffects();
+            com.kittytalents.combat.FelineStatusEffects.clearAllStatuses(z);
+            float night = hit(c, z, 10);
+            h.assertTrue(Math.abs(night - plain * 0.8F) < 0.05F, "20% less, not " + night + " of " + plain);
+        } finally {
+            com.kittytalents.event.NekoNightManager.stopNekoNight(h.getLevel());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void testHissFliesPastFriends(GameTestHelper h) {
+        var z = dummy(h, new BlockPos(3, 2, 6));
+        var villager = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 3));
+        villager.setNoAi(true);
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(3, 2, 1));
+        c.setNoAi(true);
+        c.setTarget(z);
+        for (int i = 0; i < 2; i++) {
+            var p = new com.kittytalents.entity.FelineHissProjectileEntity(h.getLevel(), c, 5);
+            p.setPos(c.getX(), c.getY() + 0.6, c.getZ());
+            p.shoot(0, 0.05, 1, 1.3F, 0);
+            if (i == 1) p.setFollowUp();
+            h.getLevel().addFreshEntity(p);
+        }
+        h.succeedWhen(() -> {
+            h.assertTrue(villager.getHealth() == villager.getMaxHealth(), "the villager is fine");
+            h.assertTrue(z.getHealth() <= 390.5F, "both shots hurt the zombie: " + z.getHealth());
+        });
+    }
+
+    /** /kill and the void are final, and the recharge is saved with the cat. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testGuardianRechargeIsSaved(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.combat().guardianReadyAt = 123456;
+        var tag = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        TalentedCat again = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
+        again.load(tag);
+        h.assertTrue(again.combat().guardianReadyAt == 123456, "still recharging after a reload");
+        again.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void testGatePurrClosesBehindAnOrder(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        TalentedCat c = cat(h, owner);
+        c.setNoAi(true);
+        c.setTalentLevel(Talents.GATE_PURR, Talents.GATE_PURR.getMaxLevel());
+        BlockPos gate = new BlockPos(3, 2, 4), iron = new BlockPos(4, 2, 3);
+        h.setBlock(gate, net.minecraft.world.level.block.Blocks.OAK_FENCE_GATE);
+        h.setBlock(iron, net.minecraft.world.level.block.Blocks.IRON_DOOR);
+        var open = net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+        h.runAfterDelay(30, () -> {
+            h.assertTrue(h.getBlockState(gate).getValue(open), "the gate opens");
+            h.assertFalse(h.getBlockState(iron).getValue(open), "the iron door doesn't");
+            c.discard();
+        });
+        h.runAfterDelay(70, () -> {
+            h.assertFalse(h.getBlockState(gate).getValue(open), "closed after the cat was gone");
+            leave(h, owner);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testCelestialPurrAndSoulFlame(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setCatLevel(50);
+            c.setEnergy(200);
+            int before = c.getEnergy();
+            h.assertFalse(com.kittytalents.ability.CatAbilities.get("soul_flame_barrage").tryCast(c, owner), "nobody to hit");
+            h.assertTrue(c.getEnergy() == before, "so no Energy spent");
+            c.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER, 600));
+            h.assertTrue(com.kittytalents.ability.CatAbilities.get("celestial_purr").tryCast(c, owner), "cast");
+            h.assertFalse(c.hasEffect(net.minecraft.world.effect.MobEffects.WITHER), "Wither is a debuff too");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testExpressDeliveryStartsWithTheJob(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTalentLevel(Talents.LOGISTICS_WHISKERS, Talents.LOGISTICS_WHISKERS.getMaxLevel());
+        var speed = net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED;
+        double idle = c.getAttributeBaseValue(speed);
+        c.setCatMode(CatMode.WORK);
+        h.assertTrue(c.getAttributeBaseValue(speed) > idle * 1.1, "faster at work");
+        c.setCatMode(CatMode.WANDER);
+        h.assertTrue(Math.abs(c.getAttributeBaseValue(speed) - idle) < 1e-6, "and back");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTwineDodgeBlocksTheHit(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setEnergy(50);
+            h.assertTrue(com.kittytalents.entity.TwineMoves.executeDodge(c, owner, 1), "dodged");
+            float health = c.getHealth();
+            var z = dummy(h, new BlockPos(5, 2, 5));
+            c.hurt(z.damageSources().mobAttack(z), 13);
+            h.assertTrue(c.getHealth() == health, "the hit missed");
+        });
+    }
 }

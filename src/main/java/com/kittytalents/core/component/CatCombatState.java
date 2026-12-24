@@ -30,6 +30,9 @@ public final class CatCombatState {
     /** Game time at which the Nine Lives instant revive is available again. */
     private long nineLivesReadyAt = 0L;
 
+    /** Game time at which a Guardian of Light can save its owner again. */
+    public long guardianReadyAt;
+
     // ---- Transient scratch state (was wrongly persisted in Forge data before schema 1) ----
     public long dodgeEnd, perfectDodgeEnd;
     public int comboStep;
@@ -87,6 +90,7 @@ public final class CatCombatState {
         tag.putString("AbilitySlot3", slot3);
         tag.putString("AbilityUltimate", ultimate);
         tag.putLong("NineLivesReadyAt", nineLivesReadyAt);
+        tag.putLong("GuardianReadyAt", guardianReadyAt);
         if (!cooldowns.isEmpty()) {
             CompoundTag cds = new CompoundTag();
             cooldowns.forEach(cds::putLong);
@@ -103,6 +107,7 @@ public final class CatCombatState {
         if (tag.contains("AbilitySlot3")) setSlot3(tag.getString("AbilitySlot3"));
         if (tag.contains("AbilityUltimate")) setUltimate(tag.getString("AbilityUltimate"));
         nineLivesReadyAt = tag.getLong("NineLivesReadyAt");
+        guardianReadyAt = tag.getLong("GuardianReadyAt");
         cooldowns.clear();
         CompoundTag cds = tag.getCompound(CatSchema.KEY_ABILITY_COOLDOWNS);
         for (String id : cds.getAllKeys()) cooldowns.put(id, cds.getLong(id));

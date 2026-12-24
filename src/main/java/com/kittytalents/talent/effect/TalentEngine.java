@@ -53,6 +53,16 @@ public final class TalentEngine {
     // Dispatch from TalentedCat
     // ---------------------------------------------------------------------------------------------------------
 
+    @SubscribeEvent
+    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % 20 == 0) UtilityTalents.GatePurr.closeForgotten();
+    }
+
+    /** The server stopped: nothing of this world may reach the next one. */
+    public static void clearAll() {
+        UtilityTalents.GatePurr.forgetAll();
+    }
+
     public static void tick(TalentedCat cat) {
         tick(cat, false);
     }

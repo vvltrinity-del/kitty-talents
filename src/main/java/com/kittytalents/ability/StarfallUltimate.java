@@ -42,7 +42,7 @@ public class StarfallUltimate extends CatAbility {
         int n = Math.min(foes.size(), Math.max(1, TARGETS.i()));
         for (int i = 0; i < n; i++) {
             LivingEntity t = foes.get(i);
-            t.hurt(cat.damageSources().indirectMagic(cat, cat), dmg);
+            t.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC), dmg);
             FelineStatusEffects.applyStatus(t, FelineStatusType.VULNERABLE, 2, 120);
             if (cat.level() instanceof ServerLevel sl) {
                 for (int k = 0; k < 10; k++) {

@@ -34,6 +34,13 @@ import java.util.UUID;
 public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider {
     public static final int SLOT_COUNT = 5;
 
+    /** Saves and syncs the slots. Shift-clicks change a stack in place, which the slots themselves don't notice. */
+    public void contentsChanged() {
+        setChanged();
+        updateFillState();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     public static class BowlItemStackHandler extends ItemStackHandler {
         private final CatFoodBowlBlockEntity bowl;
 
@@ -44,11 +51,7 @@ public class CatFoodBowlBlockEntity extends BlockEntity implements MenuProvider 
 
         @Override
         protected void onContentsChanged(int slot) {
-            bowl.setChanged();
-            bowl.updateFillState();
-            if (bowl.level != null && !bowl.level.isClientSide) {
-                bowl.level.sendBlockUpdated(bowl.worldPosition, bowl.getBlockState(), bowl.getBlockState(), 3);
-            }
+            bowl.contentsChanged();
         }
 
         @Override

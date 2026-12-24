@@ -161,6 +161,13 @@ final class SupportTalents {
 
     /** Draws nearby livestock towards the cat. Mastery "Shepherd": baby animals nearby grow up faster. */
     static final class HerdingKitty implements TalentEffect {
+        /** Livestock, not pets (sitting ones slid along the ground) and nothing on a lead or being ridden. */
+        private static boolean herdable(Animal a) {
+            return !(a instanceof Cat) && !(a instanceof TalentedCat) && !a.isLeashed() && !a.isVehicle()
+                    && !(a instanceof net.minecraft.world.entity.TamableAnimal pet && pet.isTame())
+                    && !(a instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse && horse.isTamed());
+        }
+
         private static final com.kittytalents.core.tuning.Tuning.Key R =
                 com.kittytalents.core.tuning.Tuning.talent("herding_kitty", "radius", 6.0, "Radius");
         private static final com.kittytalents.core.tuning.Tuning.Key R_PER =
@@ -168,7 +175,7 @@ final class SupportTalents {
         @Override public int tickInterval() { return 40; }
         @Override public void onTick(TalentContext ctx) {
             for (Animal a : ctx.cat.level().getEntitiesOfClass(Animal.class, ctx.cat.getBoundingBox().inflate(R.get() + ctx.rank * R_PER.get()),
-                    a -> !(a instanceof Cat) && !(a instanceof TalentedCat))) {
+                    HerdingKitty::herdable)) {
                 if (a.getTarget() == null && ctx.cat.getRandom().nextFloat() < 0.3F) a.getNavigation().moveTo(ctx.cat, 1.0D);
                 if (ctx.mastered() && a.isBaby()) a.ageUp(30);
             }

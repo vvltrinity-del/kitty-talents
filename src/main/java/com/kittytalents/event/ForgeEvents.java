@@ -234,6 +234,7 @@ public class ForgeEvents {
 
     @SubscribeEvent
     public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        com.kittytalents.talent.effect.TalentEngine.clearAll();
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
     }
 

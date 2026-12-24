@@ -17,6 +17,7 @@ import net.minecraft.world.phys.HitResult;
 
 public class FelineHissProjectileEntity extends ThrowableItemProjectile {
     private float damage = 6.0F;
+    private boolean followUp;
 
     public FelineHissProjectileEntity(EntityType<? extends FelineHissProjectileEntity> type, Level level) {
         super(type, level);
@@ -25,6 +26,19 @@ public class FelineHissProjectileEntity extends ThrowableItemProjectile {
     public FelineHissProjectileEntity(Level level, LivingEntity shooter, float damage) {
         super(ModEntities.FELINE_HISS_PROJECTILE.get(), shooter, level);
         this.damage = damage;
+    }
+
+    /** The second projectile of a volley: it lands within the hurt cooldown of the first and would do nothing. */
+    public void setFollowUp() {
+        followUp = true;
+    }
+
+    /** Passes through friends and bystanders. Whoever steers the cat may hit anything but friends. */
+    @Override
+    protected boolean canHitEntity(net.minecraft.world.entity.Entity target) {
+        if (!super.canHitEntity(target)) return false;
+        if (!(getOwner() instanceof TalentedCat cat) || !(target instanceof LivingEntity living)) return true;
+        return cat.isTwined() ? !com.kittytalents.ai.CatTargeting.isFriendly(cat, living) : com.kittytalents.ai.CatTargeting.canHarm(cat, living);
     }
 
     @Override
@@ -46,6 +60,7 @@ public class FelineHissProjectileEntity extends ThrowableItemProjectile {
         super.onHitEntity(result);
         if (!this.level().isClientSide && result.getEntity() instanceof LivingEntity target) {
             DamageSource source = this.damageSources().indirectMagic(this, this.getOwner());
+            if (followUp) target.invulnerableTime = 0;
             target.hurt(source, damage);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
             target.playSound(SoundEvents.CAT_HISS, 1.2F, 1.0F);

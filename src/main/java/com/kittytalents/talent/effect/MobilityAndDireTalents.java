@@ -155,8 +155,8 @@ final class MobilityAndDireTalents {
             if (ctx.mastered()) transferOwnerDebuffs(ctx, victim);
             if (ctx.cat.getRandom().nextFloat() >= CH.f() + ctx.rank * CH_PER.f()) return;
             int roll = ctx.cat.getRandom().nextInt(3);
-            afflict(victim, roll);
-            if (ctx.mastered()) TalentHelpers.foesAround(ctx.cat, victim, SPLASH.get()).forEach(e -> afflict(e, roll));
+            afflict(ctx.cat, victim, roll);
+            if (ctx.mastered()) TalentHelpers.foesAround(ctx.cat, victim, SPLASH.get()).forEach(e -> afflict(ctx.cat, e, roll));
             ctx.cat.playSound(SoundEvents.BREWING_STAND_BREW, 0.8F, 1.6F);
             if (ctx.cat.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.WITCH, victim.getX(), victim.getY() + 0.5, victim.getZ(), 8, 0.2, 0.2, 0.2, 0.05);
@@ -181,11 +181,11 @@ final class MobilityAndDireTalents {
             }
         }
 
-        private static void afflict(LivingEntity e, int roll) {
+        private static void afflict(com.kittytalents.entity.TalentedCat cat, LivingEntity e, int roll) {
             switch (roll) {
                 case 0 -> { e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1)); FelineStatusEffects.applyStatus(e, FelineStatusType.WEAKNESS, 2, 120); }
                 case 1 -> { e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2)); FelineStatusEffects.applyStatus(e, FelineStatusType.FREEZE, 2, 80); }
-                default -> { e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1)); FelineStatusEffects.applyStatus(e, FelineStatusType.POISON, 2, 100); }
+                default -> { e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1)); FelineStatusEffects.applyStatus(e, FelineStatusType.POISON, 2, 100, cat); }
             }
         }
     }
@@ -234,7 +234,7 @@ final class MobilityAndDireTalents {
             if (!(ctx.cat.getHealth() < ctx.cat.getMaxHealth() * 0.4F || ctx.cat.getRandom().nextFloat() < BURST.f())) return;
             float aoe = BDMG.f() + ctx.rank * BDMG_PER.f();
             for (LivingEntity m : TalentHelpers.foesAround(ctx.cat, victim, 3.5D + ctx.rank * 0.5D)) {
-                m.hurt(ctx.cat.damageSources().magic(), aoe); // not credited as a cat melee hit: cannot re-trigger itself
+                m.hurt(com.kittytalents.combat.CatDamage.ability(ctx.cat, net.minecraft.world.damagesource.DamageTypes.MAGIC), aoe); // the cat's kill, but no claw hit: cannot re-trigger itself
                 m.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 1));
                 m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
             }

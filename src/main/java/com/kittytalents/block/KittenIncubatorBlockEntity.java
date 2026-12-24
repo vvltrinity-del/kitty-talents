@@ -32,12 +32,24 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
             }
         }
 
-        /** The last slot is only for results: a hopper would fill it and stop the machine. */
+        /** Food, catnip, and a last slot only for results: a hopper would fill it and stop the machine. */
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return slot != 2;
+            return slot == 0 ? isFood(stack) : slot == 1 && isCatnip(stack);
         }
     };
+
+    /** What wakes a kitten up, besides cat food in the other slot (item tag, so packs can add to it). */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> CATNIP = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("kittytalents", "incubator_catnip"));
+
+    public static boolean isFood(ItemStack stack) {
+        return com.kittytalents.util.CatFoodHelper.isEdibleByCat(stack, null);
+    }
+
+    public static boolean isCatnip(ItemStack stack) {
+        return stack.is(CATNIP);
+    }
 
     private final IItemHandler itemHandler = inventory;
     /** From below only the results: a hopper there would pull out the ingredients. */
@@ -64,7 +76,7 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
         ItemStack slot1 = incubator.inventory.getStackInSlot(1);
         ItemStack slot2 = incubator.inventory.getStackInSlot(2);
 
-        if (!slot0.isEmpty() && !slot1.isEmpty() && slot2.isEmpty()) {
+        if (isFood(slot0) && isCatnip(slot1) && slot2.isEmpty()) {
             incubator.progress++;
             if (incubator.progress >= MAX_PROGRESS) {
                 incubator.progress = 0;

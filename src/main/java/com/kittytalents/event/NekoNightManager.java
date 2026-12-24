@@ -184,14 +184,15 @@ public class NekoNightManager {
 
         Entity attacker = event.getSource().getEntity();
 
-        // Hostiles deal 25% more damage during Neko Night
+        // (The only place for these: they used to be applied a second time in FelineCombatEngine.)
+        // Hostiles deal 30% more damage during Neko Night
         if (attacker instanceof Enemy) {
-            event.setNewDamage(event.getNewDamage() * 1.25F);
+            event.setNewDamage(event.getNewDamage() * 1.30F);
         }
 
-        // Hostiles receive 15% less damage during Neko Night
+        // Hostiles receive 20% less damage during Neko Night
         if (event.getEntity() instanceof Enemy) {
-            event.setNewDamage(event.getNewDamage() * 0.85F);
+            event.setNewDamage(event.getNewDamage() * 0.80F);
         }
     }
 

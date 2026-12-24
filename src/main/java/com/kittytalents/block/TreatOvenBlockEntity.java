@@ -45,13 +45,16 @@ public class TreatOvenBlockEntity extends BlockEntity {
     public static final int SLOT_OUTPUT = 4;
     public static final int TOTAL_SLOTS = 5;
 
+    /** Saves and syncs the slots. Shift-clicks change a stack in place, which the slots themselves don't notice. */
+    public void contentsChanged() {
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     private final ItemStackHandler inventory = new ItemStackHandler(TOTAL_SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
-            if (level != null && !level.isClientSide) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
+            contentsChanged();
         }
 
         @Override
