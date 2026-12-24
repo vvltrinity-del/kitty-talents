@@ -22,9 +22,15 @@ PRISM = Path(os.environ.get("APPDATA", "")) / "PrismLauncher" / "instances"
 
 # name, folder, kind, description
 PROJECTS = [
-    ("Kitty Talents", "KittyTalents", "main mod", "The core mod (Forge 1.20.1)"),
-    ("Kitty Talents 26.3 port", "KittyTalents-26.3", "port", "mc-26.3 branch: the port to Minecraft 26.3"),
+    ("Kitty Talents", "KittyTalents", "main mod", "The core mod (NeoForge 1.21.1)"),
+    ("Kitty Talents 1.21.1 fixes", "KittyTalents-1.21.1", "bug fixes", "NeoForge 1.21.1 bug fixes, not merged into main"),
+    ("Kitty Talents 1.21.1 Fabric", "KittyTalents-1.21.1-fabric", "port", "mc-1.21.1-fabric branch: Fabric for Minecraft 1.21.1"),
+    ("Kitty Talents 1.20.1", "KittyTalents-1.20.1", "port", "mc-1.20.1 branch: Forge for Minecraft 1.20.1"),
+    ("Kitty Talents 1.20.1 Fabric", "KittyTalents-1.20.1-fabric", "port", "mc-1.20.1-fabric branch: Fabric for Minecraft 1.20.1"),
+    ("Kitty Talents 26.3 port", "KittyTalents-26.3", "port", "mc-26.3 branch: Forge for Minecraft 26.3"),
+    ("Kitty Talents 26.3 Fabric", "KittyTalents-26.3-fabric", "port", "mc-26.3-fabric branch: Fabric for Minecraft 26.3"),
     ("Kitty Talents Compat", "KittyTalentsCompat", "add-on", "Integrations: Apotheosis, TaCZ, Curios, FTB and 20+ more"),
+    ("Kitty Talents Compat 1.21.1", "KittyTalentsCompat-1.21.1", "port", "mc-1.21.1 branch: Compat for NeoForge 1.21.1"),
     ("Kitty Talents Cinematics", "KittyTalentsCinematics", "add-on (merged)", "Standalone cinematics mod, merged into 6.0.0"),
     ("Dragon Mine Kitties", "KittyTalentsDMZ", "add-on", "DragonMineZ crossover add-on"),
     ("KTACZ Core", "KTACZCore", "modpack core", "Core mod for the KTACZ modpack"),
@@ -70,6 +76,23 @@ def java_stats(folder):
 
 def is_git(folder):
     return bool(run(["git", "rev-parse", "--git-dir"], cwd=folder))
+
+
+def branch_of(folder):
+    return run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=folder).strip()
+
+
+def kt_worktrees():
+    """Folders that are worktrees of the main repo, as {branch: project name}."""
+    common = (SCRATCH / "KittyTalents" / ".git").resolve()
+    out = {}
+    for name, folder_name, *_ in PROJECTS:
+        f = SCRATCH / folder_name
+        if folder_name == "KittyTalents" or not f.exists() or not is_git(f):
+            continue
+        if (f / run(["git", "rev-parse", "--git-common-dir"], cwd=f).strip()).resolve() == common:
+            out[branch_of(f)] = name
+    return out
 
 
 def projects():
@@ -125,13 +148,15 @@ def parse_log(text, project, branch):
 def commits():
     rows, seen = [], set()
     main = SCRATCH / "KittyTalents"
+    ports = kt_worktrees()
     if is_git(main):
         run(["git", "fetch", "--quiet", "origin"], cwd=main)
         refs = [("main", "main", "Kitty Talents")]
-        refs.append(("main..mc-26.3", "mc-26.3", "Kitty Talents 26.3 port"))
+        refs += [(f"main..{branch}", branch, project) for branch, project in ports.items()]
         for ref in run(["git", "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/"], cwd=main).split():
             if ref not in ("origin/main", "origin/HEAD", "origin") and not ref.endswith("/HEAD"):
-                refs.append((f"main..{ref}", ref.replace("origin/", ""), "Kitty Talents"))
+                branch = ref.removeprefix("origin/")
+                refs.append((f"main..{ref}", branch, ports.get(branch, "Kitty Talents")))
         for rng, branch, project in refs:
             for r in parse_log(run(["git", "log", rng, f"--format={LOG_FMT}", "--numstat"], cwd=main), project, branch):
                 if r["full_hash"] not in seen:
@@ -139,7 +164,7 @@ def commits():
                     rows.append(r)
     for name, folder_name, *_ in PROJECTS:
         f = SCRATCH / folder_name
-        if folder_name in ("KittyTalents", "KittyTalents-26.3") or not f.exists() or not is_git(f):
+        if folder_name == "KittyTalents" or name in ports.values() or not f.exists() or not is_git(f):
             continue
         branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=f).strip()
         for r in parse_log(run(["git", "log", f"--format={LOG_FMT}", "--numstat"], cwd=f), name, branch):
@@ -153,13 +178,15 @@ def commits():
 
 
 def pull_requests():
-    rows = []
+    rows, seen = [], set()
     for name, folder_name, *_ in PROJECTS:
         f = SCRATCH / folder_name
-        if folder_name == "KittyTalents-26.3" or not f.exists() or not is_git(f):
+        if not f.exists() or not is_git(f):
             continue
-        if "github.com" not in run(["git", "remote", "get-url", "origin"], cwd=f):
+        remote = run(["git", "remote", "get-url", "origin"], cwd=f).strip()
+        if "github.com" not in remote or remote in seen:
             continue
+        seen.add(remote)
         out = run(["gh", "pr", "list", "--state", "all", "--limit", "100", "--json",
                    "number,title,state,headRefName,createdAt,mergedAt,closedAt,additions,deletions,changedFiles,url"], cwd=f)
         for pr in json.loads(out or "[]"):
@@ -225,13 +252,19 @@ def test_runs():
     sources = [("Kitty Talents", p) for p in sorted((REPO / "run-gametest").glob("*.log"))]
     sources += [("Kitty Talents DMZ", p) for p in sorted(dmk.glob("run-gametest*.log"))]
     sources += [("Kitty Talents DMZ", p) for p in sorted((dmk / "run-gametest").glob("*.log"))]
+    # The newest run of each suite in every folder, straight from the GameTest server's own log.
+    for project, folder_name, *_ in PROJECTS:
+        f = SCRATCH / folder_name
+        for pattern in ("run-gametest*/logs/latest.log", "run-prod/gametest*/logs/latest.log"):
+            sources += [(project, p) for p in sorted(f.glob(pattern))]
     for project, log in sources:
         text = log.read_text(encoding="utf-8", errors="replace")
         ok = re.search(r"All (\d+) required tests passed", text)
         bad = re.search(r"(\d+) required tests failed", text)
         if not ok and not bad:
             continue
-        rows.append({"run": f"{project}: {log.stem}", "project": project, "finished": iso(log.stat().st_mtime),
+        name = f"latest {log.parent.parent.name}" if log.stem == "latest" else log.stem
+        rows.append({"run": f"{project}: {name}", "project": project, "finished": iso(log.stat().st_mtime),
                      "passed": int(ok.group(1)) if ok else None, "failed": int(bad.group(1)) if bad else 0,
                      "result": "pass" if ok else "fail",
                      "warden_arena": "WARDEN ARENA] RESULT" in text})
@@ -273,10 +306,10 @@ def main():
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     sets = {
         "projects": (projects, "Git status, versions and Java size of each folder"),
-        "commits": (commits, "git log --numstat of every branch (main, mc-26.3, origin/*) and side repo"),
+        "commits": (commits, "git log --numstat of every branch (main, each version branch, origin/*) and side repo"),
         "pull_requests": (pull_requests, "gh pr list --state all for each GitHub repo"),
         "playtests": (playtests, "Prism Launcher instances: instance.cfg, mods/ jar names, crash-reports/"),
-        "test_runs": (test_runs, "run-gametest/*.log summary lines"),
+        "test_runs": (test_runs, "GameTest logs in each folder: run-gametest/*.log and the newest server log of each suite"),
         "warden_arena": (warden_arena, "run-gametest/warden_arena_*.txt and before-6.1/"),
     }
     for name, (fn, how) in sets.items():
