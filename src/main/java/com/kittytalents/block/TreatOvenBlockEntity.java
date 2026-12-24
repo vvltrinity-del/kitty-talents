@@ -69,7 +69,13 @@ public class TreatOvenBlockEntity extends BlockEntity {
     private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energyStorage);
     private final LazyOptional<IItemHandler> fullItemCap = LazyOptional.of(() -> inventory);
     private final LazyOptional<IItemHandler> topInputCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 3));
-    private final LazyOptional<IItemHandler> sideFuelCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 4));
+    private final LazyOptional<IItemHandler> sideFuelCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 4) {
+        @Override
+        public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+            // Fuel only goes to the fuel slot: a hopper tries the ingredient slots first and would fill them with coal.
+            return slot != SLOT_FUEL && inventory.isItemValid(SLOT_FUEL, stack) ? stack : super.insertItem(slot, stack, simulate);
+        }
+    });
     private final LazyOptional<IItemHandler> bottomOutputCap = LazyOptional.of(() -> new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {

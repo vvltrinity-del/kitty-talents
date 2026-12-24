@@ -20,6 +20,7 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.wrapper.RangedWrapper;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,9 +34,17 @@ public class CatRiceMillBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
+
+        /** The last slot is only for results: a hopper would fill it and stop the machine. */
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            return slot == 0 && isMillable(stack);
+        }
     };
 
     private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
+    /** From below only the results: a hopper there would pull out the ingredients. */
+    private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 1, 2));
     private int waterLevel = 2;
     private int progress = 0;
     private static final int MAX_PROGRESS = 80;
@@ -124,7 +133,7 @@ public class CatRiceMillBlockEntity extends BlockEntity {
     @Override
     public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
+            return side == Direction.DOWN ? bottomHandler.cast() : itemHandler.cast();
         }
         return super.getCapability(cap, side);
     }
@@ -133,6 +142,7 @@ public class CatRiceMillBlockEntity extends BlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         itemHandler.invalidate();
+        bottomHandler.invalidate();
     }
 
     @Override
