@@ -24,6 +24,27 @@ public class KittyJadePlugin implements IWailaPlugin {
     public static final ResourceLocation CAT_INFO = ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "cat_info");
     public static final ResourceLocation AUTOMATION_INFO = ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "automation_info");
 
+    /** The block entities sync on changes only, so the client's copy of the progress stood still at 0%. */
+    @Override
+    public void register(snownee.jade.api.IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(PROGRESS_DATA, KittyHabitatBlockEntity.class);
+        registration.registerBlockDataProvider(PROGRESS_DATA, TreatOvenBlockEntity.class);
+    }
+
+    private static final snownee.jade.api.IServerDataProvider<BlockAccessor> PROGRESS_DATA = new snownee.jade.api.IServerDataProvider<>() {
+        @Override
+        public void appendServerData(net.minecraft.nbt.CompoundTag data, BlockAccessor accessor) {
+            if (accessor.getBlockEntity() instanceof KittyHabitatBlockEntity h) data.putInt(PERCENT, h.getProgress() * 100 / Math.max(1, h.getMaxProgress()));
+            if (accessor.getBlockEntity() instanceof TreatOvenBlockEntity o) data.putInt(PERCENT, o.getCookProgress() * 100 / Math.max(1, o.getMaxCookProgress()));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return AUTOMATION_INFO;
+        }
+    };
+    private static final String PERCENT = "KittyPercent";
+
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerEntityComponent(new CatInfoProvider(), TalentedCat.class);
@@ -73,7 +94,7 @@ public class KittyJadePlugin implements IWailaPlugin {
                 if (habitat.getAssignedCatUUID() != null || habitat.hasStoredCat()) {
                     tooltip.add(Component.literal("Worker: " + habitat.getAssignedCatName() + " [" + habitat.getAssignedCatResourceTier().getDisplayName() + "]")
                             .withStyle(ChatFormatting.GREEN));
-                    int pct = (habitat.getProgress() * 100) / Math.max(1, habitat.getMaxProgress());
+                    int pct = accessor.getServerData().getInt(PERCENT);
                     tooltip.add(Component.literal("Status: " + habitat.getStatusMessage() + " (" + pct + "%)")
                             .withStyle(ChatFormatting.AQUA));
                 } else {
@@ -86,7 +107,7 @@ public class KittyJadePlugin implements IWailaPlugin {
                     tooltip.add(Component.literal(" • " + name).withStyle(ChatFormatting.AQUA));
                 }
             } else if (accessor.getBlockEntity() instanceof TreatOvenBlockEntity oven) {
-                int pct = (oven.getCookProgress() * 100) / Math.max(1, oven.getMaxCookProgress());
+                int pct = accessor.getServerData().getInt(PERCENT);
                 tooltip.add(Component.literal("Baking Progress: " + pct + "%").withStyle(ChatFormatting.GOLD));
                 if (oven.getBurnTime() > 0) {
                     tooltip.add(Component.literal("Fuel Remaining: " + (oven.getBurnTime() / 20) + "s").withStyle(ChatFormatting.YELLOW));

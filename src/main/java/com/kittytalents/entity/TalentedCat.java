@@ -402,6 +402,29 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     /** Transient: maintained by CatPerchGoal so other goals know whether this cat is perched or claiming a tree. */
     public transient boolean perchedOnCatTree;
     @Nullable public transient BlockPos claimedCatTree;
+    /** Mobs this cat gave up on; its claws, its gun and the target search share the list. */
+    public final com.kittytalents.ai.SkipList<UUID> unreachableTargets = new com.kittytalents.ai.SkipList<>();
+
+    /**
+     * After the cat was carried or called somewhere: Stay and Guard hold the new place instead of walking back to the old
+     * one. A guard post or guarded base stays only if the cat is still at it.
+     */
+    public void holdThisPlace() {
+        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        BlockPos here = this.blockPosition();
+        if (guardPost != null && guardPost.distSqr(here) > 32 * 32) guardPost = null;
+        if (guardedBaseId >= 0) {
+            String dim = sl.dimension().location().toString();
+            var base = com.kittytalents.core.base.BaseAreas.get(sl.getServer()).byId(dim, guardedBaseId);
+            if (base == null || !base.contains(dim, here)) guardedBaseId = -1;
+        }
+        if (guardPost == null && guardedBaseId < 0) {
+            priorityCatTree = null;
+            clearBaseInvestigatePos();
+            if (getCatMode().usesAnchor()) modeAnchor = here;
+        }
+    }
+
     /** Transient: approximate position of an enemy detected inside the guarded base. */
     @Nullable private transient BlockPos baseInvestigatePos = null;
     private transient long baseInvestigateUntil = 0L;
@@ -1322,8 +1345,16 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         updateAttributes();
     }
 
+    /** Holds a gun and has a round for it. A cat that is out of ammo and can't stow the gun fights like any other. */
+    public boolean canShoot() {
+        if (!hasEquippedGun()) return false;
+        ItemStack gun = getEquippedWeapon();
+        return com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(gun) > 0 || com.kittytalents.compat.tacz.TacZCompat.hasAmmoInPack(this, gun);
+    }
+
     public boolean hasEquippedGun() {
-        return com.kittytalents.compat.tacz.TacZCompat.isGun(getEquippedWeapon());
+        return com.kittytalents.compat.tacz.TacZCompat.isGun(getEquippedWeapon())
+                && com.kittytalents.config.KittyTalentsConfig.COMMON.catGunsEnabled.get(); // turned off: it fights with its claws
     }
 
     @Override
@@ -1880,9 +1911,6 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         // Captain's Rally (5.0): +10% damage near the owner's Captain while it rallies from a Cat Tree.
         if (com.kittytalents.core.living.CaptainRally.boostsCat(this)) damage *= 1.0F + com.kittytalents.core.living.CaptainRally.DAMAGE_BONUS;
 
-        // Apotheosis attack modifiers (crit, elemental damage, life-steal, armor pierce)
-        damage = com.kittytalents.compat.apotheosis.ApotheosisCompat.applyAttackModifiers(this, entity, damage);
-
         boolean hurt = entity.hurt(this.damageSources().mobAttack(this), damage);
         if (hurt) {
             // Vanilla Mob#doHurtTarget does this: the target's Thorns and the weapon's post-hit enchantments (Fire Aspect, Bane of Arthropods).
@@ -1929,10 +1957,6 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             return super.hurt(source, amount);
         }
         if (isIncapacitated()) {
-            return false;
-        }
-
-        if (com.kittytalents.compat.apotheosis.ApotheosisCompat.checkDodge(this, source)) {
             return false;
         }
 
@@ -2495,6 +2519,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        boolean sitting = this.isOrderedToSit(); // setCatMode below makes the cat stand up
         // Forge kept addon data under "ForgeData"; NeoForge loads "NeoForgeData" only, so carry the old tag over.
         if (tag.contains("ForgeData")) getPersistentData().merge(tag.getCompound("ForgeData"));
         // Upgrade old saves in place before reading any field (NeoForgeData is already loaded into getPersistentData()).
@@ -2564,6 +2589,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             this.entityData.set(DATA_JOB, (byte) jobData.getJob().ordinal());
             this.entityData.set(DATA_CLOCKED_IN, jobData.isClockedIn());
             this.entityData.set(DATA_WORK_STATUS, jobData.getStatusMessage());
+        }
+        if (sitting) {
+            this.setOrderedToSit(true);
+            this.setInSittingPose(true);
         }
         updateAttributes();
         this.refreshDimensions();

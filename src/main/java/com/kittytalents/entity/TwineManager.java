@@ -96,6 +96,7 @@ public final class TwineManager {
         cat.setStepHeight(1.0D);
 
         PacketHandler.sendTo(player, new PacketSyncTwine(cat.getId(), true));
+        com.kittytalents.network.PacketSyncAbilityCooldowns.send(player, cat);
         player.playNotifySound(ModSounds.TWINE_ENTER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         com.kittytalents.core.KittyGuide.award(player, com.kittytalents.core.KittyGuide.TWINE);
         player.displayClientMessage(Component.literal("✦ Twined with " + cat.getName().getString() + "! Controlling companion. ✦").withStyle(ChatFormatting.GREEN), true);

@@ -283,7 +283,8 @@ public class HomeTab implements CatTab {
         int ih = infoH(s), step = compact(s) ? 11 : 13;
         KTTheme.inset(g, rx, y, rw, ih);
         int c1 = rx + 8, c2 = rx + rw / 2 + 4, ly = y + (compact(s) ? 5 : 7);
-        String owner = cat.getOwner() != null ? cat.getOwner().getName().getString() : (cat.isTame() ? "You" : "Untamed");
+        String other = com.kittytalents.client.hud.CompanionHud.otherOwner(cat);
+        String owner = other != null ? other : cat.isTame() ? "You" : "Untamed";
         info(g, font, c1, ly, KTText.s("home.owner", "Owner"), owner, KTTheme.TEXT, rw / 2 - 12);
         info(g, font, c2, ly, KTText.s("home.points", "Skill pts"), String.valueOf(cat.getSkillPoints()), KTTheme.TEXT_GOLD, rw / 2 - 12);
         ly += step;

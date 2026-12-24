@@ -1081,4 +1081,305 @@ public class KittyBugHuntGameTests {
             h.assertTrue(c.getHealth() == health, "the hit missed");
         });
     }
+
+    // ---------------------------------------------------------------- behaviour and events
+
+    /** Goals tick every second tick: "tickCount % 10 == 0" never came true for cats with an odd id. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testNightProwlerWorksForEveryCat(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTalentLevel(Talents.NIGHT_PROWLER, 1);
+        var creeper = h.spawn(EntityType.CREEPER, new BlockPos(4, 2, 2));
+        var goal = new com.kittytalents.entity.ai.CatCreeperWardenGoal(c);
+        for (int tick = 1; tick <= 11; tick += 2) {
+            c.tickCount = tick;
+            goal.tick();
+        }
+        h.assertTrue(creeper.getDeltaMovement().horizontalDistance() > 0.3, "the creeper is pushed away");
+        h.succeed();
+    }
+
+    /** The vanilla sit goal sits a cat down whose owner is offline; guards and workers stopped. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void testCatWithOwnerAwayKeepsStanding(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTame(true, false);
+        c.setOwnerUUID(java.util.UUID.randomUUID());
+        c.setCatMode(CatMode.GUARD);
+        c.setOrderedToSit(false);
+        h.runAfterDelay(60, () -> {
+            h.assertFalse(c.isInSittingPose(), "not told to sit");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testSittingCatStillSitsAfterLoading(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setOrderedToSit(true);
+            var tag = new net.minecraft.nbt.CompoundTag();
+            c.saveWithoutId(tag);
+            c.discard();
+            TalentedCat again = ModEntities.TALENTED_CAT.get().create(h.getLevel());
+            again.load(tag);
+            h.assertTrue(again.isOrderedToSit(), "still told to sit");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTamedHorsesAndPetsAreFriends(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            var horse = h.spawn(EntityType.HORSE, new BlockPos(4, 2, 4));
+            h.assertFalse(com.kittytalents.ai.CatTargeting.isFriendly(c, horse), "a wild horse is no friend");
+            horse.setTamed(true);
+            h.assertTrue(com.kittytalents.ai.CatTargeting.isFriendly(c, horse), "a tamed one is");
+        });
+    }
+
+    /** A cat in Stay or Guard walked back to where it stood before it was carried or called. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testCarriedCatHoldsTheNewPlace(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setGuardPost(c.blockPosition().offset(500, 0, 0));
+            c.holdThisPlace();
+            h.assertTrue(c.getGuardPost() == null && c.blockPosition().equals(c.getModeAnchor()), "anchor at " + c.getModeAnchor());
+            BlockPos post = c.blockPosition().offset(3, 0, 0);
+            c.setGuardPost(post);
+            c.holdThisPlace();
+            h.assertTrue(post.equals(c.getGuardPost()), "a post right here stays");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testMilestonesAreNotSkipped(GameTestHelper h) {
+        h.assertTrue(com.kittytalents.cinematics.CinematicTriggers.highestMilestone(8, 12) == 10, "8 to 12 passes 10");
+        h.assertTrue(com.kittytalents.cinematics.CinematicTriggers.highestMilestone(10, 12) == 0, "10 was before");
+        h.assertTrue(com.kittytalents.cinematics.CinematicTriggers.highestMilestone(9, 31) == 30, "the highest one");
+        h.succeed();
+    }
+
+    /** Runs a goal by hand: the brain has others that would interfere. */
+    private static boolean run(net.minecraft.world.entity.ai.goal.Goal goal, boolean[] going) {
+        if (!going[0]) {
+            if (!goal.canUse()) return false;
+            goal.start();
+            going[0] = true;
+        } else if (!goal.canContinueToUse()) {
+            goal.stop();
+            going[0] = false;
+            return false;
+        }
+        goal.tick();
+        return true;
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void testSoulTorchStaysASoulTorch(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTalentLevel(Talents.TORCH_KITTY, 5);
+        c.setTalentLevel(Talents.NIGHT_PROWLER, 0);
+        c.getCatPack().addItem(new ItemStack(Items.SOUL_TORCH, 3));
+        c.goalSelector.removeAllGoals(g -> true);
+        var goal = new com.kittytalents.entity.ai.CatPlaceTorchGoal(c);
+        boolean[] going = {false};
+        h.onEachTick(() -> run(goal, going));
+        h.succeedWhen(() -> {
+            var box = new AABB(h.absolutePos(new BlockPos(3, 2, 3))).inflate(6);
+            h.assertTrue(h.getLevel().getBlockStates(box).noneMatch(s -> s.is(net.minecraft.world.level.block.Blocks.TORCH)), "a plain torch from soul torches");
+            h.assertTrue(h.getLevel().getBlockStates(box).anyMatch(s -> s.is(net.minecraft.world.level.block.Blocks.SOUL_TORCH)), "a soul torch stands");
+        });
+    }
+
+    /** The bed goal could never run for a downed cat, so a bed never saved one. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void testDownedCatRecoversOnItsBed(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTame(true, false);
+        c.setOwnerUUID(java.util.UUID.randomUUID());
+        h.setBlock(AT, com.kittytalents.registry.ModBlocks.CAT_BED.get());
+        c.setHomeBedPos(h.absolutePos(AT));
+        c.setIncapacitated(true);
+        h.succeedWhen(() -> h.assertFalse(c.isIncapacitated(), "up again, health " + c.getHealth()));
+    }
+
+    /** The nearest bowl stands behind glass: the cat starved in front of it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void testHungryCatSkipsABowlBehindAWall(GameTestHelper h) {
+        BlockPos shut = new BlockPos(3, 2, 1), open = new BlockPos(1, 2, 6);
+        for (BlockPos at : List.of(shut, open)) {
+            h.setBlock(at, com.kittytalents.registry.ModBlocks.CAT_FOOD_BOWL.get());
+            ((com.kittytalents.block.CatFoodBowlBlockEntity) h.getBlockEntity(at)).getInventory().setStackInSlot(0, new ItemStack(Items.COOKED_COD, 16));
+        }
+        for (int x = 0; x <= 6; x++) for (int y = 2; y <= 5; y++) h.setBlock(new BlockPos(x, y, 2), net.minecraft.world.level.block.Blocks.GLASS);
+        for (int x = 0; x <= 6; x++) h.setBlock(new BlockPos(x, 5, 1), net.minecraft.world.level.block.Blocks.GLASS);
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(3, 2, 3));
+        c.goalSelector.removeAllGoals(g -> true);
+        c.setHunger(50);
+        var goal = new com.kittytalents.entity.ai.CatEatFromBowlGoal(c);
+        boolean[] going = {false};
+        h.onEachTick(() -> run(goal, going));
+        h.succeedWhen(() -> h.assertTrue(c.getHunger() > 50, "ate from the open bowl, stands at " + h.relativePos(c.blockPosition())));
+    }
+
+    /** With its owner away a cat picked the same item up and dropped it, forever. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void testNoFetchingWithoutOwner(GameTestHelper h) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.setTame(true, false);
+        c.setOwnerUUID(java.util.UUID.randomUUID());
+        c.setCatMode(CatMode.FETCH);
+        c.setOrderedToSit(false);
+        h.spawnItem(Items.STICK, 4, 2, 4);
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(c.getCarriedToy().isEmpty() && onGround(h, Items.STICK).size() == 1, "the stick stays where it is");
+            h.succeed();
+        });
+    }
+
+    /** Unaware target round a corner: melee left it to the stalk and the pounce, and neither could see it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void testCatGoesForATargetRoundTheCorner(GameTestHelper h) {
+        for (int z = 0; z <= 4; z++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(3, y, z), net.minecraft.world.level.block.Blocks.STONE);
+        var victim = dummy(h, new BlockPos(5, 2, 1));
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(1, 2, 1));
+        c.setCatMode(CatMode.AGGRESSIVE);
+        h.onEachTick(() -> { if (c.getTarget() != victim) c.setTarget(victim); });
+        h.succeedWhen(() -> h.assertTrue(victim.getHealth() < 400, "the cat gets to it"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testNoCatnipForCreativePlayers(GameTestHelper h) {
+        with(h, owner -> {
+            owner.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            BlockPos at = h.absolutePos(AT);
+            var grass = net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState();
+            for (int i = 0; i < 150; i++) {
+                com.kittytalents.event.ForgeEvents.onBlockBreak(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(h.getLevel(), at, grass, owner));
+            }
+            h.assertTrue(onGround(h, ModItems.CATNIP.get()).isEmpty(), "no catnip");
+        });
+    }
+
+    // ---------------------------------------------------------------- screens, guns and data
+
+    /** The G card offered the skill on V, the server refused it, and the card was stuck for good. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testAbilityCardsSkipSkillsInOtherSlots(GameTestHelper h) {
+        var ids = com.kittytalents.ability.CatAbilities.getSkills().stream().map(com.kittytalents.ability.CatAbility::getId).toList();
+        String v = "feline_dash", b = "healing_purr", g = "feline_hiss";
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < ids.size() * 2; i++) {
+            g = com.kittytalents.core.component.CatLoadout.next(ids, g, List.of(v, b));
+            h.assertFalse(g.equals(v) || g.equals(b), "offers " + g + " twice");
+            seen.add(g);
+        }
+        h.assertTrue(seen.size() == ids.size() - 2, "reaches every other skill, got " + seen.size() + " of " + (ids.size() - 2));
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testSleepingBodyUsesNothing(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            h.assertTrue(com.kittytalents.entity.TwineManager.start(owner, c), "twined");
+            ItemStack pearls = new ItemStack(Items.ENDER_PEARL, 4);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, pearls);
+            owner.gameMode.useItem(owner, h.getLevel(), pearls, InteractionHand.MAIN_HAND);
+            int left = owner.getMainHandItem().getCount();
+            com.kittytalents.entity.TwineManager.endForPlayer(owner, null);
+            h.assertTrue(left == 4, "the body threw a pearl, " + left + " left");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testCooldownsReachTheTwinedClient(GameTestHelper h) {
+        TalentedCat server = h.spawn(ModEntities.TALENTED_CAT.get(), AT), client = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        server.setAbilityCooldown("catnip_frenzy", 1234);
+        client.setAbilityCooldown("apex_predator", 99); // guessed, and refused by the server
+        client.combat().readCooldowns(server.combat().writeCooldowns());
+        h.assertTrue(client.getAbilityCooldown("catnip_frenzy") == 1234, "the real cast");
+        h.assertTrue(client.getAbilityCooldown("apex_predator") == server.getAbilityCooldown("apex_predator"), "the guess is gone");
+        h.succeed();
+    }
+
+    /** These were code, so JEI and datapacks didn't know them. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testOvenRecipesAreData(GameTestHelper h) {
+        Item[][] bakes = {{ModItems.CATNIP.get(), Items.WHEAT, ModItems.CATNIP_TREAT.get()}, {ModItems.CATNIP.get(), Items.GOLD_INGOT, ModItems.SUPER_CATNIP_TREAT.get()},
+                {ModItems.CATNIP.get(), Items.DIAMOND, ModItems.MASTER_CATNIP_TREAT.get()}, {Items.COOKED_SALMON, ModItems.RICE_BOWL.get(), ModItems.SALMON_SUSHI.get()}};
+        for (Item[] bake : bakes) {
+            var in = new com.kittytalents.recipe.KittyRecipeInput(List.of(new ItemStack(bake[0]), new ItemStack(bake[1]), ItemStack.EMPTY));
+            var recipe = h.getLevel().getRecipeManager().getRecipeFor(com.kittytalents.registry.ModRecipes.TREAT_BAKING_TYPE.get(), in, h.getLevel());
+            h.assertTrue(recipe.isPresent() && recipe.get().value().getResult().is(bake[2]), "a recipe for " + bake[2]);
+        }
+        h.succeed();
+    }
+
+    private static ItemStack gun(String id) {
+        return com.kittytalents.compat.tacz.TacZCompat.makeGun(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tacz", id));
+    }
+
+    /** With TaCZ only: counting, stowing and the magazine (skipped without it). */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testGunAmmoIsCountedRight(GameTestHelper h) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) { h.succeed(); return; }
+        for (String id : List.of("uzi", "ak47", "glock_17")) {
+            ItemStack gun = gun(id);
+            for (int n : new int[]{0, 1, 7}) {
+                com.kittytalents.compat.tacz.TacZCompat.setAmmoCount(gun, n);
+                int got = com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(gun);
+                h.assertTrue(got == n, id + " with " + n + " rounds counts " + got);
+            }
+        }
+        ItemStack mini = gun("minigun");
+        com.kittytalents.compat.tacz.TacZCompat.setAmmoCount(mini, 50);
+        h.assertTrue(com.kittytalents.compat.tacz.TacZCompat.getMaxAmmoCount(mini) == 0 && com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(mini) == 0,
+                "the Minigun has no magazine");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testEmptyGunIsNotHidden(GameTestHelper h) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) { h.succeed(); return; }
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        ItemStack gun = gun("ak47");
+        com.kittytalents.compat.tacz.TacZCompat.setAmmoCount(gun, 0);
+        c.setTalentLevel(Talents.KITTY_PACK, 0);
+        c.setEquippedWeapon(gun);
+        com.kittytalents.compat.tacz.TacZCompat.handleEmptyAmmoSwapOrStow(c);
+        h.assertTrue(c.hasEquippedGun() && !c.canShoot(), "without a pack it keeps the empty gun");
+        c.setTalentLevel(Talents.KITTY_PACK, 1);
+        com.kittytalents.compat.tacz.TacZCompat.handleEmptyAmmoSwapOrStow(c);
+        h.assertTrue(!c.hasEquippedGun() && !c.getCatPack().getItem(0).isEmpty(), "with one it stows it where the owner can see it");
+        h.succeed();
+    }
+
+    /** It never noticed its stock target, as everything it made went straight into the station. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void testGunsmithStopsAtItsTarget(GameTestHelper h) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) { h.succeed(); return; }
+        var s = station(h, new BlockPos(4, 2, 2));
+        TalentedCat c = worker(h, AT, com.kittytalents.work.CatJob.GUNSMITH);
+        c.setTalentLevel(Talents.CAT_ARMORY, 5);
+        c.getJobData().setStationPos(h.absolutePos(new BlockPos(4, 2, 2)));
+        c.getJobData().setStockTarget(150);
+        c.goalSelector.removeAllGoals(g -> true);
+        for (Item i : List.of(Items.COPPER_INGOT, Items.GUNPOWDER, Items.IRON_INGOT, Items.GOLD_INGOT)) c.getCatPack().addItem(new ItemStack(i, 64));
+        int crafts = 0;
+        while (crafts < 50 && com.kittytalents.compat.tacz.TacZCompat.canCraftSelectedGunsmithRecipe(c)) {
+            com.kittytalents.compat.tacz.TacZCompat.craftSelectedGunsmithRecipe(c);
+            crafts++;
+        }
+        h.assertTrue(crafts > 0 && crafts < 50, "stops at the target, crafted " + crafts + " times, recipes " + com.kittytalents.compat.tacz.TacZCompat.getAvailableGunsmithRecipes(h.getLevel(), c.getCatLevel()).size());
+        java.util.Set<String> kinds = new java.util.HashSet<>();
+        for (int i = 0; i < s.getInventory().getSlots(); i++) {
+            ItemStack made = s.getInventory().getStackInSlot(i);
+            if (com.kittytalents.compat.tacz.TacZCompat.isAmmo(made)) kinds.add(made.getHoverName().getString());
+        }
+        h.assertTrue(kinds.size() <= 1, "one kind only: " + kinds);
+        h.succeed();
+    }
 }

@@ -83,7 +83,7 @@ public class KittyTalentsConfig {
             catGunDamageMultiplier = builder.comment("Base multiplier applied to TacZ bullets fired by Talented Cats.")
                     .defineInRange("catGunDamageMultiplier", 1.0D, 0.1D, 10.0D);
             requireArmoryRankForGuns = builder.comment("Minimum Cat Armory talent rank required to equip and fire TacZ guns.")
-                    .defineInRange("requireArmoryRankForGuns", 3, 0, 5);
+                    .defineInRange("armoryRankForGuns", 1, 0, 5); // a new name: the old option did nothing, and files still hold its 3
             catBallisticReductionCap = builder.comment("Maximum fraction of incoming gunfire damage that Feline Armor can mitigate.")
                     .defineInRange("catBallisticReductionCap", 0.70D, 0.0D, 0.95D);
             builder.pop();

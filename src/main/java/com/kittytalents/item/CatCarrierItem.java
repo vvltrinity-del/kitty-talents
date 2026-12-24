@@ -71,6 +71,7 @@ public class CatCarrierItem extends Item {
                     cat.load(catTag);
                     cat.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
                     boolean added = level.addFreshEntity(cat);
+                    if (added) cat.holdThisPlace();
 
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("StoredCat"));
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatName"));

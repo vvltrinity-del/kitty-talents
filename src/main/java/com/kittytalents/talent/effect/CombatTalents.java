@@ -246,7 +246,8 @@ final class CombatTalents {
             if (!ctx.mastered() || !TacZCompat.isLoaded()) return;
             ItemStack gun = ctx.cat.getEquippedWeapon();
             if (TacZCompat.isGun(gun)) {
-                TacZCompat.setAmmoCount(gun, Math.min(TacZCompat.getMaxAmmoCount(gun), TacZCompat.getAmmoCount(gun) + ROUNDS.i()));
+                int now = TacZCompat.getAmmoCount(gun);
+                TacZCompat.setAmmoCount(gun, Math.max(now, Math.min(TacZCompat.getMaxAmmoCount(gun), now + ROUNDS.i())));
             }
         }
     }

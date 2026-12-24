@@ -189,6 +189,41 @@ public final class WorkInventoryHelper {
         return false;
     }
 
+    /** How many matching items the cat could use: its pack, the station and the linked inputs. */
+    public static int countSupply(TalentedCat cat, Predicate<ItemStack> predicate) {
+        JobData data = cat.getJobData();
+        int n = countInPack(cat, predicate) + countAt(cat.level(), data.getStationPos(), predicate, true);
+        for (BlockPos in : data.getLinkedInputs()) n += countAt(cat.level(), in, predicate, true);
+        return n;
+    }
+
+    /** How many matching items lie in its pack, the station (output slots too) and the linked outputs. */
+    public static int countEverywhere(TalentedCat cat, Predicate<ItemStack> predicate) {
+        JobData data = cat.getJobData();
+        int n = countInPack(cat, predicate) + countAt(cat.level(), data.getStationPos(), predicate, false);
+        for (BlockPos out : data.getLinkedOutputs()) n += countAt(cat.level(), out, predicate, false);
+        return n;
+    }
+
+    private static int countInPack(TalentedCat cat, Predicate<ItemStack> predicate) {
+        int n = 0;
+        for (int i = 0; i < cat.getCatPack().getContainerSize(); i++) {
+            ItemStack s = cat.getCatPack().getItem(i);
+            if (!s.isEmpty() && predicate.test(s)) n += s.getCount();
+        }
+        return n;
+    }
+
+    private static int countAt(Level level, @Nullable BlockPos pos, Predicate<ItemStack> predicate, boolean toTake) {
+        IItemHandler handler = getHandlerAt(level, pos, null);
+        int n = 0;
+        for (int i = 0; handler != null && i < handler.getSlots(); i++) {
+            ItemStack s = handler.getStackInSlot(i);
+            if (!s.isEmpty() && predicate.test(s) && (!toTake || !handler.extractItem(i, 1, true).isEmpty())) n += s.getCount();
+        }
+        return n;
+    }
+
     /** True if the pack holds more of anything than the cat keeps for its work. */
     public static boolean hasSurplus(TalentedCat cat, ToIntFunction<ItemStack> keep) {
         SimpleContainer pack = cat.getCatPack();

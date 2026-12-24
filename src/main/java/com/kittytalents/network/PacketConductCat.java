@@ -279,6 +279,7 @@ public class PacketConductCat extends PacketBase {
         cat.setTarget(null);
         cat.getNavigation().stop();
         cat.resetFallDistance();
+        cat.holdThisPlace();
     }
 
     private static void effects(ServerLevel level, BlockPos at, float pitch) {

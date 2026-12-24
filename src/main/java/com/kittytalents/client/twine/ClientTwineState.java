@@ -68,6 +68,7 @@ public final class ClientTwineState {
             }
             activeCatId = catEntityId;
             desyncTicks = 0;
+            TwineInput.reset();
             TwineCamera.reset();
             TalentedCat cat = activeCat(mc);
             if (cat != null) {
@@ -133,6 +134,7 @@ public final class ClientTwineState {
         activeCatId = -1;
         desyncTicks = 0;
         TwineInput.reset();
+        TwineInput.clearViewEffects(mc);
         TwineCamera.restorePlayerView(mc);
     }
 }

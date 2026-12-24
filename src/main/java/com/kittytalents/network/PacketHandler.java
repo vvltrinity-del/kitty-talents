@@ -68,6 +68,7 @@ public class PacketHandler {
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
         toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
         toServer(PacketCatEmote.class, PacketCatEmote::new);
+        toClient(PacketSyncAbilityCooldowns.class, PacketSyncAbilityCooldowns::new);
         registrar = null;
     }
 

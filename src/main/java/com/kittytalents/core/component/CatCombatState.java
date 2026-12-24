@@ -68,6 +68,17 @@ public final class CatCombatState {
 
     /** Far enough in the past that any cooldown is over; small enough that adding a cooldown never overflows. */
     public static final long NEVER_CAST = Long.MIN_VALUE / 4;
+    public net.minecraft.nbt.CompoundTag writeCooldowns() {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        cooldowns.forEach(tag::putLong);
+        return tag;
+    }
+
+    public void readCooldowns(net.minecraft.nbt.CompoundTag tag) {
+        cooldowns.clear();
+        for (String id : tag.getAllKeys()) cooldowns.put(id, tag.getLong(id));
+    }
+
     public void setCooldown(String abilityId, long gameTime) {
         if (abilityId != null) cooldowns.put(abilityId.toLowerCase(Locale.ROOT), gameTime);
     }

@@ -62,6 +62,26 @@ public class ForgeEvents {
         com.kittytalents.command.KittyTalentsCommand.register(event.getDispatcher());
     }
 
+    private static boolean asleepInTwine(PlayerInteractEvent event) {
+        return !event.getLevel().isClientSide() && com.kittytalents.entity.TwineManager.isPlayerTwined(event.getEntity().getUUID());
+    }
+
+    /** The sleeping body of a Twined player uses nothing, whatever its client sends. */
+    @SubscribeEvent
+    public static void onTwinedUseItem(PlayerInteractEvent.RightClickItem event) {
+        if (asleepInTwine(event)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTwinedUseBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (asleepInTwine(event)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTwinedHitBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (asleepInTwine(event)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         // Cow milking with Catnip Bucket
@@ -203,7 +223,8 @@ public class ForgeEvents {
 
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!event.getLevel().isClientSide()) {
+        if (!event.getLevel().isClientSide() && event.getLevel() instanceof Level grassLevel) {
+            if (event.getPlayer().isCreative() || !grassLevel.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return;
             if (event.getState().is(Blocks.SHORT_GRASS) || event.getState().is(Blocks.TALL_GRASS) || event.getState().is(Blocks.FERN)) {
                 if (event.getLevel().getRandom().nextFloat() < 0.15F) {
                     BlockPos pos = event.getPos();
@@ -229,12 +250,14 @@ public class ForgeEvents {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.restoreOnLogin(sp); // body flags left by a crash mid-Twine
             com.kittytalents.entity.TwineManager.broadcastBodies(sp.getServer()); // who is Twined right now
+            com.kittytalents.network.PacketSyncBaseAreas.send(sp, false); // for the Base Pin's borders
         }
     }
 
     @SubscribeEvent
     public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         com.kittytalents.talent.effect.TalentEngine.clearAll();
+        com.kittytalents.core.base.BaseDefense.clearAll();
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
     }
 
@@ -377,6 +400,14 @@ public class ForgeEvents {
         ServerLevel toLevel = server.getLevel(event.getTo());
         if (fromLevel == null || toLevel == null) return;
         bringFollowers(player, fromLevel, toLevel);
+    }
+
+    /** Leaving the End through the exit portal is a respawn, not a dimension change. */
+    @SubscribeEvent
+    public static void onPlayerRespawn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        if (!event.isEndConquered() || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) || player.getServer() == null) return;
+        ServerLevel end = player.getServer().getLevel(Level.END);
+        if (end != null && end != player.serverLevel()) bringFollowers(player, end, player.serverLevel());
     }
 
     /**

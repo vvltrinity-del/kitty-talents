@@ -38,7 +38,7 @@ public class ClientPacketHandlers {
                 cat.setCosmeticSlotClient(2, cosmetic3);
                 cat.setCosmeticsVisible(cosmeticsVisible);
 
-                if (mc.screen instanceof CatTalentScreen screen) {
+                if (mc.screen instanceof CatTalentScreen screen && screen.getMenu().getCat() == cat) {
                     screen.refreshEquipmentUi();
                 }
             }
@@ -76,7 +76,7 @@ public class ClientPacketHandlers {
         if (e instanceof TalentedCat cat) {
             cat.setTrustedPlayers(players);
             roles.forEach(cat::setTrustRole);
-            if (mc.screen instanceof CatTalentScreen screen) {
+            if (mc.screen instanceof CatTalentScreen screen && screen.getMenu().getCat() == cat) {
                 screen.refreshTrustUi();
             }
         }
@@ -88,10 +88,15 @@ public class ClientPacketHandlers {
         Entity e = mc.level.getEntity(entityId);
         if (e instanceof TalentedCat cat) {
             loadout.applyTo(cat);
-            if (mc.screen instanceof CatTalentScreen screen) {
+            if (mc.screen instanceof CatTalentScreen screen && screen.getMenu().getCat() == cat) {
                 screen.refreshCombatUi();
             }
         }
+    }
+
+    public static void handleSyncCooldowns(int entityId, net.minecraft.nbt.CompoundTag casts) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && casts != null && mc.level.getEntity(entityId) instanceof TalentedCat cat) cat.combat().readCooldowns(casts);
     }
 
     public static void handleSyncTwine(int catEntityId, boolean twined) {

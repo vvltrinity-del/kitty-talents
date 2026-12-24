@@ -1,6 +1,7 @@
 package com.kittytalents.core.gear;
 
 import com.kittytalents.compat.tacz.TacZCompat;
+import com.kittytalents.config.KittyTalentsConfig;
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.item.CatAccessoryItem;
 import com.kittytalents.item.CatCollarItem;
@@ -78,12 +79,12 @@ public final class CatGearRules {
     /**
      * The talent rank the item needs in this slot (0 = none). 5.0: basic gear (leather to iron, wooden to iron
      * swords, modded armor and weapons) needs no talent; Feline Armor and Cat Armory add power per rank instead of
-     * permission. Only diamond (rank 1), netherite (rank 3) and guns (Cat Armory 1) stay gated.
+     * permission. Only diamond (rank 1), netherite (rank 3) and guns (server config, Cat Armory 1) stay gated.
      */
     public static int requiredRank(int slot, ItemStack stack) {
         Item item = stack.getItem();
         if (slot == WEAPON) {
-            if (TacZCompat.isGun(stack)) return 1;
+            if (TacZCompat.isGun(stack)) return KittyTalentsConfig.COMMON.requireArmoryRankForGuns.get();
             if (item instanceof SwordItem sword) {
                 if (sword.getTier() == Tiers.DIAMOND) return 1;
                 if (sword.getTier() == Tiers.NETHERITE) return 3;
@@ -108,6 +109,9 @@ public final class CatGearRules {
         if (stack.isEmpty()) return null;
         if (!fitsType(slot, stack)) {
             return Component.translatable("message.kittytalents.gear.wrong_slot", stack.getHoverName(), slotName(slot));
+        }
+        if (slot == WEAPON && TacZCompat.isGun(stack) && !KittyTalentsConfig.COMMON.catGunsEnabled.get()) {
+            return Component.translatable("message.kittytalents.gear.guns_off");
         }
         int need = requiredRank(slot, stack);
         if (need > 0) {

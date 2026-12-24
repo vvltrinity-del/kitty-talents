@@ -23,23 +23,33 @@ public class CatRestOnBedGoal extends Goal {
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
+    private static final double SITTING_REACH_SQR = 9.0D;
+
+    /** Is the cat lying on (or right beside) its own bed? */
+    public static boolean isAtBed(TalentedCat cat, double reachSqr) {
+        BlockPos bed = cat.getHomeBedPos();
+        return bed != null && com.kittytalents.util.CatTeleport.isHomeBedHere(cat)
+                && cat.distanceToSqr(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D) <= reachSqr
+                && cat.level().getBlockState(bed).getBlock() instanceof CatBedBlock;
+    }
+
+    /** A sitting cat goes to sleep in the bed right beside it, at night or hurt. The sit goal steps aside for that. */
+    public static boolean sleepsWhileSitting(TalentedCat cat) {
+        return cat.isOrderedToSit() && !cat.isIncapacitated() && !cat.isTwined() && !cat.isPassenger()
+                && (cat.level().isNight() || cat.getHealth() < cat.getMaxHealth()) && isAtBed(cat, SITTING_REACH_SQR);
+    }
+
     @Override
     public boolean canUse() {
         if (cat.isTwined()) return false;
         if (!com.kittytalents.util.CatTeleport.isHomeBedHere(cat)) return false; // 5.1.1: no bed, or it's in another dimension
 
-        // Downed cat pathing fix: incapacitated cats can NEVER pathfind across the world to bed.
-        // They can only receive bed nursing if already placed directly on/adjacent to the bed.
         BlockPos bedPos = cat.getHomeBedPos();
         double distSq = cat.distanceToSqr(bedPos.getX() + 0.5D, bedPos.getY(), bedPos.getZ() + 0.5D);
-        if (cat.isIncapacitated()) {
-            return distSq <= 2.5D && cat.level().getBlockState(bedPos).getBlock() instanceof CatBedBlock;
-        }
+        if (cat.isIncapacitated()) return false; // nursed by CatDownedSafetyGoal
 
-        // If explicitly told to sit elsewhere in STAY or DOCILE mode far from bed, don't run off to bed
-        if (cat.isOrderedToSit() && distSq > 36.0D) {
-            return false;
-        }
+        // Told to sit: only the bed right beside it will do
+        if (cat.isOrderedToSit() && distSq > SITTING_REACH_SQR) return false;
 
         if (checkCooldown > 0) {
             checkCooldown--;
@@ -96,12 +106,6 @@ public class CatRestOnBedGoal extends Goal {
                 if (cat.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HEART, cat.getX(), cat.getY() + 0.4D, cat.getZ(), 2, 0.2D, 0.1D, 0.2D, 0.02D);
                 }
-
-                // If incapacitated, bed nurses back to health
-                if (cat.isIncapacitated() && cat.getHealth() >= 8.0F) {
-                    cat.setIncapacitated(false);
-                    cat.playSound(SoundEvents.CAT_PURREOW, 1.0F, 1.0F);
-                }
             }
         } else if (!cat.isIncapacitated()) {
             navThrottle++;
@@ -119,10 +123,7 @@ public class CatRestOnBedGoal extends Goal {
         if (bedPos == null) return false;
         if (!(cat.level().getBlockState(bedPos).getBlock() instanceof CatBedBlock)) return false;
 
-        // Incapacitated cats continue nursing if at bed
-        if (cat.isIncapacitated()) {
-            return cat.distanceToSqr(bedPos.getX() + 0.5D, bedPos.getY(), bedPos.getZ() + 0.5D) <= 2.5D;
-        }
+        if (cat.isIncapacitated()) return false;
 
         // Needs healing
         if (cat.getHealth() < cat.getMaxHealth()) return true;

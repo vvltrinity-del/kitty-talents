@@ -93,10 +93,10 @@ public class PacketTeamCommand extends PacketBase {
                         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, cat.getX(), cat.getY() + 1.0, cat.getZ(), 1, 0, 0, 0, 0);
                     }
                 }
-                case CAST_ABILITY_1 -> tryCastSlot(cat, sender, cat.getAbilitySlot1(), isTwinedCast);
-                case CAST_ABILITY_2 -> tryCastSlot(cat, sender, cat.getAbilitySlot2(), isTwinedCast);
-                case CAST_ABILITY_3 -> tryCastSlot(cat, sender, cat.getAbilitySlot3(), isTwinedCast);
-                case CAST_ULTIMATE -> tryCastSlot(cat, sender, cat.getAbilityUltimate(), isTwinedCast);
+                case CAST_ABILITY_1 -> castAndSync(cat, sender, cat.getAbilitySlot1(), isTwinedCast);
+                case CAST_ABILITY_2 -> castAndSync(cat, sender, cat.getAbilitySlot2(), isTwinedCast);
+                case CAST_ABILITY_3 -> castAndSync(cat, sender, cat.getAbilitySlot3(), isTwinedCast);
+                case CAST_ULTIMATE -> castAndSync(cat, sender, cat.getAbilityUltimate(), isTwinedCast);
             }
         }
         return team;
@@ -112,6 +112,12 @@ public class PacketTeamCommand extends PacketBase {
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, cat.getX(), cat.getY() + 1.0, cat.getZ(), 1, 0, 0, 0, 0);
         }
         return true;
+    }
+
+    /** The Twined client predicts the cooldown; whether the cast worked or not, it gets the real ones. */
+    private static void castAndSync(TalentedCat cat, ServerPlayer sender, String abilityId, boolean twined) {
+        tryCastSlot(cat, sender, abilityId, twined);
+        if (twined) PacketSyncAbilityCooldowns.send(sender, cat);
     }
 
     private static void tryCastSlot(TalentedCat cat, ServerPlayer sender, String abilityId, boolean notifyFeedback) {

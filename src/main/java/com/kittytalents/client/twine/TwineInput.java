@@ -48,6 +48,8 @@ public final class TwineInput {
     public static KeyMapping KEY_ABILITY_3;
     public static KeyMapping KEY_ULTIMATE;
     public static KeyMapping KEY_EMOTE;
+    /** No default key. Opens the wheel of a whistle that is carried or worn. */
+    public static KeyMapping KEY_WHISTLE;
 
     // Client-side repeat guards (the server has its own cooldowns)
     private static int dodgeCooldown = 0;
@@ -60,6 +62,28 @@ public final class TwineInput {
         dodgeCooldown = 0;
         synergyCooldown = 0;
         pounceCooldown = 0;
+        // Keys pressed before the session would all fire at its start (an old Untwine even ended it).
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
+            while (pressed(k)) { }
+        }
+    }
+
+    /** The effects this class put on the player; the server knows nothing of them and would never end them. */
+    private static final java.util.Map<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>, MobEffectInstance> VIEW_EFFECTS = new java.util.HashMap<>();
+
+    private static void viewEffect(Minecraft mc, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, int ticks) {
+        MobEffectInstance there = mc.player.getEffect(effect);
+        if (there != null && there != VIEW_EFFECTS.get(effect)) return; // a real one
+        MobEffectInstance ours = new MobEffectInstance(effect, ticks, 0, false, false, false);
+        VIEW_EFFECTS.put(effect, ours);
+        mc.player.forceAddEffect(ours, null);
+    }
+
+    static void clearViewEffects(Minecraft mc) {
+        if (mc.player != null) VIEW_EFFECTS.forEach((effect, ours) -> {
+            if (mc.player.getEffect(effect) == ours) mc.player.removeEffect(effect);
+        });
+        VIEW_EFFECTS.clear();
     }
 
     public static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -72,7 +96,8 @@ public final class TwineInput {
         KEY_ABILITY_3 = key("ability_3", GLFW.GLFW_KEY_B);
         KEY_ULTIMATE = key("ultimate", GLFW.GLFW_KEY_R);
         KEY_EMOTE = key("emote", GLFW.GLFW_KEY_H);
-        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE}) {
+        KEY_WHISTLE = key("whistle", InputConstants.UNKNOWN.getValue());
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE, KEY_WHISTLE}) {
             event.register(k);
         }
         TwineCamera.registerFirstPersonModelGuard();
@@ -80,6 +105,12 @@ public final class TwineInput {
 
     private static KeyMapping key(String name, int glfw) {
         return new KeyMapping("key.kittytalents." + name, InputConstants.Type.KEYSYM, glfw, "key.categories.kittytalents");
+    }
+
+    private static boolean hasWhistle(net.minecraft.world.entity.player.Player player) {
+        var whistle = com.kittytalents.registry.ModItems.KITTY_WHISTLE.get();
+        return player.getInventory().contains(new net.minecraft.world.item.ItemStack(whistle))
+                || !com.kittytalents.compat.curios.CuriosCompat.findEquippedCurio(player, whistle).isEmpty();
     }
 
     private static boolean pressed(KeyMapping key) {
@@ -90,6 +121,7 @@ public final class TwineInput {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientTwineState.endLocally(Minecraft.getInstance(), false);
+        com.kittytalents.client.ClientBaseAreas.clear();
     }
 
     @SubscribeEvent
@@ -120,6 +152,11 @@ public final class TwineInput {
         }
 
         if (!ClientTwineState.isTwined()) {
+            if (mc.screen == null && pressed(KEY_WHISTLE)) {
+                if (hasWhistle(mc.player)) com.kittytalents.client.ClientModEvents.openWhistleScreen();
+                else mc.player.displayClientMessage(Component.translatable("message.kittytalents.no_whistle").withStyle(ChatFormatting.YELLOW), true);
+                return;
+            }
             if (pressed(KEY_TWINE)) {
                 if (mc.crosshairPickEntity instanceof TalentedCat targetCat) {
                     PacketHandler.sendToServer(new PacketTwineAction(targetCat.getId(), PacketTwineAction.ActionType.TWINE_START, 0.0F));
@@ -262,11 +299,11 @@ public final class TwineInput {
     /** Passive talents that change what the player sees while looking through the cat. */
     private static void applyPassiveViewBuffs(Minecraft mc, TalentedCat cat) {
         if (cat.getTalentLevel(Talents.NIGHT_PROWLER) > 0) {
-            mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 220, 0, false, false, false));
+            viewEffect(mc, MobEffects.NIGHT_VISION, 220);
         }
         if (cat.getTalentLevel(Talents.AQUA_KITTY) > 0 && cat.isInWater()) {
-            mc.player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, false, false, false));
-            mc.player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 60, 0, false, false, false));
+            viewEffect(mc, MobEffects.WATER_BREATHING, 60);
+            viewEffect(mc, MobEffects.DOLPHINS_GRACE, 60);
         }
         if (cat.getTalentLevel(Talents.PILLOW_CAT) > 0 || cat.getTalentLevel(Talents.CUSHION_PAWS) > 0) {
             cat.resetFallDistance();
@@ -302,21 +339,13 @@ public final class TwineInput {
     }
 
     /**
-     * While twined, the camera is the cat, so the crosshair can land on the player's own (invisible, dormant) body.
-     * A vanilla attack on yourself gets you kicked ("attempted to attack an invalid entity"), and a vanilla attack on
-     * anything else would be the far-away player body swinging its held item. The cat's own attack goes through
-     * PacketTwineInput, so vanilla entity attacks are dropped entirely, and clicks on the body or the cat are ignored.
+     * While twined, the clicks belong to the cat (PacketTwineInput). The vanilla handling would have the sleeping body
+     * throw, eat, build or mine with what it holds, and attacking that body itself gets the player kicked.
      */
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         if (!ClientTwineState.isTwined()) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (!(mc.hitResult instanceof EntityHitResult hit)) return;
-        Entity target = hit.getEntity();
-        boolean self = target == mc.player || ClientTwineState.isTwinedWith(target.getId());
-        if (self || event.isAttack()) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
-        }
+        event.setCanceled(true);
+        event.setSwingHand(false);
     }
 }
