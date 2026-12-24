@@ -226,6 +226,9 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     };
 
     private int simulationCooldown = 0;
+    /** Seconds a linked (not housed) worker may be missing before the Habitat lets it go; it makes things until then. */
+    private static final int MISSING_CHECKS = 60;
+    private int missingChecks = 0;
     private TalentedCat cachedWorkerCat = null;
     private int cachedYieldMultiplier = 1;
     private int cachedCycleMultiplier = 1;
@@ -534,6 +537,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
                 Entity e = serverLevel.getEntity(habitat.assignedCatUUID);
                 if (e instanceof TalentedCat cat) {
                     activeCat = cat;
+                    habitat.missingChecks = 0;
                     if (cat.isIncapacitated()) {
                         habitat.status = Status.WORKER_DOWN;
                         habitat.workerValid = false;
@@ -544,6 +548,10 @@ public class KittyHabitatBlockEntity extends BlockEntity {
                         habitat.workerValid = false;
                         return;
                     }
+                } else if (++habitat.missingChecks > MISSING_CHECKS) { // dead, given away or never there
+                    habitat.missingChecks = 0;
+                    habitat.removeWorker();
+                    return;
                 }
             }
             habitat.cachedWorkerCat = activeCat;

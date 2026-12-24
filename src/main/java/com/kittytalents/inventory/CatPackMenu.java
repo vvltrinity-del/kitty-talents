@@ -74,7 +74,10 @@ public class CatPackMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return cat != null && cat.isAlive() && cat.distanceToSqr(player) < 64.0D;
+        // The same rule that let it open: 32 blocks, and only while the player may use the pack.
+        double r = com.kittytalents.core.perm.CatAction.OPEN_PACK.maxDistance();
+        return cat != null && cat.isAlive() && !cat.isRemoved() && cat.distanceToSqr(player) <= r * r
+                && com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.OPEN_PACK);
     }
 
     @Override

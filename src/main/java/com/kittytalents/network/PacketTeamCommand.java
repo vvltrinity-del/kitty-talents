@@ -2,7 +2,6 @@ package com.kittytalents.network;
 
 import com.kittytalents.ability.CatAbilities;
 import com.kittytalents.ability.CatAbility;
-import com.kittytalents.combat.FelineEnergyEngine;
 import com.kittytalents.core.perm.CatAction;
 import com.kittytalents.core.perm.CatPermissions;
 import com.kittytalents.entity.TalentedCat;
@@ -85,14 +84,7 @@ public class PacketTeamCommand extends PacketBase {
         for (TalentedCat cat : team) {
             switch (command) {
                 case ATTACK_MY_TARGET -> {
-                    LivingEntity pTarget = sender.getLastHurtMob();
-                    if (pTarget != null && pTarget.isAlive() && pTarget != cat && pTarget != sender && !cat.isAlliedTo(pTarget)
-                            && !(pTarget instanceof net.minecraft.world.entity.OwnableEntity pet && sender.getUUID().equals(pet.getOwnerUUID()))) {
-                        cat.setTarget(pTarget);
-                        if (cat.level() instanceof ServerLevel sl) {
-                            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, cat.getX(), cat.getY() + 1.0, cat.getZ(), 1, 0, 0, 0, 0);
-                        }
-                    }
+                    orderAttack(sender, cat);
                 }
                 case COME_TO_ME -> {
                     cat.setTarget(null);
@@ -110,6 +102,18 @@ public class PacketTeamCommand extends PacketBase {
         return team;
     }
 
+    /** Sends the cat after the mob the sender last hit; false when there is none it may attack. */
+    static boolean orderAttack(ServerPlayer sender, TalentedCat cat) {
+        LivingEntity target = sender.getLastHurtMob();
+        if (target == null || !target.isAlive() || target == cat || target == sender || cat.isAlliedTo(target)
+                || target instanceof net.minecraft.world.entity.OwnableEntity pet && sender.getUUID().equals(pet.getOwnerUUID())) return false;
+        cat.setTarget(target);
+        if (cat.level() instanceof ServerLevel sl) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER, cat.getX(), cat.getY() + 1.0, cat.getZ(), 1, 0, 0, 0, 0);
+        }
+        return true;
+    }
+
     private static void tryCastSlot(TalentedCat cat, ServerPlayer sender, String abilityId, boolean notifyFeedback) {
         if (abilityId == null || abilityId.isEmpty()) return;
         CatAbility ability = CatAbilities.get(abilityId);
@@ -125,9 +129,10 @@ public class PacketTeamCommand extends PacketBase {
             return;
         }
 
-        if (FelineEnergyEngine.getEnergy(cat) < ability.getEnergyCost()) {
+        if (!ability.canAfford(cat)) {
             if (notifyFeedback) {
-                sender.displayClientMessage(Component.literal("Not enough Energy for " + ability.getDisplayName() + "! (Need " + ability.getEnergyCost() + "⚡)").withStyle(ChatFormatting.RED), true);
+                sender.displayClientMessage(Component.literal(CatAbility.paysWithHealth(cat) ? "Not enough health for " + ability.getDisplayName() + "!"
+                        : "Not enough Energy for " + ability.getDisplayName() + "! (Need " + ability.getEnergyCost() + "⚡)").withStyle(ChatFormatting.RED), true);
             }
             return;
         }

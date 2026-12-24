@@ -342,4 +342,209 @@ public class KittyBugHuntGameTests {
             h.assertTrue(c.getEquippedWeapon().isEmpty() && onGround(h, Items.DIAMOND_SWORD).size() == 1, "one sword");
         });
     }
+
+    // ---------------------------------------------------------------- whistle, clipboard, co-owners
+
+    private static int whistle(TestPlayer p, com.kittytalents.entity.WhistleCommand cmd) {
+        return com.kittytalents.network.PacketWhistleCommand.apply(p, cmd.ordinal());
+    }
+
+    /** A real right-click on a block, as the server handles it. */
+    private static void clickBlock(GameTestHelper h, TestPlayer player, BlockPos rel, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        BlockPos pos = h.absolutePos(rel);
+        player.getCooldowns().removeCooldown(held.getItem());
+        player.gameMode.useItemOn(player, h.getLevel(), held, InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWhistleBuffsFollowTheRules(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            var regen = net.minecraft.world.effect.MobEffects.REGENERATION;
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.PURR_BUFF) == 0 && !owner.hasEffect(regen), "no Purr Medic, no healing");
+            c.setTalentLevel(Talents.PURR_MEDIC, 1);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.PURR_BUFF) == 1 && owner.hasEffect(regen), "a Purr Medic heals");
+            owner.removeAllEffects();
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.PURR_BUFF) == 0 && !owner.hasEffect(regen), "but not again at once");
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.FRENZY) == 1, "Frenzy starts");
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.FRENZY) == 0, "and has the milk's cooldown");
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.ROAR_HISS) == 1
+                    && whistle(owner, com.kittytalents.entity.WhistleCommand.ROAR_HISS) == 0, "one hiss at a time");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testMountTakeoffPutsThePlayerOnTheCat(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setTalentLevel(Talents.SKY_FELINE, 1);
+            c.setTalentLevel(Talents.CAT_MOUNT, 1);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.FLY) == 1 && owner.getVehicle() == c && c.getVehicle() == null, "the player rides the cat");
+            owner.stopRiding();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWhistleOnlyCountsCatsThatDoSomething(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.ATTACK_TARGET) == 0, "nothing was hit yet");
+            var zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+            owner.setLastHurtMob(zombie);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.ATTACK_TARGET) == 1 && c.getTarget() == zombie, "attacks the mob the owner hit");
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.FETCH) == 0, "no Paw Retriever");
+            c.setTalentLevel(Talents.PAW_RETRIEVER, 1);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.FETCH) == 1 && c.getCatMode() == CatMode.FETCH, "fetches");
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.EAT) == 0, "no bowl");
+            c.setCatJob(com.kittytalents.work.CatJob.FARMER);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.CLOCK_IN) == 1 && c.isClockedIn(), "clocks in");
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.CLOCK_OUT) == 1 && !c.isClockedIn() && c.isOrderedToSit(), "clocks out and sits");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWhistleLeavesDownedCatsAlone(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setIncapacitated(true);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.HUNT) == 0 && c.getCatMode() == CatMode.FOLLOW, "a downed cat takes no orders");
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.LOCATE) == 1, "but can be located");
+        });
+    }
+
+    /** The nearest cat WITH a pack, and the screen stays open past 8 blocks while the player may use it. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWhistleOpensTheNearestPack(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat near = cat(h, owner), far = cat(h, owner);
+            far.moveTo(far.getX() - 1, far.getY(), far.getZ() - 1);
+            far.setTalentLevel(Talents.KITTY_PACK, 2);
+            h.assertTrue(whistle(owner, com.kittytalents.entity.WhistleCommand.INVENTORY) == 1, "a cat without a pack is passed over");
+            var menu = new com.kittytalents.inventory.CatPackMenu(1, owner.getInventory(), far);
+            far.setPos(owner.getX() + 15, owner.getY(), owner.getZ());
+            h.assertTrue(menu.stillValid(owner), "still open at 15 blocks");
+            far.setOwnerUUID(java.util.UUID.randomUUID());
+            h.assertFalse(menu.stillValid(owner), "closes when the player may no longer use it");
+            near.discard();
+        });
+    }
+
+    /** Lava, water and fire are "replaceable", so they used to count as a free spot. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testSafeSpotAvoidsHarm(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(3, 2, 3));
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
+            h.getLevel().setBlockAndUpdate(at.offset(x, 8, z), net.minecraft.world.level.block.Blocks.MAGMA_BLOCK.defaultBlockState());
+        }
+        h.assertTrue(com.kittytalents.network.PacketConductCat.findSafeSpotAround(h.getLevel(), at.above(9)) == null, "a magma floor is no safe spot");
+        h.getLevel().setBlockAndUpdate(at.offset(2, 8, 2), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        h.assertTrue(at.offset(2, 9, 2).equals(com.kittytalents.network.PacketConductCat.findSafeSpotAround(h.getLevel(), at.above(9))), "the one stone is");
+        h.getLevel().setBlockAndUpdate(at.offset(2, 9, 2), net.minecraft.world.level.block.Blocks.POWDER_SNOW.defaultBlockState());
+        h.assertTrue(com.kittytalents.network.PacketConductCat.findSafeSpotAround(h.getLevel(), at.above(9)) == null, "not with powder snow on it");
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) for (int y = 8; y <= 9; y++) {
+            h.getLevel().setBlockAndUpdate(at.offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }
+        h.succeed();
+    }
+
+    /** One clipboard used to fill any number of Habitats with a cat that was already housed. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testClipboardHousesACatOnce(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            BlockPos one = new BlockPos(4, 2, 4), two = new BlockPos(1, 2, 4);
+            h.setBlock(one, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get());
+            h.setBlock(two, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get());
+            ItemStack clipboard = new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get());
+            click(owner, c, clipboard);
+            var copy = clipboard.copy();
+            clickBlock(h, owner, one, clipboard);
+            var first = (com.kittytalents.block.KittyHabitatBlockEntity) h.getBlockEntity(one);
+            h.assertTrue(first.hasStoredCat() && c.isRemoved(), "housed");
+            h.assertFalse(com.kittytalents.util.ItemNbt.get(clipboard).hasUUID("CatUUID"), "the selection is used up");
+            clickBlock(h, owner, two, copy); // a clipboard that still names the cat
+            h.assertFalse(((com.kittytalents.block.KittyHabitatBlockEntity) h.getBlockEntity(two)).hasWorker(), "no phantom worker");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testClipboardStopsWithoutTrust(GameTestHelper h) {
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 3)), friend = joinFakeOwner(h, new BlockPos(1, 2, 3));
+        try {
+            TalentedCat c = cat(h, owner);
+            c.addTrustedPlayer(friend.getUUID(), "Friend");
+            c.setTrustRole(friend.getUUID(), com.kittytalents.core.perm.TrustRole.FULL);
+            BlockPos at = new BlockPos(4, 2, 4);
+            h.setBlock(at, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get());
+            ItemStack clipboard = new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get());
+            click(friend, c, clipboard);
+            h.assertTrue(com.kittytalents.util.ItemNbt.get(clipboard).hasUUID("CatUUID"), "a Full co-owner can select it");
+            c.setTalentLevel(Talents.CAT_MOUNT, 1);
+            friend.startRiding(c);
+            com.kittytalents.network.PacketManageTrust.apply(owner, c.getId(), com.kittytalents.network.PacketManageTrust.REMOVE, friend.getUUID().toString());
+            h.assertTrue(friend.getVehicle() == null, "a removed co-owner gets off");
+            clickBlock(h, friend, at, clipboard);
+            h.assertFalse(c.isRemoved() || com.kittytalents.util.ItemNbt.get(clipboard).hasUUID("CatUUID"), "the clipboard forgot the cat");
+            h.succeed();
+        } finally {
+            leave(h, owner);
+            leave(h, friend);
+        }
+    }
+
+    /** The first corner of an area counts only in the dimension it was clicked in. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testCornersKeepTheirDimension(GameTestHelper h) {
+        with(h, owner -> {
+            ItemStack pin = new ItemStack(ModItems.BASE_PIN.get());
+            BlockPos at = new BlockPos(2, 1, 2);
+            h.setBlock(at, net.minecraft.world.level.block.Blocks.STONE);
+            com.kittytalents.util.ItemNbt.edit(pin, t -> {
+                t.put("CornerA", com.kittytalents.util.NbtPos.write(h.absolutePos(new BlockPos(5, 1, 5))));
+                t.putString("CornerDim", "minecraft:the_nether");
+            });
+            clickBlock(h, owner, at, pin);
+            var tag = com.kittytalents.util.ItemNbt.get(pin);
+            h.assertTrue(tag.contains("CornerA") && h.absolutePos(at).equals(com.kittytalents.util.NbtPos.read(tag.getCompound("CornerA"))), "the click is a new first corner");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTrackerPointsTheRightWay(GameTestHelper h) {
+        String[][] want = {{"0", "-9", "North ("}, {"9", "0", "East ("}, {"0", "9", "South ("}, {"-9", "0", "West ("}, {"9", "9", "South-East"}};
+        for (String[] w : want) {
+            String got = com.kittytalents.item.KittyTrackerItem.getDirectionString(0, 0, Double.parseDouble(w[0]), Double.parseDouble(w[1]));
+            h.assertTrue(got.startsWith(w[2]), w[2] + " but got " + got);
+        }
+        h.succeed();
+    }
+
+    /** A promoted Mage pays with health; the cast key and the AI asked for Energy first. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWarlockCanCastWithoutEnergy(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            var ability = com.kittytalents.ability.CatAbilities.INFERNO_SPIN;
+            c.setEnergy(0);
+            h.assertFalse(ability.canAfford(c), "a normal cat needs Energy");
+            c.setCatRole(com.kittytalents.combat.CatRole.MAGE);
+            c.setCatLevel(com.kittytalents.config.KittyTalentsConfig.COMMON.maxCatLevel.get());
+            h.assertTrue(c.promoteRole(), "promoted");
+            c.setHealth(c.getMaxHealth());
+            h.assertTrue(ability.canAfford(c), "a Warlock pays with health");
+            c.setHealth(1.0F);
+            h.assertFalse(ability.canAfford(c), "but not its last");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testRepeatedPacketsAreDropped(GameTestHelper h) {
+        with(h, owner -> {
+            h.assertTrue(com.kittytalents.network.RateLimit.allow(owner, "test", 5), "the first goes through");
+            h.assertFalse(com.kittytalents.network.RateLimit.allow(owner, "test", 5), "the second in the same tick does not");
+            h.assertTrue(com.kittytalents.network.RateLimit.allow(owner, "other", 5), "each kind on its own");
+        });
+    }
 }

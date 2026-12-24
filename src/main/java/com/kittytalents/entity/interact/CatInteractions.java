@@ -235,7 +235,7 @@ public final class CatInteractions {
                             1, (serverLevel.random.nextDouble() - 0.5D) * 0.3D, 0.1D, (serverLevel.random.nextDouble() - 0.5D) * 0.3D, 0.02D);
                 }
             }
-            player.displayClientMessage(Component.literal(cat.getName().getString() + "'s stats and memories have been wiped clean.").withStyle(ChatFormatting.GRAY), false);
+            if (!cat.level().isClientSide) player.displayClientMessage(Component.literal(cat.getName().getString() + "'s stats and memories have been wiped clean.").withStyle(ChatFormatting.GRAY), false);
             return InteractionResult.sidedSuccess(cat.level().isClientSide);
         }
 
@@ -316,7 +316,7 @@ public final class CatInteractions {
                                     1, (serverLevel.random.nextDouble() - 0.5D), 0.5D, (serverLevel.random.nextDouble() - 0.5D), 0.1D);
                         }
                     }
-                    player.sendSystemMessage(Component.translatable("message.kittytalents.dire_awakened", cat.getName()));
+                    if (!cat.level().isClientSide) player.sendSystemMessage(Component.translatable("message.kittytalents.dire_awakened", cat.getName()));
                     return InteractionResult.sidedSuccess(cat.level().isClientSide);
                 } else {
                     if (!cat.level().isClientSide) {

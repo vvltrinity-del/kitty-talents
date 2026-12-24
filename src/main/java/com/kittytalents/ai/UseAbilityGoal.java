@@ -48,7 +48,7 @@ public class UseAbilityGoal extends Goal {
         for (String id : slots) {
             if (id != null && !id.isEmpty()) {
                 CatAbility abil = CatAbilities.get(id);
-                if (abil != null && abil.getCategory() != CatAbility.Category.UTILITY && cat.getEnergy() >= abil.getEnergyCost() && (cat.getAbilityCooldown(id) + abil.getCooldownTicks()) <= cat.level().getGameTime()) {
+                if (abil != null && abil.getCategory() != CatAbility.Category.UTILITY && abil.canAfford(cat) && (cat.getAbilityCooldown(id) + abil.getCooldownTicks()) <= cat.level().getGameTime()) {
                     float priority = abil.getAiPriority(cat);
                     if (priority > highestPriority) {
                         highestPriority = priority;
