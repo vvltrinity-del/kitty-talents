@@ -16,22 +16,27 @@ public class CatPackMenu extends AbstractContainerMenu {
     private final TalentedCat cat;
     private final Container catContainer;
     private final int numRows;
+    private final int packSlots;
 
     public CatPackMenu(int containerId, Inventory playerInventory, FriendlyByteBuf extraData) {
-        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData));
+        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData), extraData.readByte());
     }
 
     public CatPackMenu(int containerId, Inventory playerInventory, TalentedCat cat) {
+        this(containerId, playerInventory, cat, cat.getPackSlotCount());
+    }
+
+    /** The slot count comes from the server: the client may not have the cat (too far away) or its talents yet. */
+    private CatPackMenu(int containerId, Inventory playerInventory, @org.jetbrains.annotations.Nullable TalentedCat cat, int slots) {
         super(ModMenus.CAT_PACK_MENU.get(), containerId);
         this.cat = cat;
-        this.catContainer = cat.getCatPack();
-        this.numRows = Math.max(1, Math.min(3, cat.getPackSlotCount() / 9));
+        this.packSlots = Math.max(1, Math.min(27, slots));
+        this.catContainer = cat != null ? cat.getCatPack() : new net.minecraft.world.SimpleContainer(27);
+        this.numRows = (packSlots + 8) / 9;
 
         // Cat inventory slots
-        for (int r = 0; r < this.numRows; ++r) {
-            for (int c = 0; c < 9; ++c) {
-                this.addSlot(new Slot(this.catContainer, c + r * 9, 12 + c * 18, 31 + r * 18));
-            }
+        for (int i = 0; i < packSlots; i++) {
+            this.addSlot(new Slot(this.catContainer, i, 12 + i % 9 * 18, 31 + i / 9 * 18));
         }
 
         // Player Inventory
@@ -76,7 +81,7 @@ public class CatPackMenu extends AbstractContainerMenu {
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack itemstack = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
-        int catSlotTotal = this.numRows * 9;
+        int catSlotTotal = this.packSlots;
 
         if (slot != null && slot.hasItem()) {
             ItemStack slotStack = slot.getItem();

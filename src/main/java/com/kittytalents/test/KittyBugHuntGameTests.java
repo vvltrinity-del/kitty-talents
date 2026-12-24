@@ -1,0 +1,345 @@
+package com.kittytalents.test;
+
+import com.kittytalents.KittyTalents;
+import com.kittytalents.entity.CatMode;
+import com.kittytalents.entity.TalentedCat;
+import com.kittytalents.entity.ThrownToyEntity;
+import com.kittytalents.registry.ModEntities;
+import com.kittytalents.registry.ModItems;
+import com.kittytalents.talent.Talents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
+import static com.kittytalents.test.KittyTalentGameTests.leave;
+
+/** One test per bug found by reading every feature of 6.1.2 (docs/notes/2026-12-24-bug-hunt.md). */
+@GameTestHolder(KittyTalents.MODID)
+@PrefixGameTestTemplate(false)
+public class KittyBugHuntGameTests {
+    private static final BlockPos AT = new BlockPos(2, 2, 2);
+
+    private static TalentedCat cat(GameTestHelper h, TestPlayer owner) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
+        c.tame(owner);
+        c.setCatMode(CatMode.FOLLOW);
+        c.setOrderedToSit(false);
+        return c;
+    }
+
+    /** A real right-click, as the server handles it. */
+    private static void click(TestPlayer player, net.minecraft.world.entity.Entity target, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        player.interactOn(target, InteractionHand.MAIN_HAND);
+    }
+
+    private static int inInventory(TestPlayer p, Item item) {
+        return p.getInventory().countItem(item);
+    }
+
+    private static List<ItemEntity> onGround(GameTestHelper h, Item item) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(new BlockPos(3, 2, 3))).inflate(7), i -> i.getItem().is(item));
+    }
+
+    private interface Body { void run(TestPlayer owner); }
+
+    private static void with(GameTestHelper h, Body body) {
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        try {
+            body.run(owner);
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** The mod's items must reach the cat instead of only toggling sit (and must not toggle it as well). */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testModItemsWorkOnYourOwnCat(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            ItemStack clipboard = new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get());
+            click(owner, c, clipboard);
+            h.assertTrue(com.kittytalents.util.ItemNbt.get(clipboard).hasUUID("CatUUID"), "the clipboard selected the cat");
+            h.assertFalse(c.isOrderedToSit(), "and the cat did not sit down");
+            c.setHealth(5.0F);
+            click(owner, c, new ItemStack(ModItems.HEALING_TREAT.get()));
+            h.assertTrue(c.getHealth() > 5.0F, "the Healing Treat healed");
+            h.assertFalse(c.isOrderedToSit(), "still standing");
+            ItemStack carrier = new ItemStack(ModItems.CAT_CARRIER.get());
+            click(owner, c, carrier);
+            h.assertTrue(c.isRemoved() && com.kittytalents.util.ItemNbt.get(carrier).contains("StoredCat"), "the cat is in the carrier");
+        });
+    }
+
+    /** In creative the game hands items a copy of the stack; the cat went into that copy and was gone. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testCreativeCarrierKeepsTheCat(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            owner.getAbilities().instabuild = true;
+            click(owner, c, new ItemStack(ModItems.CAT_CARRIER.get()));
+            h.assertTrue(c.isRemoved(), "picked up");
+            h.assertTrue(com.kittytalents.util.ItemNbt.get(owner.getMainHandItem()).contains("StoredCat"), "the carrier in the hand holds the cat");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testRevivingGivesTheBucketBackAndTheCatGetsUp(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setIncapacitated(true);
+            click(owner, c, new ItemStack(Items.MILK_BUCKET));
+            h.assertFalse(c.isIncapacitated(), "revived");
+            h.assertTrue(inInventory(owner, Items.BUCKET) == 1, "the bucket came back");
+            h.assertFalse(c.isOrderedToSit(), "a following cat gets up again");
+            c.setIncapacitated(true);
+            click(owner, c, new ItemStack(ModItems.WARM_MILK.get()));
+            h.assertTrue(inInventory(owner, Items.GLASS_BOTTLE) == 1, "the bottle came back");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTreatBagTakesOnlyWhatFits(GameTestHelper h) {
+        with(h, owner -> {
+            var bagItem = (com.kittytalents.item.CatnipTreatBagItem) ModItems.TREAT_BAG.get();
+            ItemStack bag = new ItemStack(bagItem);
+            bagItem.setStoredTreats(bag, 560);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, bag);
+            owner.getInventory().setItem(10, new ItemStack(ModItems.CATNIP_TREAT.get(), 40));
+            owner.getInventory().setItem(11, new ItemStack(ModItems.DIRE_TREAT.get(), 1));
+            bagItem.use(h.getLevel(), owner, InteractionHand.MAIN_HAND);
+            h.assertTrue(bagItem.getStoredTreats(bag) == 576, "the bag is full: " + bagItem.getStoredTreats(bag));
+            h.assertTrue(inInventory(owner, ModItems.CATNIP_TREAT.get()) == 24, "the rest stays: " + inInventory(owner, ModItems.CATNIP_TREAT.get()));
+            h.assertTrue(inInventory(owner, ModItems.DIRE_TREAT.get()) == 1, "a Dire Treat is not a plain treat");
+        });
+    }
+
+    /** It used to sink through the floor and never turn into an item. */
+    @GameTest(template = "empty", timeoutTicks = 760)
+    public static void testAThrownToyStaysAndComesBack(GameTestHelper h) {
+        ThrownToyEntity toy = new ThrownToyEntity(h.getLevel(), h.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 4, 3.5)).x,
+                h.absolutePos(new BlockPos(3, 4, 3)).getY(), h.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 4, 3.5)).z);
+        toy.setItem(new ItemStack(ModItems.YARN_BALL.get()));
+        h.getLevel().addFreshEntity(toy);
+        double[] y = new double[1];
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(toy.hasLanded(), "landed");
+            y[0] = toy.getY();
+        });
+        h.runAfterDelay(500, () -> h.assertTrue(toy.isAlive() && Math.abs(toy.getY() - y[0]) < 0.01, "it stays where it landed"));
+        h.runAfterDelay(720, () -> {
+            h.assertTrue(toy.isRemoved() && onGround(h, ModItems.YARN_BALL.get()).size() == 1, "after 30 seconds it is an item");
+            h.succeed();
+        });
+    }
+
+    private static List<ItemEntity> drops(GameTestHelper h, ItemStack... stacks) {
+        List<ItemEntity> list = new ArrayList<>();
+        for (ItemStack s : stacks) list.add(new ItemEntity(h.getLevel(), 0, 0, 0, s));
+        return list;
+    }
+
+    /** Hunter Cat and Nekomata double loot, never what the victim carried. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testBonusLootNeverCopiesCarriedItems(GameTestHelper h) {
+        with(h, owner -> {
+            var zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+            zombie.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+            com.kittytalents.talent.effect.BonusDrops.remember(zombie);
+            var list = drops(h, new ItemStack(Items.ROTTEN_FLESH, 2), new ItemStack(Items.DIAMOND_SWORD));
+            com.kittytalents.talent.effect.BonusDrops.add(zombie, list);
+            com.kittytalents.talent.effect.BonusDrops.add(zombie, list);
+            int flesh = 0, swords = 0;
+            for (ItemEntity i : list) { if (i.getItem().is(Items.ROTTEN_FLESH)) flesh += i.getItem().getCount(); else swords++; }
+            h.assertTrue(swords == 1, "one sword, got " + swords);
+            h.assertTrue(flesh == 6, "two bonuses add two copies of the loot, got " + flesh);
+            for (var victim : List.of(h.spawn(EntityType.DONKEY, new BlockPos(5, 2, 5)), (net.minecraft.world.entity.LivingEntity) owner)) {
+                var carried = drops(h, new ItemStack(Items.DIAMOND, 64));
+                com.kittytalents.talent.effect.BonusDrops.add(victim, carried);
+                h.assertTrue(carried.size() == 1, "nothing extra from " + victim);
+            }
+        });
+    }
+
+    /** The whole way: a real kill of a chested donkey by a Nekomata with mastered Hunter Cat. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testKillingAChestedDonkeyDropsItsChestOnce(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setNekomata(true);
+            c.setTalentLevel(Talents.HUNTER_CAT, 5);
+            var donkey = h.spawn(EntityType.DONKEY, new BlockPos(4, 2, 4));
+            donkey.setChest(true);
+            donkey.getSlot(400).set(new ItemStack(Items.CHEST));
+            donkey.hurt(h.getLevel().damageSources().mobAttack(c), 1000);
+            h.assertTrue(donkey.isDeadOrDying(), "dead");
+            int chests = onGround(h, Items.CHEST).stream().mapToInt(i -> i.getItem().getCount()).sum();
+            h.assertTrue(chests <= 1, "its chest dropped once, got " + chests);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "kt_neko_night")
+    public static void testNekoNightLeavesOwnedCatsAlone(GameTestHelper h) {
+        with(h, owner -> {
+            var level = h.getLevel();
+            com.kittytalents.event.NekoNightManager.startNekoNight(level);
+            try {
+                for (int i = 0; i < 40; i++) {
+                    TalentedCat c = ModEntities.TALENTED_CAT.get().create(level);
+                    c.moveTo(h.absolutePos(AT).getX(), h.absolutePos(AT).getY(), h.absolutePos(AT).getZ());
+                    c.tame(owner);
+                    c.setProductionTier(com.kittytalents.entity.ProductionTier.NETHERITE);
+                    level.addFreshEntity(c); // as after a Carrier, a portal or a Habitat
+                    h.assertTrue(c.getProductionTier() == com.kittytalents.entity.ProductionTier.NETHERITE, "kept its tier");
+                    h.assertTrue(c.getMutation() != com.kittytalents.entity.CatBreedingManager.MutationType.NEKOMATA, "no free mutation");
+                    c.discard();
+                }
+            } finally {
+                com.kittytalents.event.NekoNightManager.stopNekoNight(level);
+            }
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTreatConversionKeepsAgeSitAndPoints(GameTestHelper h) {
+        with(h, owner -> {
+            var vanilla = h.spawn(EntityType.CAT, AT);
+            vanilla.tame(owner);
+            vanilla.setAge(-12000);
+            vanilla.setOrderedToSit(true);
+            click(owner, vanilla, new ItemStack(ModItems.CATNIP_TREAT.get()));
+            var found = h.getLevel().getEntitiesOfClass(TalentedCat.class, new AABB(h.absolutePos(AT)).inflate(3), c -> c.isOwnedBy(owner));
+            h.assertTrue(found.size() == 1, "one Talented Cat, got " + found.size());
+            TalentedCat c = found.get(0);
+            h.assertTrue(c.isBaby(), "still a kitten");
+            h.assertTrue(c.isOrderedToSit(), "still sitting");
+            h.assertTrue(c.getSkillPoints() == TalentedCat.startingSkillPoints() + 1, "starting points plus the bonus, got " + c.getSkillPoints());
+            h.assertTrue(c.getTrait() != com.kittytalents.core.living.CatTrait.NONE, "it has a personality");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTreatOnAnUninstalledCatGivesItBack(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setCatLevel(60);
+            com.kittytalents.core.VanillaRevert.toVanilla(c);
+            var box = new AABB(h.absolutePos(AT)).inflate(3);
+            for (var v : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Cat.class, box, x -> !(x instanceof TalentedCat))) {
+                click(owner, v, new ItemStack(ModItems.CATNIP_TREAT.get()));
+            }
+            var back = h.getLevel().getEntitiesOfClass(TalentedCat.class, box, x -> x.isOwnedBy(owner));
+            h.assertTrue(back.size() == 1 && back.get(0).getCatLevel() == 60, "the level 60 cat is back: " + back);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testBredKittensHaveStartingPoints(GameTestHelper h) {
+        with(h, owner -> {
+            var kitten = (TalentedCat) cat(h, owner).getBreedOffspring(h.getLevel(), cat(h, owner));
+            h.assertTrue(kitten.getSkillPoints() >= TalentedCat.startingSkillPoints(), "got " + kitten.getSkillPoints());
+        });
+    }
+
+    /** Shift-clicking a better piece with a full inventory: the old one used to be deleted. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void testShiftClickedArmorReturnsTheOldPiece(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        TalentedCat c = cat(h, owner);
+        c.setTalentLevel(Talents.KITTY_PACK, 2);
+        c.setTalentLevel(Talents.CAT_ARMOR, 0);
+        c.setArmorSlotItem(2, new ItemStack(Items.LEATHER_CHESTPLATE));
+        for (int i = 0; i < 36; i++) owner.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        owner.getInventory().setItem(0, new ItemStack(Items.IRON_CHESTPLATE));
+        var menu = new com.kittytalents.inventory.CatPackMenu(1, owner.getInventory(), c);
+        h.assertTrue(menu.slots.size() == 12 + 36, "rank 2 opens exactly 12 slots, got " + (menu.slots.size() - 36));
+        menu.quickMoveStack(owner, 12 + 27);
+        h.assertTrue(c.getArmorSlotItem(2).is(Items.IRON_CHESTPLATE), "equipped");
+        owner.getInventory().setItem(1, new ItemStack(Items.NETHERITE_HELMET));
+        menu.quickMoveStack(owner, 12 + 28);
+        h.assertTrue(c.getArmorSlotItem(1).isEmpty(), "netherite needs Cat Armor rank 3 here too");
+        h.runAfterDelay(5, () -> {
+            boolean kept = inInventory(owner, Items.LEATHER_CHESTPLATE) + onGround(h, Items.LEATHER_CHESTPLATE).size() == 1;
+            leave(h, owner);
+            h.assertTrue(kept, "the old chestplate is back in the inventory");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testFoundItemsOnlyGoIntoSlotsYouCanOpen(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            h.assertTrue(c.addToOpenPack(new ItemStack(Items.DIAMOND)).getCount() == 1, "no pack, nothing stored");
+            c.setTalentLevel(Talents.KITTY_PACK, 1);
+            int stored = 0;
+            for (int i = 0; i < 10; i++) if (c.addToOpenPack(new ItemStack(Items.DIAMOND_SWORD)).isEmpty()) stored++;
+            h.assertTrue(stored == 6, "rank 1 has 6 slots, stored " + stored);
+        });
+    }
+
+    /** Armor counts: only damage that gets through can down a cat. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void testArmoredCatSurvivesAHitItCanTake(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        TalentedCat c = cat(h, owner);
+        Item[] set = {Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS};
+        for (int i = 0; i < 4; i++) c.setArmorSlotItem(i + 1, new ItemStack(set[i]));
+        h.runAfterDelay(5, () -> { // worn armor counts from the next tick on
+            c.setHealth(10.0F);
+            c.combat().setNineLivesReadyAt(Long.MAX_VALUE);
+            ItemStack helmet = c.getArmorSlotItem(1);
+            int damage = helmet.getDamageValue();
+            var zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
+            zombie.setNoAi(true);
+            float taken = c.getDamageTaken();
+            c.hurt(h.getLevel().damageSources().mobAttack(zombie), 12.0F);
+            c.hurt(h.getLevel().damageSources().mobAttack(zombie), 12.0F); // inside the hurt cooldown: nothing lands
+            leave(h, owner);
+            h.assertFalse(c.isIncapacitated(), "12 damage through full netherite is not lethal at 10 health");
+            h.assertTrue(Math.abs(c.getDamageTaken() - taken - (10.0F - c.getHealth())) < 0.1F,
+                    "the statistic is the health really lost: " + (c.getDamageTaken() - taken) + ", health " + c.getHealth());
+            h.assertTrue(helmet.getDamageValue() - damage == 1, "one landed hit, one durability");
+            h.succeed();
+        });
+    }
+
+    /** Hits raised after the old check (Neko Night, Marked) used to kill an "immortal" cat for good. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testALethalHitDownsTheCat(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.combat().setNineLivesReadyAt(Long.MAX_VALUE);
+            var source = h.getLevel().damageSources().mobAttack(h.spawn(EntityType.ZOMBIE, new BlockPos(4, 2, 4)));
+            c.setHealth(0.0F); // what the game does once every bonus is counted
+            c.die(source);
+            h.assertTrue(c.isIncapacitated() && c.getHealth() > 0 && !c.isRemoved(), "downed, not dead");
+        });
+    }
+
+    /** A dead cat's gear is dropped once; its slots are empty before vanilla rolls its own equipment drops. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testGearDropsOnce(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            c.setEquippedWeapon(new ItemStack(Items.DIAMOND_SWORD));
+            c.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+            h.assertTrue(c.isDeadOrDying(), "/kill still kills");
+            h.assertTrue(c.getEquippedWeapon().isEmpty() && onGround(h, Items.DIAMOND_SWORD).size() == 1, "one sword");
+        });
+    }
+}

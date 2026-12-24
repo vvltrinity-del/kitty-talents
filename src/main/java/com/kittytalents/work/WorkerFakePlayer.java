@@ -65,7 +65,7 @@ public final class WorkerFakePlayer {
             return true;
         }
         for (net.minecraft.world.level.block.state.properties.Property<?> prop : state.getProperties()) {
-            if (prop.getName().toLowerCase().contains("age")) return true;
+            if (prop.getName().toLowerCase(java.util.Locale.ROOT).contains("age")) return true;
         }
         FakePlayer fake = get(level, ownerUUID);
         fake.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);

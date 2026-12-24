@@ -151,7 +151,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         String label = KTText.s("habitat.status", "Status:") + " ";
         g.drawString(font, label, rx + 6, ry + 6, KTTheme.TEXT_DIM, false);
         List<FormattedCharSequence> stLines = font.split(Component.literal(
-                KTText.s("habitat.status." + st.name().toLowerCase(), KittyHabitatBlockEntity.statusText(st, habitat.getAssignedCatResourceTier()))),
+                KTText.s("habitat.status." + st.name().toLowerCase(java.util.Locale.ROOT), KittyHabitatBlockEntity.statusText(st, habitat.getAssignedCatResourceTier()))),
                 RW - 12 - font.width(label));
         for (int i = 0; i < Math.min(2, stLines.size()); i++) {
             g.drawString(font, stLines.get(i), rx + 6 + font.width(label), ry + 6 + i * 10, stColor, false);

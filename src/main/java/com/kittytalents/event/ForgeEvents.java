@@ -86,7 +86,10 @@ public class ForgeEvents {
             if (held.is(ModItems.CATNIP_TREAT.get())) {
                 if (cat.isTame() && cat.isOwnedBy(player)) {
                     Level level = cat.level();
-                    if (!level.isClientSide) {
+                    // A cat that /kittytalents uninstall turned vanilla carries its old self: give that back, for free.
+                    if (!level.isClientSide && cat.getPersistentData().contains(com.kittytalents.core.VanillaRevert.TAG)) {
+                        com.kittytalents.core.VanillaRevert.fromVanilla(cat);
+                    } else if (!level.isClientSide) {
                         TalentedCat talentedCat = ModEntities.TALENTED_CAT.get().create(level);
                         if (talentedCat != null) {
                             talentedCat.moveTo(cat.getX(), cat.getY(), cat.getZ(), cat.getYRot(), cat.getXRot());
@@ -100,7 +103,13 @@ public class ForgeEvents {
                                 talentedCat.setCustomName(cat.getCustomName());
                             }
                             talentedCat.setCatLevel(1);
-                            talentedCat.setSkillPoints(1); // Bonus starter point!
+                            talentedCat.setSkillPoints(talentedCat.getSkillPoints() + 1); // bonus point on top of the starting points tame() gave
+                            talentedCat.rollTraitIfNone();
+                            talentedCat.setAge(cat.getAge());
+                            if (cat.isOrderedToSit()) {
+                                talentedCat.setCatMode(com.kittytalents.entity.CatMode.DOCILE);
+                                talentedCat.setOrderedToSit(true);
+                            }
 
                             level.addFreshEntity(talentedCat);
                             cat.discard();
@@ -334,14 +343,7 @@ public class ForgeEvents {
     public static void onLivingDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
         if (event.getSource().getEntity() instanceof TalentedCat cat) {
             if (cat.getMutation() == com.kittytalents.entity.CatBreedingManager.MutationType.NEKOMATA) {
-                java.util.List<ItemEntity> extraDrops = new java.util.ArrayList<>();
-                for (ItemEntity drop : event.getDrops()) {
-                    ItemStack copy = drop.getItem().copy();
-                    ItemEntity dup = new ItemEntity(cat.level(), drop.getX(), drop.getY(), drop.getZ(), copy);
-                    dup.setDeltaMovement(drop.getDeltaMovement());
-                    extraDrops.add(dup);
-                }
-                event.getDrops().addAll(extraDrops);
+                com.kittytalents.talent.effect.BonusDrops.add(event.getEntity(), event.getDrops());
             }
         }
     }

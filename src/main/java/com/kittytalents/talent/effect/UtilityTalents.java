@@ -74,7 +74,10 @@ final class UtilityTalents {
         @Override public boolean worksWhileResting() { return true; }
         @Override public int tickInterval() { return 6000; }
         @Override public void onTick(TalentContext ctx) {
-            if (ctx.mastered()) ctx.cat.getCatPack().addItem(new ItemStack(Items.COOKED_COD));
+            if (ctx.mastered()) {
+                ItemStack left = ctx.cat.addToOpenPack(new ItemStack(Items.COOKED_COD));
+                if (!left.isEmpty()) ctx.cat.spawnAtLocation(left); // no pack to put it in
+            }
         }
     }
 

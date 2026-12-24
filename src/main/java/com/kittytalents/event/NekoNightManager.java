@@ -97,7 +97,7 @@ public class NekoNightManager {
      * - 35% chance to spawn with elevated Production Tier
      */
     public static void applyNekoNightBonuses(TalentedCat cat) {
-        if (cat == null || !isNekoNight(cat.level())) return;
+        if (cat == null || cat.isTame() || !isNekoNight(cat.level())) return;
 
         // 25% chance for Nekomata mutation
         if (cat.getRandom().nextFloat() < 0.25F) {
@@ -164,9 +164,9 @@ public class NekoNightManager {
         }
         Level level = event.getLevel();
 
-        if (event.getEntity() instanceof TalentedCat cat) {
-            applyNekoNightBonuses(cat);
-        } else if (isNekoNight(level) && event.getEntity() instanceof Monster monster) {
+        // Wild cats get their bonus rolls in TalentedCat#finalizeSpawn, not here: cats join a level again after a portal,
+        // a Carrier or a Habitat.
+        if (isNekoNight(level) && event.getEntity() instanceof Monster monster) {
             // Buff hostile monsters during Neko Night
             monster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 12000, 0, false, true));
             monster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 12000, 0, false, true));

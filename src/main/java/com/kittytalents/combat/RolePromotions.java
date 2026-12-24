@@ -60,7 +60,7 @@ public final class RolePromotions {
 
     /** The promotion name key for a role ("promotion.kittytalents.dps"), shown in the Combat tab. */
     public static String key(CatRole role) {
-        return "promotion.kittytalents." + role.name().toLowerCase();
+        return "promotion.kittytalents." + role.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static boolean is(TalentedCat cat, CatRole role) {

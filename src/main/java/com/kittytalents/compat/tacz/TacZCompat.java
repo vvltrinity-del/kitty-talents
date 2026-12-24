@@ -44,7 +44,7 @@ public class TacZCompat {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
             if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("GunId")) return true;
-            String path = id.getPath().toLowerCase();
+            String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
             return path.contains("gun") || path.contains("rifle") || path.contains("pistol") ||
                    path.contains("shotgun") || path.contains("smg") || path.contains("sniper");
         }
@@ -58,7 +58,7 @@ public class TacZCompat {
         } catch (Throwable ignored) {}
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
-            String path = id.getPath().toLowerCase();
+            String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
             return path.contains("ammo") || path.contains("bullet") || path.contains("box") || path.contains("round");
         }
         return false;
