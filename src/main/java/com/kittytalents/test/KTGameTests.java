@@ -43,6 +43,7 @@ public final class KTGameTests {
             KittyRegistryGameTests.class,
             KittyRegressionGameTests.class,
             KittySixZeroGameTests.class,
+            KittyHopperGameTests.class,
             KittySmelterSupplyGameTests.class,
             KittyTalentGameTests.class,
             KittyTalentsGameTests.class,

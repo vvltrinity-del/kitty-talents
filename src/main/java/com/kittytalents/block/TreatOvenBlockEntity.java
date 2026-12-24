@@ -65,7 +65,13 @@ public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalent
     private final EnergyStorage energyStorage = new EnergyStorage(10000, 200, 200);
     private final Lazy<IItemHandler> fullItemCap = Lazy.of(() -> inventory);
     private final Lazy<IItemHandler> topInputCap = Lazy.of(() -> new RangedWrapper(inventory, 0, 3));
-    private final Lazy<IItemHandler> sideFuelCap = Lazy.of(() -> new RangedWrapper(inventory, 0, 4));
+    private final Lazy<IItemHandler> sideFuelCap = Lazy.of(() -> new RangedWrapper(inventory, 0, 4) {
+        @Override
+        public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+            // Fuel only goes to the fuel slot: a hopper tries the ingredient slots first and would fill them with coal.
+            return slot != SLOT_FUEL && inventory.isItemValid(SLOT_FUEL, stack) ? stack : super.insertItem(slot, stack, simulate);
+        }
+    });
     private final Lazy<IItemHandler> bottomOutputCap = Lazy.of(() -> new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
@@ -245,7 +251,8 @@ public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalent
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
         if (side == Direction.DOWN || slot == SLOT_OUTPUT) return false;
         if (slot == SLOT_FUEL) return side != Direction.UP && com.kittytalents.util.Sided.burnTime(stack, null) > 0;
-        return slot >= 0 && slot < 3;
+        // Fuel from the side only goes to the fuel slot: a hopper tries the ingredient slots first.
+        return slot >= 0 && slot < 3 && (side == Direction.UP || !getInventory().isItemValid(SLOT_FUEL, stack));
     }
 
     @Override

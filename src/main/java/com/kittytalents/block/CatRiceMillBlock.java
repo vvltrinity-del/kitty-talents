@@ -89,7 +89,8 @@ public class CatRiceMillBlock extends BaseEntityBlock {
             ItemStack output = mill.getInventory().getStackInSlot(1);
             if (!output.isEmpty()) {
                 if (!level.isClientSide()) {
-                    player.addItem(output.copy());
+                    ItemStack taken = output.copy();
+                    if (!player.addItem(taken)) player.drop(taken, false, net.minecraft.util.Prediction.SERVER_ONLY); // full inventory (the empty hand can be the off hand)
                     mill.getInventory().setStackInSlot(1, ItemStack.EMPTY);
                     level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
                 }
