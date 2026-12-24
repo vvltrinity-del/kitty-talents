@@ -97,7 +97,7 @@ public final class VanillaRevert {
         int n = 0;
         for (ServerLevel level : server.getAllLevels()) {
             List<Cat> marked = new ArrayList<>();
-            level.getEntities(EntityType.CAT, c -> c.getPersistentData().contains(TAG)).forEach(marked::add);
+            level.getEntities(EntityType.CAT, c -> c.ktPersistentData().contains(TAG)).forEach(marked::add);
             for (Cat c : marked) if (fromVanilla(c)) n++;
         }
         return n;
@@ -124,7 +124,7 @@ public final class VanillaRevert {
         vanilla.setAge(cat.getAge());
         if (cat.hasCustomName()) vanilla.setCustomName(cat.getCustomName());
         vanilla.setPersistenceRequired();
-        vanilla.getPersistentData().put(TAG, data);
+        vanilla.ktPersistentData().put(TAG, data);
         // 6.1: the vanilla cat now carries this cat; drop its Producer Stick snapshot so it can't be rebuilt twice.
         CatDirectory.get(level).forget(cat.getUUID());
         cat.discard();
@@ -135,7 +135,7 @@ public final class VanillaRevert {
     /** Turns a marked vanilla cat back into the Talented Cat it was. */
     public static boolean fromVanilla(Cat vanilla) {
         if (!(vanilla.level() instanceof ServerLevel level) || vanilla instanceof TalentedCat || vanilla.isRemoved()) return false;
-        CompoundTag data = vanilla.getPersistentData().getCompound(TAG);
+        CompoundTag data = vanilla.ktPersistentData().getCompound(TAG);
         if (data.isEmpty()) return false;
         TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level);
         if (cat == null) return false;
@@ -155,7 +155,7 @@ public final class VanillaRevert {
         if (event.getEntity() instanceof TalentedCat cat && removing) {
             PENDING.add(() -> toVanilla(cat));
         } else if (!removing && event.getEntity() instanceof Cat vanilla && !(vanilla instanceof TalentedCat)
-                && vanilla.getPersistentData().contains(TAG)) {
+                && vanilla.ktPersistentData().contains(TAG)) {
             PENDING.add(() -> fromVanilla(vanilla));
         }
     }

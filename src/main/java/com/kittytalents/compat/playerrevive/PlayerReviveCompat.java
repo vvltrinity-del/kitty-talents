@@ -28,12 +28,12 @@ public class PlayerReviveCompat {
     public static boolean isBleeding(Player player) {
         if (player == null) return false;
         if (!isLoaded()) {
-            return player.getPersistentData().getBoolean("playerrevive:bleeding");
+            return player.ktPersistentData().getBoolean("playerrevive:bleeding");
         }
         try {
             return (boolean) isBleedingMethod.invoke(null, player);
         } catch (Exception e) {
-            return player.getPersistentData().getBoolean("playerrevive:bleeding");
+            return player.ktPersistentData().getBoolean("playerrevive:bleeding");
         }
     }
 
@@ -48,7 +48,7 @@ public class PlayerReviveCompat {
                 // Ignore fallback to generic revive
             }
         }
-        player.getPersistentData().remove("playerrevive:bleeding");
+        player.ktPersistentData().remove("playerrevive:bleeding");
         if (player.getHealth() < 4.0F) {
             player.setHealth(10.0F);
         }

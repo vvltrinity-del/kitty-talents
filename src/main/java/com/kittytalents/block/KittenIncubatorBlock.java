@@ -90,7 +90,8 @@ public class KittenIncubatorBlock extends BaseEntityBlock {
             ItemStack output = incubator.getInventory().getStackInSlot(2);
             if (!output.isEmpty() && held.isEmpty()) {
                 if (!level.isClientSide) {
-                    player.addItem(output.copy());
+                    ItemStack taken = output.copy();
+                    if (!player.addItem(taken)) player.drop(taken, false); // full inventory (the empty hand can be the off hand)
                     incubator.getInventory().setStackInSlot(2, ItemStack.EMPTY);
                     level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.2F);
                 }

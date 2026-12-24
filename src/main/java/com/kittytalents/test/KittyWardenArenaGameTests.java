@@ -241,6 +241,7 @@ public class KittyWardenArenaGameTests {
         net.minecraft.world.entity.LivingEntity target = c.getTarget();
         ItemStack weapon = c.getEquippedWeapon();
         return "  target " + (target == null ? "none" : String.format("%.0f blocks%s%s", target.distanceTo(c), target.isAlive() ? "" : " dead", c.getSensing().hasLineOfSight(target) ? "" : " unseen"))
+                + (c.level() instanceof net.minecraft.server.level.ServerLevel sl && !sl.isPositionEntityTicking(c.blockPosition()) ? " FROZEN: outside the loaded chunks" : "") + ", at " + c.blockPosition().toShortString() + " age " + c.tickCount
                 + ", mode " + c.getCatMode() + (TacZCompat.isGun(weapon) ? ", " + TacZCompat.getAmmoCount(weapon) + " rounds" + (TacZCompat.isReloading(c) ? " reloading" : "") : ", " + weapon)
                 + ", " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList();
     }

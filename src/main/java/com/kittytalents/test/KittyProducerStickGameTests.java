@@ -343,7 +343,7 @@ public class KittyProducerStickGameTests {
             dmz.putString("Race", "saiyan");
             dmz.putInt("PowerLevel", 9001);
             dmz.putIntArray("Forms", new int[]{1, 2, 3});
-            c.getPersistentData().put("kittytalents_dmz", dmz);
+            c.ktPersistentData().put("kittytalents_dmz", dmz);
             c.setLeashedTo(fp, true);
 
             CompoundTag before = c.saveWithoutId(new CompoundTag()); // also refreshes the snapshot
@@ -372,7 +372,7 @@ public class KittyProducerStickGameTests {
             List<String> d = diff(before, after);
             h.assertTrue(d.isEmpty(), "the rebuilt cat's NBT should match its last save, differing keys: " + d
                     + (d.contains("Attributes") ? "\nBEFORE " + before.get("Attributes") + "\nAFTER  " + after.get("Attributes") : ""));
-            h.assertTrue(back.getPersistentData().getCompound("kittytalents_dmz").equals(dmz), "DMK data should come back unchanged");
+            h.assertTrue(back.ktPersistentData().getCompound("kittytalents_dmz").equals(dmz), "DMK data should come back unchanged");
             h.assertTrue(back.equipment().get(CatEquipment.Slot.WEAPON).is(Items.DIAMOND_SWORD)
                     && back.equipment().pack().getItem(4).getCount() == 7, "gear and pack should come back");
             leads = h.getLevel().getEntitiesOfClass(

@@ -187,7 +187,7 @@ public class KittyWorkClipboardItem extends Item {
         }
 
         // 3. Sneak + Right-click any container with ITEM_HANDLER: link as Input or Output
-        if (player != null && player.isShiftKeyDown() && be != null && be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).isPresent()) {
+        if (player != null && player.isShiftKeyDown() && be != null && be.ktCapability(ForgeCapabilities.ITEM_HANDLER, null).isPresent()) {
             if (!level.isClientSide) {
                 TalentedCat activeCat = resolveSelectedCat(level, tag);
                 if (activeCat != null) {

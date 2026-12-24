@@ -423,7 +423,7 @@ public final class CinematicTriggers {
     }
 
     private static CompoundTag peekApothecatTag(TalentedCat cat) {
-        CompoundTag root = cat.getPersistentData();
+        CompoundTag root = cat.ktPersistentData();
         if (!root.contains(COMPAT_ROOT_TAG)) return null;
         CompoundTag compat = root.getCompound(COMPAT_ROOT_TAG);
         if (!compat.contains(APOTHECAT_KEY)) return null;

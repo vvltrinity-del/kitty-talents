@@ -355,8 +355,8 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     public com.kittytalents.core.living.HabitatModifiers.Mods getModifiers() { return mods; }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
+    public void ktOnLoad() {
+        super.ktOnLoad();
         com.kittytalents.core.living.HabitatModifiers.loaded(level, worldPosition);
     }
 
@@ -367,8 +367,8 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void onChunkUnloaded() {
-        super.onChunkUnloaded();
+    public void ktOnChunkUnloaded() {
+        super.ktOnChunkUnloaded();
         com.kittytalents.core.living.HabitatModifiers.unloaded(level, worldPosition);
     }
     public CompoundTag getStoredCatTag() { return storedCat; }
@@ -806,7 +806,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public <T> @NotNull LazyOptional<T> ktCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ENERGY) {
             return energyCap.cast();
         }
@@ -818,12 +818,12 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             }
             return itemHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.ktCapability(cap, side);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
+    public void ktInvalidateCaps() {
+        super.ktInvalidateCaps();
         energyCap.invalidate();
         itemHandler.invalidate();
         bottomHandler.invalidate();

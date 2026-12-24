@@ -1688,16 +1688,16 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
 
     @Override
-    public <T> com.kittytalents.loader.common.util.LazyOptional<T> getCapability(com.kittytalents.loader.common.capabilities.Capability<T> capability, @Nullable net.minecraft.core.Direction facing) {
+    public <T> com.kittytalents.loader.common.util.LazyOptional<T> ktCapability(com.kittytalents.loader.common.capabilities.Capability<T> capability, @Nullable net.minecraft.core.Direction facing) {
         if (this.isAlive() && capability == com.kittytalents.loader.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
             return catItemCapability.cast();
         }
-        return super.getCapability(capability, facing);
+        return super.ktCapability(capability, facing);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
+    public void ktInvalidateCaps() {
+        super.ktInvalidateCaps();
         catItemCapability.invalidate();
     }
 
@@ -2432,9 +2432,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         // A cat saved by the Forge version keeps its free-form data under Forge's name.
-        if (tag.contains("ForgeData")) getPersistentData().merge(tag.getCompound("ForgeData"));
+        if (tag.contains("ForgeData")) ktPersistentData().merge(tag.getCompound("ForgeData"));
         // Upgrade old saves in place before reading any field.
-        CatSchema.migrate(tag, getPersistentData());
+        CatSchema.migrate(tag, ktPersistentData());
         this.generation = tag.getLong(com.kittytalents.core.CatDirectory.KEY_GENERATION);
         if (tag.contains("CatLevel")) setCatLevel(tag.getInt("CatLevel"));
         setCatXp(tag.getInt("CatXp"));

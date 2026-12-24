@@ -317,7 +317,7 @@ public class KittyNetworkGameTests {
         h.assertFalse(TwineManager.isPlayerTwined(p.getUUID()), "player still twined " + when);
         h.assertFalse(c.isTwined(), "cat still twined " + when);
         h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "body not restored " + when);
-        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || p.getPersistentData().contains(TwineManager.BODY_TAG), "body record left " + when);
+        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || p.ktPersistentData().contains(TwineManager.BODY_TAG), "body record left " + when);
     }
 
     private static TalentedCat twine(GameTestHelper h, ServerPlayer p, BlockPos pos) {
@@ -395,10 +395,10 @@ public class KittyNetworkGameTests {
         TestPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
             TwineManager.hideDormantBody(p); // what a session does, then the server "crashes" before ending it
-            h.assertTrue(p.isInvisible() && p.isInvulnerable() && p.getPersistentData().contains(TwineManager.BODY_TAG), "body should be hidden");
+            h.assertTrue(p.isInvisible() && p.isInvulnerable() && p.ktPersistentData().contains(TwineManager.BODY_TAG), "body should be hidden");
             TwineManager.restoreOnLogin(p);
             h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "login did not restore the body");
-            h.assertFalse(p.getPersistentData().contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
+            h.assertFalse(p.ktPersistentData().contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
             h.succeed();
         } finally {
             leave(h, p);

@@ -26,7 +26,7 @@ public final class ClientEvents {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> MinecraftForge.EVENT_BUS.post(new TickEvent.ClientTickEvent(TickEvent.Phase.END)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> MinecraftForge.EVENT_BUS.post(new ClientPlayerNetworkEvent.LoggingOut())));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> MinecraftForge.EVENT_BUS.post(new EntityLeaveLevelEvent(entity, level)));
-        ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> be.invalidateCaps());
+        ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> be.ktInvalidateCaps());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> MinecraftForge.EVENT_BUS.post(new RegisterClientCommandsEvent(dispatcher)));
         HudRenderCallback.EVENT.register((graphics, partialTick) -> MinecraftForge.EVENT_BUS.post(new RenderGuiEvent.Post(graphics, partialTick)));
 

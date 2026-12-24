@@ -69,7 +69,7 @@ public class KittyTalentsGameTests {
         ItemStack rem = WorkInventoryHelper.insertIntoPos(helper.getLevel(), helper.absolutePos(pos), new ItemStack(Items.WHEAT, 16), false);
         helper.assertTrue(rem.isEmpty(), "Work Station output buffer should accept 16 wheat");
         helper.assertTrue(station.getInventory().getStackInSlot(0).getCount() == 16, "Slot 0 should contain 16 wheat");
-        helper.assertTrue(station.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(), "Work Station should expose ITEM_HANDLER capability");
+        helper.assertTrue(station.ktCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(), "Work Station should expose ITEM_HANDLER capability");
         helper.succeed();
     }
 
@@ -79,8 +79,8 @@ public class KittyTalentsGameTests {
         helper.setBlock(pos, ModBlocks.TREAT_OVEN.get());
         TreatOvenBlockEntity oven = (TreatOvenBlockEntity) helper.getBlockEntity(pos);
         helper.assertTrue(oven != null, "Treat Oven block entity should exist");
-        helper.assertTrue(oven.getCapability(ForgeCapabilities.ENERGY).isPresent(), "Treat Oven should expose ENERGY capability");
-        helper.assertTrue(oven.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(), "Treat Oven should expose ITEM_HANDLER capability");
+        helper.assertTrue(oven.ktCapability(ForgeCapabilities.ENERGY).isPresent(), "Treat Oven should expose ENERGY capability");
+        helper.assertTrue(oven.ktCapability(ForgeCapabilities.ITEM_HANDLER).isPresent(), "Treat Oven should expose ITEM_HANDLER capability");
         helper.succeed();
     }
 
@@ -148,8 +148,8 @@ public class KittyTalentsGameTests {
         helper.assertTrue(loaded.getTalentLevel(Talents.POUNCE) == 3, "Talents must survive migration");
         helper.assertTrue(loaded.getAbilityCooldown("pounce") == 4321L, "Ability cooldown should move out of ForgeData");
         helper.assertTrue(loaded.isSpiritCatnipPrimed(), "Spirit Catnip flag should move out of ForgeData");
-        helper.assertFalse(loaded.getPersistentData().contains("cooldown_pounce"), "Legacy cooldown key should be gone");
-        helper.assertFalse(loaded.getPersistentData().contains("KT_ComboStep"), "Transient combat key should be gone");
+        helper.assertFalse(loaded.ktPersistentData().contains("cooldown_pounce"), "Legacy cooldown key should be gone");
+        helper.assertFalse(loaded.ktPersistentData().contains("KT_ComboStep"), "Transient combat key should be gone");
 
         net.minecraft.nbt.CompoundTag resaved = loaded.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         helper.assertTrue(resaved.getInt(com.kittytalents.core.persist.CatSchema.KEY_SCHEMA) == com.kittytalents.core.persist.CatSchema.CURRENT,
@@ -261,7 +261,7 @@ public class KittyTalentsGameTests {
         helper.runAfterDelay(30, () -> {
             helper.assertFalse(com.kittytalents.combat.FelineStatusEffects.hasStatus(zombie, com.kittytalents.combat.FelineStatusType.WEAKNESS),
                     "Weakness should have expired");
-            helper.assertFalse(zombie.getPersistentData().contains("FelineStatuses"),
+            helper.assertFalse(zombie.ktPersistentData().contains("FelineStatuses"),
                     "Zombie persistent data should not contain FelineStatuses");
             net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
             zombie.saveWithoutId(nbt);

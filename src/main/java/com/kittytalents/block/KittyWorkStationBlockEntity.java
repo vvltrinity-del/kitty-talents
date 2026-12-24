@@ -280,18 +280,18 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public <T> @NotNull LazyOptional<T> ktCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
             if (side == Direction.DOWN) return bottomOutputOnlyHandler.cast();
             if (side != null) return sideSupplyAndOutputHandler.cast();
             return fullHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.ktCapability(cap, side);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
+    public void ktInvalidateCaps() {
+        super.ktInvalidateCaps();
         fullHandler.invalidate();
         bottomOutputOnlyHandler.invalidate();
         sideSupplyAndOutputHandler.invalidate();

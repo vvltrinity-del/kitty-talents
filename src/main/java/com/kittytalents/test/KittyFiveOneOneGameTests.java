@@ -82,7 +82,7 @@ public class KittyFiveOneOneGameTests {
             h.assertTrue(itemsNear(h, fp) == 1, "one gift after the night, got " + itemsNear(h, fp));
             ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, false));
             h.assertTrue(itemsNear(h, fp) == 1, "a second wake the same day must not gift again, got " + itemsNear(h, fp));
-            fp.getPersistentData().putLong(ForgeEvents.GIFT_DAY_KEY, h.getLevel().getDayTime() / 24000L - 1); // last gifts: yesterday
+            fp.ktPersistentData().putLong(ForgeEvents.GIFT_DAY_KEY, h.getLevel().getDayTime() / 24000L - 1); // last gifts: yesterday
             ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, false));
             h.assertTrue(itemsNear(h, fp) == 2, "the next morning gifts again, got " + itemsNear(h, fp));
             h.succeed();
@@ -208,7 +208,7 @@ public class KittyFiveOneOneGameTests {
         be.assignWorker(UUID.randomUUID(), "Tester", CatVariant.TABBY, ProductionTier.STANDARD, 10, false, "");
         for (int s = 0; s <= 3; s++) be.getInventory().setStackInSlot(s, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_1.get()));
         be.getInventory().setStackInSlot(SLOT_CATALYST_IN, new ItemStack(ModItems.CATNIP_CATALYST.get()));
-        be.getCapability(ForgeCapabilities.ENERGY).ifPresent(e -> {
+        be.ktCapability(ForgeCapabilities.ENERGY).ifPresent(e -> {
             for (int i = 0; i < 50; i++) e.receiveEnergy(400, false);
         });
         h.succeedWhen(() -> {

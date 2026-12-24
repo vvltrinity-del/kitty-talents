@@ -151,7 +151,7 @@ public class ForgeEvents {
             // without limit. The day guard keeps it to one round of gifts per morning whatever wakes the player.
             if (event.wakeImmediately() || event.updateLevel()) return;
             long day = level.getDayTime() / 24000L;
-            var data = player.getPersistentData();
+            var data = player.ktPersistentData();
             if (data.contains(GIFT_DAY_KEY) && data.getLong(GIFT_DAY_KEY) == day) return;
             data.putLong(GIFT_DAY_KEY, day);
             List<TalentedCat> cats = level.getEntitiesOfClass(

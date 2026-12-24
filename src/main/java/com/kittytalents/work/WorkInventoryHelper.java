@@ -24,12 +24,12 @@ public final class WorkInventoryHelper {
         if (level == null || pos == null || !level.isLoaded(pos)) return null;
         BlockEntity be = level.getBlockEntity(pos);
         if (be == null) return null;
-        LazyOptional<IItemHandler> cap = be.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
+        LazyOptional<IItemHandler> cap = be.ktCapability(ForgeCapabilities.ITEM_HANDLER, side);
         if (cap.isPresent()) {
             return cap.orElse(null);
         }
         if (side != null) {
-            return be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
+            return be.ktCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
         }
         return null;
     }

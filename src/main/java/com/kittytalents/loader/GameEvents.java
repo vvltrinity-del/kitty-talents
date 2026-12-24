@@ -50,10 +50,10 @@ public final class GameEvents {
         ServerTickEvents.END_SERVER_TICK.register(server -> MinecraftForge.EVENT_BUS.fire(new TickEvent.ServerTickEvent(server, TickEvent.Phase.END)));
         ServerTickEvents.END_WORLD_TICK.register(level -> MinecraftForge.EVENT_BUS.fire(new TickEvent.LevelTickEvent(level, TickEvent.Phase.END)));
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> MinecraftForge.EVENT_BUS.fire(new EntityLeaveLevelEvent(entity, level)));
-        ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> be.onLoad());
+        ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> be.ktOnLoad());
         ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> {
-            be.onChunkUnloaded();
-            be.invalidateCaps();
+            be.ktOnChunkUnloaded();
+            be.ktInvalidateCaps();
         });
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) ->
                 !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)));
@@ -63,7 +63,7 @@ public final class GameEvents {
     public static void registerStorages() {
         for (var type : ModBlockEntities.BLOCK_ENTITIES.getEntries()) {
             ItemStorage.SIDED.registerForBlockEntities((be, side) ->
-                    be.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null) instanceof IItemHandlerModifiable items ? new HandlerItemStorage(items) : null, type.get());
+                    be.ktCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null) instanceof IItemHandlerModifiable items ? new HandlerItemStorage(items) : null, type.get());
         }
     }
 }

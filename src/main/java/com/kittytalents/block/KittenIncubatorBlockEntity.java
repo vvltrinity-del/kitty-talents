@@ -19,6 +19,7 @@ import com.kittytalents.loader.common.capabilities.Capability;
 import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
 import com.kittytalents.loader.common.util.LazyOptional;
 import com.kittytalents.loader.items.IItemHandler;
+import com.kittytalents.loader.items.wrapper.RangedWrapper;
 import com.kittytalents.loader.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,9 +34,17 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
+
+        /** The last slot is only for results: a hopper would fill it and stop the machine. */
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            return slot != 2;
+        }
     };
 
     private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
+    /** From below only the results: a hopper there would pull out the ingredients. */
+    private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 2, 3));
     private int progress = 0;
     private static final int MAX_PROGRESS = 200;
 
@@ -92,17 +101,18 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
     }
 
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+    public <T> @NotNull LazyOptional<T> ktCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
+            return side == Direction.DOWN ? bottomHandler.cast() : itemHandler.cast();
         }
-        return super.getCapability(cap, side);
+        return super.ktCapability(cap, side);
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
+    public void ktInvalidateCaps() {
+        super.ktInvalidateCaps();
         itemHandler.invalidate();
+        bottomHandler.invalidate();
     }
 
     @Override

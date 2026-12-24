@@ -112,7 +112,7 @@ public final class TwineManager {
     public static void hideDormantBody(ServerPlayer player) {
         DormantBodyState state = DORMANT_BODY_STATES.computeIfAbsent(player.getUUID(), id -> new DormantBodyState(
                 player.isInvisible(), player.isInvulnerable(), player.isNoGravity(), player.noPhysics));
-        player.getPersistentData().put(BODY_TAG, state.toTag());
+        player.ktPersistentData().put(BODY_TAG, state.toTag());
         player.setInvisible(true);
         player.setInvulnerable(true);
         player.setNoGravity(true);
@@ -138,10 +138,10 @@ public final class TwineManager {
 
     private static void restoreDormantBody(ServerPlayer player) {
         DormantBodyState state = DORMANT_BODY_STATES.remove(player.getUUID());
-        if (state == null && player.getPersistentData().contains(BODY_TAG)) {
-            state = DormantBodyState.fromTag(player.getPersistentData().getCompound(BODY_TAG));
+        if (state == null && player.ktPersistentData().contains(BODY_TAG)) {
+            state = DormantBodyState.fromTag(player.ktPersistentData().getCompound(BODY_TAG));
         }
-        player.getPersistentData().remove(BODY_TAG);
+        player.ktPersistentData().remove(BODY_TAG);
         broadcastBodies(player.getServer());
         if (state == null) return;
         state.applyTo(player);
@@ -157,11 +157,11 @@ public final class TwineManager {
      */
     public static void restoreOnLogin(ServerPlayer player) {
         if (isPlayerTwined(player.getUUID())) return;
-        if (player.getPersistentData().contains(BODY_TAG)) {
+        if (player.ktPersistentData().contains(BODY_TAG)) {
             KittyTalents.LOGGER.info("[Twine] restoring {}'s body flags left over from an unfinished Twine session", player.getGameProfile().getName());
             DORMANT_BODY_STATES.remove(player.getUUID());
-            DormantBodyState.fromTag(player.getPersistentData().getCompound(BODY_TAG)).applyTo(player);
-            player.getPersistentData().remove(BODY_TAG);
+            DormantBodyState.fromTag(player.ktPersistentData().getCompound(BODY_TAG)).applyTo(player);
+            player.ktPersistentData().remove(BODY_TAG);
         }
     }
 

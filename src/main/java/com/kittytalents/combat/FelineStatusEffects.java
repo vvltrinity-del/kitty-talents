@@ -43,7 +43,7 @@ public class FelineStatusEffects {
             if (!target.canFreeze()) return;
         }
 
-        target.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        target.ktCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
             cap.apply(status, power, durationTicks);
             TRACKED_ENTITIES.add(target.getUUID());
             syncToClient(target, cap.getActiveStatuses());
@@ -96,21 +96,21 @@ public class FelineStatusEffects {
 
     public static boolean hasStatus(LivingEntity entity, FelineStatusType status) {
         if (entity == null || status == null) return false;
-        return entity.getCapability(FelineStatusProvider.CAPABILITY)
+        return entity.ktCapability(FelineStatusProvider.CAPABILITY)
                 .map(cap -> cap.has(status))
                 .orElse(false);
     }
 
     public static int getStatusPower(LivingEntity entity, FelineStatusType status) {
         if (entity == null || status == null) return 0;
-        return entity.getCapability(FelineStatusProvider.CAPABILITY)
+        return entity.ktCapability(FelineStatusProvider.CAPABILITY)
                 .map(cap -> cap.getPower(status))
                 .orElse(0);
     }
 
     public static void removeStatus(LivingEntity entity, FelineStatusType status) {
         if (entity == null || status == null) return;
-        entity.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        entity.ktCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
             cap.remove(status);
             if (cap.isEmpty()) {
                 TRACKED_ENTITIES.remove(entity.getUUID());
@@ -121,7 +121,7 @@ public class FelineStatusEffects {
 
     public static void clearAllStatuses(LivingEntity entity) {
         if (entity == null) return;
-        entity.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        entity.ktCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
             cap.clear();
             TRACKED_ENTITIES.remove(entity.getUUID());
             syncToClient(entity, null);
@@ -142,7 +142,7 @@ public class FelineStatusEffects {
             return;
         }
 
-        entity.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+        entity.ktCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
             cap.tick(entity, FelineStatusEffects::executeStatusTick);
             if (cap.isEmpty()) {
                 TRACKED_ENTITIES.remove(entity.getUUID());
@@ -242,13 +242,13 @@ public class FelineStatusEffects {
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity living) {
             // Clean legacy 3.0 persistent NBT and migrate if present
-            CompoundTag data = living.getPersistentData();
+            CompoundTag data = living.ktPersistentData();
             if (data.contains(LEGACY_NBT_STATUSES)) {
                 CompoundTag legacy = data.getCompound(LEGACY_NBT_STATUSES);
-                living.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> cap.deserializeNBT(legacy));
+                living.ktCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> cap.deserializeNBT(legacy));
                 data.remove(LEGACY_NBT_STATUSES);
             }
-            living.getCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
+            living.ktCapability(FelineStatusProvider.CAPABILITY).ifPresent(cap -> {
                 if (!cap.isEmpty()) {
                     TRACKED_ENTITIES.add(living.getUUID());
                 }

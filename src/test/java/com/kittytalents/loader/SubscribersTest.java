@@ -87,4 +87,12 @@ public class SubscribersTest {
             assertTrue(listed, name);
         }
     }
+
+    /** Porting Lib (Create, Farmer's Delight) adds Forge's own method names to the same classes: equal names crash the game. */
+    @Test
+    public void methodsAddedToVanillaClassesHaveTheirOwnNames() {
+        for (Class<?> c : List.of(com.kittytalents.loader.ext.EntityExt.class, com.kittytalents.loader.ext.BlockEntityExt.class)) {
+            for (var m : c.getDeclaredMethods()) assertTrue(m.getName().startsWith("kt") || m.isSynthetic(), c.getSimpleName() + "." + m.getName());
+        }
+    }
 }

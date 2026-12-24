@@ -15,6 +15,6 @@ rm -rf run-gametest/world
 grep -E "tests are now running|failed!|required tests|    - |Failed to start" "$LOG" | grep -v DEBUG
 if grep -qE "All [0-9]+ required tests passed" "$LOG"; then echo "GAMETESTS: PASS"; exit 0; fi
 # This Minecraft version writes the reasons only to the report.
-REPORT=run-gametest/gametest-report.xml; [ "${TASK:-}" = prodGameTest ] && REPORT=run-prod/gametest/gametest-report.xml
+REPORT=run-gametest/gametest-report.xml; [ "${TASK:-}" = prodGameTest ] && REPORT=$(ls -t run-prod/gametest*/gametest-report.xml | head -1)
 grep -oE '<failure[^>]*>' "$REPORT"
 echo "GAMETESTS: FAIL (see $LOG)"; exit 1
