@@ -1,0 +1,6 @@
+# Every new issue goes through a form, so a report always has the details needed to look into it.
+blank_issues_enabled: false
+contact_links:
+  - name: Bug between a cat and another mod (Kitty Talents Compat)
+    url: https://github.com/vvltrinity-del/kitty-talents-compat/issues/new?template=bug_report.yml
+    about: Use this if you have the Kitty Talents Compat addon and the bug is about cats working with another mod.

@@ -1,0 +1,109 @@
+name: Bug report
+description: Something in Kitty Talents is broken, missing or behaving strangely.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this! One bug per report, please. Short answers are fine.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: If it is about one cat, say what mode or job it was in and what it was wearing.
+      placeholder: My cat in Guard mode sits down and stops attacking when a zombie gets close.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: List what you did, step by step. If you can't make it happen again, write what you were doing just before.
+      placeholder: |
+        1. Tame a cat and set it to Guard
+        2. Wait for night
+        3. Let a zombie walk up to it
+    validations:
+      required: true
+
+  - type: dropdown
+    id: how-often
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - It happened once
+    validations:
+      required: true
+
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft version and mod loader
+      options:
+        - 1.21.1 NeoForge
+        - 1.20.1 Forge
+        - 26.3 Forge
+        - 26.3 Fabric
+        - Something else (say which in "Anything else")
+    validations:
+      required: true
+
+  - type: input
+    id: mod-version
+    attributes:
+      label: Kitty Talents version
+      description: It is in the name of the mod's file in your `mods` folder.
+      placeholder: "kittytalents-6.1.1.jar"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where were you playing?
+      options:
+        - Singleplayer
+        - A world opened to LAN
+        - A server
+    validations:
+      required: true
+
+  - type: dropdown
+    id: other-mods
+    attributes:
+      label: Does it still happen with only Kitty Talents installed?
+      description: A new test world is enough to check. Keep the mods Kitty Talents itself needs, such as Fabric API.
+      options:
+        - "Yes"
+        - "No, only together with other mods (name them in \"Anything else\")"
+        - I haven't tried
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report
+      description: |
+        This helps the most, especially after a crash. Open your Minecraft folder and drag the file into this box:
+        - The game crashed: the newest file in `crash-reports`
+        - Anything else: `latest.log` in `logs`, taken before you start the game again
+
+        Reports are public. A log can show your player name, your computer's user name and server addresses, so remove anything you don't want seen.
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, a video, or the modpack you play. You can drag files in here too.
