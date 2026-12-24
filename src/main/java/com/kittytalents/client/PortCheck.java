@@ -4,8 +4,16 @@ import com.kittytalents.KittyTalents;
 import com.kittytalents.client.gui.CatTalentScreen;
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.inventory.CatTalentMenu;
+import com.kittytalents.registry.ModEntities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import com.kittytalents.platform.event.TickEvent;
 
 import java.util.ArrayList;
@@ -15,7 +23,7 @@ import java.util.List;
 /**
  * Developer check for the Minecraft 26.3 port, off unless the JVM runs with {@code -Dkittytalents.portCheck=true}
  * ({@code ./gradlew runClient -PtestWorld=<save> -PportCheck}). Once in a world it saves screenshots of the cats
- * nearby, every companion screen tab and the client-only screens to {@code run/screenshots/kt_*.png}, then quits.
+ * nearby (it adds a row of cats in armor), every companion screen tab and the client-only screens to {@code run/screenshots/kt_*.png}, then quits.
  */
 public final class PortCheck {
     private PortCheck() {}
@@ -30,6 +38,7 @@ public final class PortCheck {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         ticks++;
+        if (ticks == SETTLE - 120) spawnArmorRow(mc);
         if (ticks == SETTLE - 20) mc.player.setXRot(28.0F); // look down at the cats in front
         if (ticks < SETTLE) return;
         if (steps == null) steps = buildSteps(mc);
@@ -45,6 +54,37 @@ public final class PortCheck {
             KittyTalents.LOGGER.info("[PortCheck] done");
             mc.stop();
         }
+    }
+
+    /**
+     * Cats in front of the player, left to right: iron (hand-made cat texture), copper (none, so one is generated in its
+     * colours), diamond and leather. With a resource pack that retextures one of them, that cat should show it.
+     */
+    private static void spawnArmorRow(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        Item[][] sets = {
+                {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS},
+                {Items.COPPER_HELMET, Items.COPPER_CHESTPLATE, Items.COPPER_LEGGINGS, Items.COPPER_BOOTS},
+                {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS},
+                {Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS}};
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            ServerLevel level = (ServerLevel) player.level();
+            Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
+            for (int i = 0; i < sets.length; i++) {
+                TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level, EntitySpawnReason.COMMAND);
+                if (cat == null) return;
+                double side = (i - (sets.length - 1) / 2.0D) * 1.1D; // to the player's right
+                cat.snapTo(player.getX() + ahead.x * 2.2D - ahead.z * side, player.getY(),
+                        player.getZ() + ahead.z * 2.2D + ahead.x * side, player.getYRot() + 130.0F, 0.0F);
+                cat.setYBodyRot(cat.getYRot());
+                cat.setYHeadRot(cat.getYRot());
+                cat.setNoAi(true);
+                for (int slot = 1; slot <= 4; slot++) cat.setArmorSlotItem(slot, new ItemStack(sets[i][slot - 1]));
+                level.addFreshEntity(cat);
+            }
+        });
     }
 
     private static void shot(Minecraft mc, String name) {
