@@ -1,17 +1,17 @@
 # Kitty Talents
 
-**Trainable RPG cats for Minecraft 1.20.1 (Forge).** Tame a cat, raise it from a kitten, train its talents, give it gear and a job, and fight beside it. When you want to, become it with **Twine**.
+**Trainable RPG cats for Minecraft 26.3 (Forge).** Tame a cat, raise it from a kitten, train its talents, give it gear and a job, and fight beside it. When you want to, become it with **Twine**.
 
 Think *Doggy Talents*, but for cats, with a real combat system on top.
 
 ---
 
-## What's in 4.0
+## Highlights
 
 - 🐾 **Living cats.** Kittens grow up through four stages. Every cat has a personality. Your bond deepens the more time you spend together.
-- 🌳 **3D blocks and gear.** All ten cat blocks are new 3D models, plus a new **Cat Tree**. Capes sway, halos float and wings beat when the cat flies.
-- ⚔️ **22 abilities.** Six new ones: Ice Lance, Blizzard, Toxic Cloud, Plague Bloom, Arcane Blink and Starfall.
-- 🎒 **Drag-and-drop gear.** The Gear tab now works like a chest, with your inventory underneath.
+- 🌳 **3D blocks and gear.** Every cat block is a 3D model, including the **Cat Tree**. Capes sway, halos float and wings beat when the cat flies.
+- ⚔️ **22 abilities.** Including Ice Lance, Blizzard, Toxic Cloud, Plague Bloom, Arcane Blink and Starfall.
+- 🎒 **Drag-and-drop gear.** The Gear tab works like a chest, with your inventory underneath.
 - 🤝 **Playing together.** Co-owners get roles (Rider, Handler, Full). The whistle can skip co-owned cats and has a favourites row.
 - 📦 **Data-driven.** Skins and 250+ balance numbers can be changed from a datapack, and addons can add talents, abilities, modes and jobs.
 
@@ -40,11 +40,11 @@ Think *Doggy Talents*, but for cats, with a real combat system on top.
 Press **TWINE** and you control the cat directly while your body sleeps safely where you left it.
 - Claw, pounce, dodge, and cast your four ability slots (**V G B R**).
 - **Team Synergy** (**X**) launches a combo attack with your other cats.
-- Fly with Sky Feline, or shoot guns with TacZ installed.
+- Fly with Sky Feline.
 - Your body is always restored, even if the cat dies, you log out or the game crashes.
 
 ### 🛠️ Jobs and production
-- **9 jobs:** Farmer, Lumberjack, Miner, Rancher, Courier, Sorter, Fisher, Collector and Gunsmith (TacZ). A job only runs while the cat is clocked in.
+- **8 jobs:** Farmer, Lumberjack, Miner, Rancher, Courier, Sorter, Fisher and Collector. A job only runs while the cat is clocked in.
 - **10 production tiers**, from Standard to Netherite. Breed two cats of the same tier for a stronger kitten.
 - A **Kitty Habitat** houses a cat that produces its tier's resource over time.
 
@@ -69,13 +69,12 @@ Press **TWINE** and you control the cat directly while your body sleeps safely w
 ---
 
 ## Compatibility
-Built-in support for **TacZ** (cats use guns, plus a Gunsmith job), **Apotheosis**, **Curios**, **Jade** and **JEI**.
-The optional **KittyTalentsCompat** addon adds Lootr, PlayerRevive and Sophisticated Backpacks support.
+Modded armor and resource-pack retextures show on cats. The TacZ, Curios, JEI, Jade, Create and Farmer's Delight integrations are not in the 26.3 version.
 
 ## Installing
-- Minecraft **1.20.1**, Forge **47.x**, Java 17.
+- Minecraft **26.3**, Forge **66.x**, Java 25.
 - Install on **both the server and every client**, using the **same build** on both.
-- Worlds from Kitty Talents 1.0, 2.0 and 3.0 load as they are.
+- Worlds from older Minecraft versions are not supported.
 
 ## For modpack makers
 - Change any talent or ability number with a datapack. Run `/kittytalents tuning export` to see every default.
