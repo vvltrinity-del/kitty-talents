@@ -66,7 +66,13 @@ public class TreatOvenBlockEntity extends BlockEntity {
     private final IEnergyStorage energyCap = energyStorage;
     private final IItemHandler fullItemCap = inventory;
     private final IItemHandler topInputCap = new RangedWrapper(inventory, 0, 3);
-    private final IItemHandler sideFuelCap = new RangedWrapper(inventory, 0, 4);
+    private final IItemHandler sideFuelCap = new RangedWrapper(inventory, 0, 4) {
+        @Override
+        public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+            // Fuel only goes to the fuel slot: a hopper tries the ingredient slots first and would fill them with coal.
+            return slot != SLOT_FUEL && inventory.isItemValid(SLOT_FUEL, stack) ? stack : super.insertItem(slot, stack, simulate);
+        }
+    };
     private final IItemHandler bottomOutputCap = new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {

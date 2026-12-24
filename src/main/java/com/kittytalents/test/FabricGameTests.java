@@ -40,6 +40,7 @@ public final class FabricGameTests {
             KittyRegistryGameTests.class,
             KittyRegressionGameTests.class,
             KittySixZeroGameTests.class,
+            KittyHopperGameTests.class,
             KittySmelterSupplyGameTests.class,
             KittyTalentGameTests.class,
             KittyTalentsGameTests.class,

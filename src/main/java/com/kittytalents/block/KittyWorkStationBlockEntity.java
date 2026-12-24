@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import com.kittytalents.loader.neoforge.items.IItemHandler;
+import com.kittytalents.loader.neoforge.items.IItemHandlerModifiable;
 import com.kittytalents.loader.neoforge.items.ItemStackHandler;
 import com.kittytalents.loader.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
@@ -71,7 +72,12 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
             return stack;
         }
     };
-    private final IItemHandler sideSupplyAndOutputHandler = new IItemHandler() {
+    private final IItemHandler sideSupplyAndOutputHandler = new IItemHandlerModifiable() { // modifiable: Fabric's storages undo transfers
+        @Override
+        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
+            inventory.setStackInSlot(slot, stack);
+        }
+
         @Override
         public int getSlots() {
             return UPGRADE_START; // 0..21

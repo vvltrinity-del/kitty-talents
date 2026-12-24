@@ -34,6 +34,7 @@ import com.kittytalents.loader.neoforge.common.Tags;
 import com.kittytalents.loader.neoforge.energy.EnergyStorage;
 import com.kittytalents.loader.neoforge.energy.IEnergyStorage;
 import com.kittytalents.loader.neoforge.items.IItemHandler;
+import com.kittytalents.loader.neoforge.items.IItemHandlerModifiable;
 import com.kittytalents.loader.neoforge.items.ItemStackHandler;
 import com.kittytalents.loader.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
@@ -86,7 +87,12 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             return stack;
         }
     };
-    private final IItemHandler topSideHandler = new IItemHandler() {
+    private final IItemHandler topSideHandler = new IItemHandlerModifiable() { // modifiable: Fabric's storages undo transfers
+        @Override
+        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
+            inventory.setStackInSlot(slot, stack);
+        }
+
         @Override
         public int getSlots() {
             return TOTAL_SLOTS;

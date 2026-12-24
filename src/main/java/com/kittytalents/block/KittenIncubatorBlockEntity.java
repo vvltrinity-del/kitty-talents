@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import com.kittytalents.loader.neoforge.items.IItemHandler;
+import com.kittytalents.loader.neoforge.items.wrapper.RangedWrapper;
 import com.kittytalents.loader.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,9 +31,17 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
+
+        /** The last slot is only for results: a hopper would fill it and stop the machine. */
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            return slot != 2;
+        }
     };
 
     private final IItemHandler itemHandler = inventory;
+    /** From below only the results: a hopper there would pull out the ingredients. */
+    private final IItemHandler bottomHandler = new RangedWrapper(inventory, 2, 3);
     private int progress = 0;
     private static final int MAX_PROGRESS = 200;
 
@@ -90,7 +99,7 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
 
     /** What pipes and hoppers see from {@code side} (null: everything). */
     public IItemHandler itemHandler(@Nullable Direction side) {
-        return itemHandler;
+        return side == Direction.DOWN ? bottomHandler : itemHandler;
     }
 
     @Override

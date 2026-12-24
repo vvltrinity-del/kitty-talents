@@ -243,6 +243,7 @@ public class KittyWardenArenaGameTests {
         net.minecraft.world.entity.LivingEntity target = c.getTarget();
         ItemStack weapon = c.getEquippedWeapon();
         return "  target " + (target == null ? "none" : String.format("%.0f blocks%s%s", target.distanceTo(c), target.isAlive() ? "" : " dead", c.getSensing().hasLineOfSight(target) ? "" : " unseen"))
+                + (c.level() instanceof net.minecraft.server.level.ServerLevel sl && !sl.isPositionEntityTicking(c.blockPosition()) ? " FROZEN: outside the loaded chunks" : "") + ", at " + c.blockPosition().toShortString() + " age " + c.tickCount
                 + ", mode " + c.getCatMode() + (TacZCompat.isGun(weapon) ? ", " + TacZCompat.getAmmoCount(weapon) + " rounds" + (TacZCompat.isReloading(c) ? " reloading" : "") : ", " + weapon)
                 + ", " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList();
     }
@@ -265,6 +266,9 @@ public class KittyWardenArenaGameTests {
         owner.setInvulnerable(true); // Wardens skip invulnerable targets, so they all go for the cat
         List<String> notes = new ArrayList<>();
         TalentedCat cat = buildMaxedCat(h, owner, gun, notes);
+        // A cat that leaps out of the test's own chunks would freeze there: keep the neighbours loaded too.
+        var middle = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(16, 2, 16)));
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) h.getLevel().setChunkForced(middle.x + x, middle.z + z, true);
 
         List<Warden> wardens = new ArrayList<>();
         for (int i = 0; i < WARDENS; i++) {
