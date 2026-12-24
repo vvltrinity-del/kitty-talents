@@ -1,5 +1,8 @@
 # Kitty Talents 6.1 (Minecraft 1.20.1, Forge 47)
 
+> This is the 1.20.1 Forge branch. Minecraft 1.21.1 (NeoForge) is on
+> [main](https://github.com/vvltrinity-del/kitty-talents); the other versions have branches of their own.
+
 Kitty Talents turns cats into trainable companions. They level up, learn talents, wear gear, fight with their own
 moves, work jobs, breed into stronger production tiers, and you can take direct control of one with **Twine**.
 Kittens grow up, every cat has a personality, and the bond between you and a cat grows as you spend time together.
@@ -127,6 +130,6 @@ own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.c
 
 ## Installing
 
-Put the compile-time jars listed in [libs/README.md](libs/README.md) into `libs/`, then build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.1.0.jar` in your `mods` folder with
+Put the compile-time jars listed in [libs/README.md](libs/README.md) into `libs/`, then build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.1.2.jar` in your `mods` folder with
 Forge 1.20.1 (47.x). Server and clients must run the same build. Worlds from earlier versions load as they are.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

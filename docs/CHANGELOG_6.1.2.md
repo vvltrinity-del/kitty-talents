@@ -1,4 +1,4 @@
-# Kitty Talents 6.1.2 (draft)
+# Kitty Talents 6.1.2
 
 ## Modded armor looks like cat armor
 6.1.0 drew modded armor (and resource-pack retextures) from the armor's own texture by squeezing each face of the
@@ -12,3 +12,8 @@ Dyeable modded armor stays grey and takes its dye. Generated textures are rebuil
 - `CatArmorRecolor` (palette + recolour, unit tested) replaces `CatArmorUvRemap`; `CatArmorTextures` finds the item's
   texture and caches results.
 - Render matrix: drop the Deeper Darker jar into `run-render/devmods` for `18_armor_modded_warden` / `_resonarium`.
+
+## Neko Night buffs end at sunrise
+Monsters that spawned during a Neko Night kept Strength, Speed and Resistance for up to 10 minutes after sunrise. The buffs
+now come off at sunrise, and a monster that was unloaded then loses them when it next loads. Effects a monster got from
+anything else stay.
