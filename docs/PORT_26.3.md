@@ -1,26 +1,28 @@
 # Kitty Talents on Minecraft 26.3
 
-> **Minecraft 26.3 (Wilderness Bound) · Forge 66.1.8 · Java 25.** Branch `mc-26.3`. The 1.20.1 version stays on `main`.
+> **Minecraft 26.3 (Wilderness Bound) · Forge 66.1.8 · Java 25.** Branch `mc-26.3`. `main` is the 1.21.1 version.
 
-This is a port of **Kitty Talents 6.1.1** from Forge 1.20.1 to Forge 26.3. The talents, worker jobs, combat, Twine, cat
-care, blocks, companion screens, cinematics, Producer Stick recovery and modded armor rendering match 6.1.1; the code
+This is a port of **Kitty Talents 6.1.2** from Forge 1.20.1 to Forge 26.3. The talents, worker jobs, combat, Twine, cat
+care, blocks, companion screens, cinematics, Producer Stick recovery and modded armor rendering match the main version; the code
 underneath was moved to the new Minecraft 26.3 APIs.
 
-## What's included up to 6.1.1
+## What's included up to 6.1.2
 
 - **5.1–5.3:** Smelter Upgrade (`upgrade_smelter`), habitat catalysts and multi-output rolling, morning gift guards, portal follower transfer, `GUARD_BASE` patrol/perch/defense AI, `CARE`/`RESET_STATS` co-owner permissions, Advanced Netherite cat armor textures, and improved Habitat screen energy bar and tooltips.
 - **6.0–6.0.1:** Cinematics, Impact Frames, Cutscene Director, Cat Emotes (`H` key + `/ktcinematics`, `/ktemote`), Tactical Visor / Kitsune Mask / Combat Bandana accessories, Captain Focus-Fire squad combos, wall-safe targeting, smooth AI speed easing, Nine Lives / Guardian Revive triggers, and packet title clamping.
 - **6.1.0:**
   - Armor enchantments work natively on 26.3 (`EnchantmentHelper.runIterationOnEquipment` reads `getItemBySlot`); removed gear double-counting and flat `+4` weapon bonus; applied full 6.1.0 combat rebalance.
-  - Modded armor and resource-pack retextures on cats via `DataComponents.EQUIPPABLE`, `EquipmentAssetManager`, and `CatArmorUvRemap`.
+  - Modded armor and resource-pack retextures on cats via `DataComponents.EQUIPPABLE`, `EquipmentAssetManager` (recoloured since 6.1.2, see below).
   - Cross-dimension Producer Stick (`To Self` / `To Bed`) with zero-loss `Rebuild` from `CatDirectory` snapshots and `KTGeneration` anti-duplication tombstones.
   - Safe removal fixes: late-loading Habitats release housed cats in removal mode and forced chunks are released on server stop.
 - **6.1.1:** fixes for port bugs the 26.3 GameTests found (Producer Stick Rebuild on loaded cats, hit cooldown and dodge, kitten hitbox, Habitat extras, never-cast ability cooldowns); see `docs/CHANGELOG_6.1.1.md`.
+- **6.1.2:** modded armor is the hand-made cat armor in that set's own colours (`CatArmorRecolor`), Neko Night buffs end at
+  sunrise, blocks respond to an empty hand, safer menus, whole-body emotes; see `docs/CHANGELOG_6.1.2.md`.
 
 ## Build
 
 ```
-JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.1.jar
+JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.2.jar
 ./gradlew runServer                       # dev server in run-server/
 ./gradlew runClient -PtestWorld=<save>    # dev client, optionally straight into run/saves/<save>
 ```

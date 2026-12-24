@@ -48,6 +48,9 @@ public class NekoNightManager {
     /** Clock time each active Neko Night started at; it ends at the first morning (23500) after that. */
     private static final Map<ResourceKey<Level>, Long> STARTED_AT = new ConcurrentHashMap<>();
 
+    /** Marks a monster that got the Neko Night buffs, so they can be taken off again at sunrise. */
+    static final String BUFF_TAG = "kittytalents_neko_night_buff";
+
     /** The first morning (time of day 23500) after {@code start}. */
     static long morningAfter(long start) {
         long dayStart = Math.floorDiv(start, 24000L) * 24000L;
@@ -106,6 +109,10 @@ public class NekoNightManager {
     public static void stopNekoNight(ServerLevel level) {
         STARTED_AT.remove(level.dimension());
         if (ACTIVE_DIMENSIONS.remove(level.dimension())) {
+            // The buffs are 10-minute potion effects; take them off loaded monsters now (unloaded ones lose them on load).
+            for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof Monster monster) clearBuffs(monster);
+            }
             Component alert = Component.literal("[Neko Night] ").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD)
                     .append(Component.literal("The morning sun rises, and the spirits of Neko Night fade away...").withStyle(ChatFormatting.AQUA));
             for (ServerPlayer player : level.players()) {
@@ -181,7 +188,12 @@ public class NekoNightManager {
 
     @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (event.loadedFromDisk() || event.getLevel().isClientSide()) return;
+        if (event.getLevel().isClientSide()) return;
+        if (event.loadedFromDisk()) {
+            // A monster buffed last Neko Night that was unloaded at sunrise.
+            if (event.getEntity() instanceof Monster monster && !isNekoNight(event.getLevel())) clearBuffs(monster);
+            return;
+        }
         Level level = event.getLevel();
 
         if (event.getEntity() instanceof TalentedCat cat) {
@@ -191,6 +203,7 @@ public class NekoNightManager {
             monster.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 12000, 0, false, true));
             monster.addEffect(new MobEffectInstance(MobEffects.SPEED, 12000, 0, false, true));
             monster.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 12000, 0, false, true));
+            monster.addTag(BUFF_TAG);
         }
     }
 
@@ -212,5 +225,13 @@ public class NekoNightManager {
         if (event.getEntity() instanceof Enemy) {
             event.setAmount(event.getAmount() * 0.85F);
         }
+    }
+
+    /** Takes the Neko Night buffs off a monster that got them; other monsters are left alone. */
+    static void clearBuffs(Monster monster) {
+        if (!monster.removeTag(BUFF_TAG)) return;
+        monster.removeEffect(MobEffects.STRENGTH);
+        monster.removeEffect(MobEffects.SPEED);
+        monster.removeEffect(MobEffects.RESISTANCE);
     }
 }

@@ -21,7 +21,6 @@ import net.minecraft.world.item.Items;
 
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.equipment.Equippable;
 
 import javax.annotation.Nullable;
@@ -107,10 +106,10 @@ public class TalentedCatArmorLayer extends KTCatLayer {
     }
 
     /**
-     * Renders the piece with a cat-shaped copy of its own equipment armor texture ({@link CatArmorTextures}) when that
-     * is the better look: always for armor we have no hand-made cat texture for (modded materials), and for vanilla
-     * and Advanced Netherite materials when a resource pack replaces the equipment texture, unless the pack also ships
-     * its own {@code kittytalents} cat texture. Returns false to use the built-in cat textures.
+     * Renders the piece with a cat texture generated in its own armor's colours ({@link CatArmorTextures}) when that is
+     * the better look: always for armor we have no hand-made cat texture for (modded materials), and for vanilla and
+     * Advanced Netherite materials when a resource pack replaces the armor texture, unless the pack also ships its own
+     * {@code kittytalents} cat texture. Returns false to use the built-in cat textures.
      */
     private boolean renderFromItemTexture(PoseStack poseStack, KTBuffers buffer, int packedLight,
                                           ItemStack stack, EquipmentSlot slot, KTCatModel model) {
@@ -127,23 +126,18 @@ public class TalentedCatArmorLayer extends KTCatLayer {
                 return false;
             }
         }
-        boolean renderedAny = false;
+        // Only the first layer the player would see: a generated texture is a full shell, so a second one (leather's
+        // overlay) would cover the dye. Dyeable armor ships a grey base texture and takes the dye like leather.
         for (EquipmentClientInfo.Layer layer : layers) {
-            Identifier source = layer.getTextureLocation(layerType);
-            Optional<Identifier> tex = CatArmorTextures.catTexture(source, slot);
+            int color = CatArmorTextures.tint(layer, stack);
+            if (color == 0) continue;
+            Optional<Identifier> tex = CatArmorTextures.catTexture(layer.getTextureLocation(layerType));
             if (tex.isEmpty()) continue;
-            float r = 1.0F, g = 1.0F, b = 1.0F;
-            if (layer.dyeable().isPresent()) {
-                int defaultColor = layer.dyeable().get().colorWhenUndyed().orElse(0xFFFFFF);
-                int color = DyedItemColor.getOrDefault(stack, defaultColor);
-                r = (float) (color >> 16 & 255) / 255.0F;
-                g = (float) (color >> 8 & 255) / 255.0F;
-                b = (float) (color & 255) / 255.0F;
-            }
-            renderModel(poseStack, buffer, packedLight, !renderedAny && stack.hasFoil(), model, r, g, b, tex.get());
-            renderedAny = true;
+            renderModel(poseStack, buffer, packedLight, stack.hasFoil(), model, (color >> 16 & 255) / 255.0F,
+                    (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, tex.get());
+            return true;
         }
-        return renderedAny;
+        return false;
     }
 
     private static final Set<String> VANILLA_MATERIALS = Set.of("leather", "chainmail", "iron", "gold", "diamond", "turtle_scute", "turtle", "netherite");
