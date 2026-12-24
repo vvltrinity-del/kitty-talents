@@ -148,4 +148,33 @@ public class KittyPlaytestFixGameTests {
         h.assertTrue(saved.getActiveEffects().isEmpty(), "a monster loaded after sunrise should lose the buffs, still had " + saved.getActiveEffects());
         h.succeed();
     }
+
+    /** A cat reloads its TaCZ gun with the ammo in its pouch. Does nothing without TaCZ (run with -PwithMods). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void testGunCatReloadsFromItsPouch(GameTestHelper h) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) {
+            h.succeed();
+            return;
+        }
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
+        c.setTame(true, true);
+        c.setCatMode(CatMode.STAY);
+        net.minecraft.world.item.ItemStack gun = com.kittytalents.compat.tacz.TacZCompat.makeGun(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tacz", "m107"));
+        com.kittytalents.compat.tacz.TacZCompat.setAmmoCount(gun, 0);
+        c.setEquippedWeapon(gun);
+        c.getAmmoPouch().setItem(0, WardenArenaTacz.ammo("50bmg", 30));
+        h.onEachTick(() -> {
+            // Like a cat with a target: ask again whenever no reload is running.
+            if (c.tickCount > 20 && com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(c.getEquippedWeapon()) == 0
+                    && !com.kittytalents.compat.tacz.TacZCompat.isReloading(c)) {
+                com.kittytalents.compat.tacz.TacZCompat.triggerReload(c, c.getEquippedWeapon());
+            }
+        });
+        h.succeedWhen(() -> {
+            int loaded = com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(c.getEquippedWeapon());
+            int left = c.getAmmoPouch().getItem(0).getCount();
+            h.assertTrue(loaded > 1 && left < 30, "30 rounds in the pouch: now " + loaded + " in the gun, " + left + " in the pouch");
+        });
+    }
 }

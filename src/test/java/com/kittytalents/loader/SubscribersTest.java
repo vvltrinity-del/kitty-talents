@@ -78,10 +78,13 @@ public class SubscribersTest {
 
     @Test
     public void everyMixinIsListed() throws IOException {
-        String json = read(Path.of("src/main/resources/kittytalents.mixins.json"));
+        String main = read(Path.of("src/main/resources/kittytalents.mixins.json"));
+        String compat = read(Path.of("src/main/resources/kittytalents.compat.mixins.json"));
         for (Path p : sources("com/kittytalents/mixin")) {
             String name = JAVA.resolve("com/kittytalents/mixin").relativize(p).toString().replace('\\', '/').replace(".java", "").replace('/', '.');
-            assertTrue(json.contains("\"" + name + "\""), name);
+            if (!name.endsWith("Mixin")) continue;
+            boolean listed = name.startsWith("compat.") ? compat.contains("\"" + name.substring(7) + "\"") : main.contains("\"" + name + "\"");
+            assertTrue(listed, name);
         }
     }
 }

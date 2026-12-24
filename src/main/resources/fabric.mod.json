@@ -18,7 +18,7 @@
     "jade": ["com.kittytalents.compat.jade.KittyJadePlugin"],
     "jei_mod_plugin": ["com.kittytalents.compat.jei.KittyJeiPlugin"]
   },
-  "mixins": ["kittytalents.mixins.json"],
+  "mixins": ["kittytalents.mixins.json", "kittytalents.compat.mixins.json"],
   "accessWidener": "kittytalents.accesswidener",
   "depends": {
     "fabricloader": ">=${min_loader_version}",
