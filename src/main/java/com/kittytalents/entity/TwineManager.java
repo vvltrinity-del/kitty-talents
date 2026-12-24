@@ -111,7 +111,7 @@ public final class TwineManager {
     public static void hideDormantBody(ServerPlayer player) {
         DormantBodyState state = DORMANT_BODY_STATES.computeIfAbsent(player.getUUID(), id -> new DormantBodyState(
                 player.isInvisible(), player.isInvulnerable(), player.isNoGravity(), player.noPhysics));
-        player.getPersistentData().put(BODY_TAG, state.toTag());
+        com.kittytalents.loader.Attachments.persistentData(player).put(BODY_TAG, state.toTag());
         player.setInvisible(true);
         player.setInvulnerable(true);
         player.setNoGravity(true);
@@ -130,17 +130,17 @@ public final class TwineManager {
         for (UUID body : DORMANT_BODY_STATES.keySet()) sessions.put(body, SESSIONS.getOrDefault(body, new UUID(0L, 0L)));
         var packet = new com.kittytalents.network.PacketSyncTwineBodies(sessions);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p.isFakePlayer()) continue;
+            if ((p instanceof com.kittytalents.loader.neoforge.common.util.FakePlayer)) continue;
             com.kittytalents.network.PacketHandler.sendToPlayer(packet, p);
         }
     }
 
     private static void restoreDormantBody(ServerPlayer player) {
         DormantBodyState state = DORMANT_BODY_STATES.remove(player.getUUID());
-        if (state == null && player.getPersistentData().contains(BODY_TAG)) {
-            state = DormantBodyState.fromTag(player.getPersistentData().getCompound(BODY_TAG));
+        if (state == null && com.kittytalents.loader.Attachments.persistentData(player).contains(BODY_TAG)) {
+            state = DormantBodyState.fromTag(com.kittytalents.loader.Attachments.persistentData(player).getCompound(BODY_TAG));
         }
-        player.getPersistentData().remove(BODY_TAG);
+        com.kittytalents.loader.Attachments.persistentData(player).remove(BODY_TAG);
         broadcastBodies(player.getServer());
         if (state == null) return;
         state.applyTo(player);
@@ -156,11 +156,11 @@ public final class TwineManager {
      */
     public static void restoreOnLogin(ServerPlayer player) {
         if (isPlayerTwined(player.getUUID())) return;
-        if (player.getPersistentData().contains(BODY_TAG)) {
+        if (com.kittytalents.loader.Attachments.persistentData(player).contains(BODY_TAG)) {
             KittyTalents.LOGGER.info("[Twine] restoring {}'s body flags left over from an unfinished Twine session", player.getGameProfile().getName());
             DORMANT_BODY_STATES.remove(player.getUUID());
-            DormantBodyState.fromTag(player.getPersistentData().getCompound(BODY_TAG)).applyTo(player);
-            player.getPersistentData().remove(BODY_TAG);
+            DormantBodyState.fromTag(com.kittytalents.loader.Attachments.persistentData(player).getCompound(BODY_TAG)).applyTo(player);
+            com.kittytalents.loader.Attachments.persistentData(player).remove(BODY_TAG);
         }
     }
 

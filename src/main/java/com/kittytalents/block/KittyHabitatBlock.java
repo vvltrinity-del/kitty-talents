@@ -126,7 +126,7 @@ public class KittyHabitatBlock extends BaseEntityBlock {
 
             // Open Habitat Menu GUI
             if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                com.kittytalents.loader.Menus.open(serverPlayer, new net.minecraft.world.SimpleMenuProvider(
                         (id, inv, p) -> new com.kittytalents.inventory.KittyHabitatMenu(id, inv, habitat),
                         Component.literal("Kitty Production Habitat")
                 ), pos);

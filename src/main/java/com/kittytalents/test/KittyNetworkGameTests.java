@@ -19,8 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.DyeColor;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.neoforge.gametest.GameTestHolder;
+import com.kittytalents.loader.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Phase 7: malicious-packet tests. Each packet's server handler ({@code apply}) is fed what a modified client could
@@ -317,7 +317,7 @@ public class KittyNetworkGameTests {
         h.assertFalse(TwineManager.isPlayerTwined(p.getUUID()), "player still twined " + when);
         h.assertFalse(c.isTwined(), "cat still twined " + when);
         h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "body not restored " + when);
-        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || p.getPersistentData().contains(TwineManager.BODY_TAG), "body record left " + when);
+        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || com.kittytalents.loader.Attachments.persistentData(p).contains(TwineManager.BODY_TAG), "body record left " + when);
     }
 
     private static TalentedCat twine(GameTestHelper h, ServerPlayer p, BlockPos pos) {
@@ -350,17 +350,17 @@ public class KittyNetworkGameTests {
     public static void testTwineEndsOnPlayerDeathLogoutAndDimensionChange(GameTestHelper h) {
         TestPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
-            var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            var bus = com.kittytalents.loader.neoforge.common.NeoForge.EVENT_BUS;
             TalentedCat a = twine(h, p, new BlockPos(2, 2, 2));
-            bus.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().genericKill()));
+            bus.post(new com.kittytalents.loader.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().genericKill()));
             assertRestored(h, p, a, "after the player died");
 
             TalentedCat b = twine(h, p, new BlockPos(4, 2, 2));
-            bus.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+            bus.post(new com.kittytalents.loader.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
             assertRestored(h, p, b, "after logout");
 
             TalentedCat c = twine(h, p, new BlockPos(2, 2, 4));
-            bus.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,
+            bus.post(new com.kittytalents.loader.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,
                     net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER));
             assertRestored(h, p, c, "after a dimension change");
             h.succeed();
@@ -395,10 +395,10 @@ public class KittyNetworkGameTests {
         TestPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
             TwineManager.hideDormantBody(p); // what a session does, then the server "crashes" before ending it
-            h.assertTrue(p.isInvisible() && p.isInvulnerable() && p.getPersistentData().contains(TwineManager.BODY_TAG), "body should be hidden");
+            h.assertTrue(p.isInvisible() && p.isInvulnerable() && com.kittytalents.loader.Attachments.persistentData(p).contains(TwineManager.BODY_TAG), "body should be hidden");
             TwineManager.restoreOnLogin(p);
             h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "login did not restore the body");
-            h.assertFalse(p.getPersistentData().contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
+            h.assertFalse(com.kittytalents.loader.Attachments.persistentData(p).contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
             h.succeed();
         } finally {
             leave(h, p);

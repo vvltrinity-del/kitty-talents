@@ -1,14 +1,13 @@
 package com.kittytalents.client.twine;
 
 import com.kittytalents.network.PacketSyncTwineBodies;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.neoforge.client.event.ClientPlayerNetworkEvent;
+import com.kittytalents.loader.neoforge.client.event.RenderPlayerEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 /** A Twined player's dormant body is not drawn at all: no model, armor, held items, cape or name tag. */
-@net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineBodyHider {
     private TwineBodyHider() {}
 

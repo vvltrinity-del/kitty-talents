@@ -1,7 +1,7 @@
 package com.kittytalents.util;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.loading.FMLEnvironment;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.fml.loading.FMLEnvironment;
 
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;

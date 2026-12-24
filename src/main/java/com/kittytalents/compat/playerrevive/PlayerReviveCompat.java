@@ -1,7 +1,7 @@
 package com.kittytalents.compat.playerrevive;
 
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.fml.ModList;
+import com.kittytalents.loader.fml.ModList;
 import java.lang.reflect.Method;
 
 public class PlayerReviveCompat {
@@ -28,12 +28,12 @@ public class PlayerReviveCompat {
     public static boolean isBleeding(Player player) {
         if (player == null) return false;
         if (!isLoaded()) {
-            return player.getPersistentData().getBoolean("playerrevive:bleeding");
+            return com.kittytalents.loader.Attachments.persistentData(player).getBoolean("playerrevive:bleeding");
         }
         try {
             return (boolean) isBleedingMethod.invoke(null, player);
         } catch (Exception e) {
-            return player.getPersistentData().getBoolean("playerrevive:bleeding");
+            return com.kittytalents.loader.Attachments.persistentData(player).getBoolean("playerrevive:bleeding");
         }
     }
 
@@ -48,8 +48,7 @@ public class PlayerReviveCompat {
                 // Ignore fallback to generic revive
             }
         }
-        player.setForcedPose(null);
-        player.getPersistentData().remove("playerrevive:bleeding");
+        com.kittytalents.loader.Attachments.persistentData(player).remove("playerrevive:bleeding");
         if (player.getHealth() < 4.0F) {
             player.setHealth(10.0F);
         }

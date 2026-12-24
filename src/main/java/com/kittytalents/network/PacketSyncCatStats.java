@@ -3,7 +3,7 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.loader.api.distmarker.Dist;
 import com.kittytalents.util.DistExecutor;
 
 public class PacketSyncCatStats extends PacketBase {

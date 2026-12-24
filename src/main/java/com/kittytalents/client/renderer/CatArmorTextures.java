@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Generated cat armor textures, so modded armor and resource-pack retextures show on a Talented Cat in their own
@@ -35,7 +36,7 @@ public final class CatArmorTextures {
     private CatArmorTextures() {}
 
     /** Packs whose files count as "not retextured": the game itself and mod jars. */
-    private static final Set<String> BUILT_IN_PACKS = Set.of("vanilla", "mod_resources");
+    private static final Set<String> BUILT_IN_PACKS = Set.of("vanilla", "mod_resources", "fabric");
 
     private static final Map<ResourceLocation, Optional<Generated>> REMAPPED = new HashMap<>();
     private static final Map<ResourceLocation, Boolean> PACK_OVERRIDES = new HashMap<>();
@@ -61,7 +62,7 @@ public final class CatArmorTextures {
     public static int tint(LivingEntity entity, ItemStack stack) {
         var layer = layer(stack, null);
         if (layer == null) return -1;
-        var extensions = net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(stack);
+        var extensions = com.kittytalents.loader.neoforge.client.extensions.common.IClientItemExtensions.of(stack);
         int color = extensions.getArmorLayerTintColor(stack, entity, layer, 0, extensions.getDefaultDyeColor(stack));
         return color == 0 ? -1 : color; // 0 means "skip this layer" for a player; the cat has no other layer to show
     }
@@ -73,7 +74,7 @@ public final class CatArmorTextures {
     public static ResourceLocation humanoidTexture(Entity entity, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
         var layer = layer(stack, type);
         if (layer == null) return NO_TEXTURE;
-        return net.neoforged.neoforge.client.ClientHooks.getArmorTexture(entity, stack, layer, slot == EquipmentSlot.LEGS, slot);
+        return com.kittytalents.loader.neoforge.client.ClientHooks.getArmorTexture(entity, stack, layer, slot == EquipmentSlot.LEGS, slot);
     }
 
     private static final ResourceLocation NO_TEXTURE = ResourceLocation.fromNamespaceAndPath("kittytalents", "none");
@@ -88,16 +89,16 @@ public final class CatArmorTextures {
     public static boolean isPackOverride(ResourceLocation loc) {
         return PACK_OVERRIDES.computeIfAbsent(loc, l -> Minecraft.getInstance().getResourceManager().getResource(l)
                 .map(Resource::sourcePackId)
-                .map(CatArmorTextures::isRetexturePack)
+                .map(id -> isRetexturePack(id, id2 -> net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(id2)))
                 .orElse(false));
     }
 
     /**
-     * Whether a pack with this id retextures things, rather than being the game or a mod's own files. NeoForge calls a
-     * mod jar {@code mod/<modid>} and an optional resource pack bundled in a mod {@code mod/<modid>:<path>}.
+     * Whether a pack with this id retextures things, rather than being the game or a mod's own files. Fabric names a
+     * mod's pack after the mod ({@code isMod}); an optional resource pack bundled in a mod has a path in its id.
      */
-    public static boolean isRetexturePack(String id) {
-        return !BUILT_IN_PACKS.contains(id) && !(id.startsWith("mod/") && id.indexOf(':') < 0);
+    public static boolean isRetexturePack(String id, Predicate<String> isMod) {
+        return !BUILT_IN_PACKS.contains(id) && !isMod.test(id);
     }
 
     /** The hand-made cat texture that generated ones are recoloured from (a resource pack may replace it). */

@@ -14,7 +14,7 @@ public final class CaptainRecord extends SavedData {
     private final Map<UUID, UUID> captainOf = new HashMap<>();
 
     public static CaptainRecord get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(CaptainRecord::new, (tag, registries) -> load(tag)), NAME);
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(CaptainRecord::new, (tag, registries) -> load(tag), null), NAME);
     }
 
     private static CaptainRecord load(CompoundTag tag) {

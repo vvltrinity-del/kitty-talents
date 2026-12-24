@@ -23,13 +23,12 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.neoforge.client.event.ClientPlayerNetworkEvent;
+import com.kittytalents.loader.neoforge.client.event.InputEvent;
+import com.kittytalents.loader.neoforge.client.event.MovementInputUpdateEvent;
+import com.kittytalents.loader.neoforge.client.event.RegisterKeyMappingsEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -37,7 +36,7 @@ import org.lwjgl.glfw.GLFW;
  * jump / pounce / dodge locally, and sending {@link PacketTwineInput} to the server (which is authoritative).
  * The player's own movement is suppressed and vanilla entity attacks are cancelled while twined.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineInput {
     public static KeyMapping KEY_TWINE;
     public static KeyMapping KEY_UNTWINE;
@@ -107,7 +106,7 @@ public final class TwineInput {
     }
 
     @SubscribeEvent
-    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+    public static void onClientTick(com.kittytalents.loader.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);

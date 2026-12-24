@@ -30,12 +30,12 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.wrapper.RangedWrapper;
+import com.kittytalents.loader.neoforge.common.Tags;
+import com.kittytalents.loader.neoforge.energy.EnergyStorage;
+import com.kittytalents.loader.neoforge.energy.IEnergyStorage;
+import com.kittytalents.loader.neoforge.items.IItemHandler;
+import com.kittytalents.loader.neoforge.items.ItemStackHandler;
+import com.kittytalents.loader.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +51,7 @@ import java.util.UUID;
  * 8 = Food Input
  * 9 = Catalyst Input
  */
-public class KittyHabitatBlockEntity extends BlockEntity {
+public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytalents.loader.LoadAware {
     public static final int SLOT_FOOD_IN = 8;
     public static final int SLOT_CATALYST_IN = 9;
     public static final int TOTAL_SLOTS = 10;
@@ -347,7 +347,6 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     @Override
     public void onLoad() {
-        super.onLoad();
         com.kittytalents.core.living.HabitatModifiers.loaded(level, worldPosition);
     }
 
@@ -359,7 +358,6 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     @Override
     public void onChunkUnloaded() {
-        super.onChunkUnloaded();
         com.kittytalents.core.living.HabitatModifiers.unloaded(level, worldPosition);
     }
     public CompoundTag getStoredCatTag() { return storedCat; }

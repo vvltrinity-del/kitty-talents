@@ -9,8 +9,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import com.kittytalents.loader.ItemExt;
+import com.kittytalents.loader.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 public class TreatOvenMenu extends AbstractContainerMenu {
@@ -73,7 +73,7 @@ public class TreatOvenMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (stackInSlot.getBurnTime(null) > 0) {
+                if (ItemExt.burnTime(stackInSlot) > 0) {
                     if (!this.moveItemStackTo(stackInSlot, TreatOvenBlockEntity.SLOT_FUEL, TreatOvenBlockEntity.SLOT_FUEL + 1, false) &&
                         !this.moveItemStackTo(stackInSlot, 0, 3, false)) {
                         return ItemStack.EMPTY;

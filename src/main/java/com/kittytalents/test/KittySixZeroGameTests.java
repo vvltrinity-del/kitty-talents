@@ -23,8 +23,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.neoforge.gametest.GameTestHolder;
+import com.kittytalents.loader.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 

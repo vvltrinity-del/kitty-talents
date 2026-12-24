@@ -114,7 +114,7 @@ public class CatFoodHelper {
         }
 
         // Fallback for any vanilla edible food item
-        FoodProperties props = stack.getItem().getFoodProperties(stack, null);
+        FoodProperties props = com.kittytalents.loader.ItemExt.food(stack);
         if (props != null) {
             int nutrition = props.nutrition();
             float sat = props.saturation();

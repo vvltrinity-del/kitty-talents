@@ -4,10 +4,10 @@ import com.kittytalents.KittyTalents;
 import com.kittytalents.inventory.CatPackMenu;
 import com.kittytalents.inventory.CatTalentMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.kittytalents.loader.neoforge.common.extensions.IMenuTypeExtension;
+import com.kittytalents.loader.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import com.kittytalents.loader.neoforge.registries.DeferredHolder;
 
 public class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =

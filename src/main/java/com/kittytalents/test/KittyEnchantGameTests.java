@@ -12,8 +12,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.neoforge.gametest.GameTestHolder;
+import com.kittytalents.loader.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * 6.1: armor enchantments work on cats (they used to do nothing), and worn gear is counted once (armor used to be
@@ -37,7 +37,7 @@ public class KittyEnchantGameTests {
 
     private static ItemStack enchanted(net.minecraft.world.item.Item item, net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> ench, int level) {
         ItemStack s = new ItemStack(item);
-        return com.kittytalents.util.Enchants.enchant(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().registryAccess(), s, ench, level);
+        return com.kittytalents.util.Enchants.enchant(com.kittytalents.loader.neoforge.server.ServerLifecycleHooks.getCurrentServer().registryAccess(), s, ench, level);
     }
 
     /** Worn armor and a held sword reach the attributes through vanilla's modifiers, exactly once. */

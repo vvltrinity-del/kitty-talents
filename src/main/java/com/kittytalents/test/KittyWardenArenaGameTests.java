@@ -28,11 +28,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.neoforge.common.NeoForge;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDamageEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.neoforge.gametest.GameTestHolder;
+import com.kittytalents.loader.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -100,7 +100,7 @@ public class KittyWardenArenaGameTests {
             noDigging(ws[i]);
             ws[i].increaseAngerAt(targets[i], 150, false);
         }
-        Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> onAttack = e -> {
+        Consumer<com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent> onAttack = e -> {
             for (int i = 0; i < 3; i++) if (e.getEntity() == targets[i]) {
                 attacks[i]++;
                 notes.add(String.format("ATTACK on %s: %.1f from %s (%s) canceled=%s", names[i], e.getAmount(),
@@ -108,15 +108,15 @@ public class KittyWardenArenaGameTests {
                         e.getSource().getMsgId(), e.isCanceled()));
             }
         };
-        Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> onHurt = e -> {
+        Consumer<com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent> onHurt = e -> {
             for (int i = 0; i < 3; i++) if (e.getEntity() == targets[i]) hurts[i]++;
         };
         Consumer<LivingDamageEvent.Pre> onDamage = e -> {
             for (int i = 0; i < 3; i++) if (e.getEntity() == targets[i]) damages[i]++;
         };
-        NeoForge.EVENT_BUS.addListener(onAttack);
-        NeoForge.EVENT_BUS.addListener(onHurt);
-        NeoForge.EVENT_BUS.addListener(onDamage);
+        NeoForge.EVENT_BUS.addListener(com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent.class, onAttack);
+        NeoForge.EVENT_BUS.addListener(com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent.class, onHurt);
+        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Pre.class, onDamage);
         int[] tick = {0};
         h.onEachTick(() -> {
             if (tick[0] < 0) return;
@@ -153,7 +153,7 @@ public class KittyWardenArenaGameTests {
     @SuppressWarnings("unchecked")
     private static ItemStack enchanted(ItemStack stack, Object... enchantAndLevel) {
         for (int i = 0; i < enchantAndLevel.length; i += 2) {
-            com.kittytalents.util.Enchants.enchant(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().registryAccess(), stack,
+            com.kittytalents.util.Enchants.enchant(com.kittytalents.loader.neoforge.server.ServerLifecycleHooks.getCurrentServer().registryAccess(), stack,
                     (net.minecraft.resources.ResourceKey<Enchantment>) enchantAndLevel[i], (Integer) enchantAndLevel[i + 1]);
         }
         stack.set(net.minecraft.core.component.DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(true));
@@ -281,8 +281,8 @@ public class KittyWardenArenaGameTests {
                 if (isCat(e.getSource().getEntity(), cat)) t.catKills++; else t.otherDeaths++;
             }
         };
-        NeoForge.EVENT_BUS.addListener(onDamage);
-        NeoForge.EVENT_BUS.addListener(onDeath);
+        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Pre.class, onDamage);
+        NeoForge.EVENT_BUS.addListener(LivingDeathEvent.class, onDeath);
 
         float[] prevHp = {cat.getHealth()};
         h.onEachTick(() -> {

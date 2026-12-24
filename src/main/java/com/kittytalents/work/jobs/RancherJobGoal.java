@@ -129,7 +129,10 @@ public class RancherJobGoal extends AbstractCatJobGoal {
 
         // Shear Sheep
         if (targetAnimal instanceof Sheep sheep && sheep.readyForShearing()) {
-            List<ItemStack> woolDrops = sheep.onSheared(null, new ItemStack(Items.SHEARS), sl, sheep.blockPosition());
+            // Vanilla's shear() drops the wool on the ground; the cat keeps it (1 to 3, as vanilla).
+            List<ItemStack> woolDrops = List.of(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace(sheep.getColor().getName() + "_wool")), 1 + sheep.getRandom().nextInt(3)));
+            sl.playSound(null, sheep, net.minecraft.sounds.SoundEvents.SHEEP_SHEAR, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
             sheep.setSheared(true);
             for (ItemStack w : woolDrops) {
                 if (cat.getJobData().getFilter().matches(w)) {

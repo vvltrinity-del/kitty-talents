@@ -29,9 +29,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.neoforge.event.entity.player.PlayerWakeUpEvent;
+import com.kittytalents.loader.neoforge.gametest.GameTestHolder;
+import com.kittytalents.loader.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
@@ -81,7 +81,7 @@ public class KittyFiveOneOneGameTests {
             h.assertTrue(itemsNear(h, fp) == 1, "one gift after the night, got " + itemsNear(h, fp));
             ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, false));
             h.assertTrue(itemsNear(h, fp) == 1, "a second wake the same day must not gift again, got " + itemsNear(h, fp));
-            fp.getPersistentData().putLong(ForgeEvents.GIFT_DAY_KEY, h.getLevel().getDayTime() / 24000L - 1); // last gifts: yesterday
+            com.kittytalents.loader.Attachments.persistentData(fp).putLong(ForgeEvents.GIFT_DAY_KEY, h.getLevel().getDayTime() / 24000L - 1); // last gifts: yesterday
             ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, false));
             h.assertTrue(itemsNear(h, fp) == 2, "the next morning gifts again, got " + itemsNear(h, fp));
             h.succeed();

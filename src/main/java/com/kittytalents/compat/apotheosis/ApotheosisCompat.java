@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.neoforged.fml.ModList;
+import com.kittytalents.loader.fml.ModList;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 public class ApotheosisCompat {

@@ -9,7 +9,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.kittytalents.loader.neoforge.network.handling.IPayloadContext;
 
 import javax.annotation.Nullable;
 
@@ -40,9 +40,9 @@ public abstract class PacketBase implements CustomPacketPayload {
         return PacketHandler.typeOf(getClass());
     }
 
-    /** NeoForge calls this on the receiving side's main thread. */
+    /** Called on the receiving side's main thread. */
     final void handle(IPayloadContext ctx) {
-        if (ctx.flow().isServerbound()) {
+        if (ctx.flow() == net.minecraft.network.protocol.PacketFlow.SERVERBOUND) {
             if (ctx.player() instanceof ServerPlayer sender) handleServer(sender);
         } else {
             handleClient();

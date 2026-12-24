@@ -130,7 +130,7 @@ public class CatFoodBowlBlock extends BaseEntityBlock {
 
             if (!level.isClientSide) {
                 if (player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.openMenu(bowl, pos);
+                    com.kittytalents.loader.Menus.open(serverPlayer, bowl, pos);
                 }
                 return InteractionResult.CONSUME;
             }

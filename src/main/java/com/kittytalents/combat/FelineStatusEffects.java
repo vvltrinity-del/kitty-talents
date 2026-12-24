@@ -7,11 +7,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.neoforge.event.entity.EntityJoinLevelEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.Set;
 import java.util.UUID;
@@ -22,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Statuses are backed by the Forge capability {@link FelineStatusProvider#CAPABILITY}
  * rather than persistent mob NBT, avoiding leftover data on saved mobs.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents")
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = "kittytalents")
 public class FelineStatusEffects {
     private static final Set<UUID> TRACKED_ENTITIES = ConcurrentHashMap.newKeySet();
     private static final String LEGACY_NBT_STATUSES = "FelineStatuses";
@@ -127,7 +126,7 @@ public class FelineStatusEffects {
     }
 
     @SubscribeEvent
-    public static void onLivingTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
+    public static void onLivingTick(com.kittytalents.loader.neoforge.event.tick.EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof LivingEntity entity)) return;
         if (entity.level().isClientSide || !entity.isAlive() || entity.isRemoved()) {
             if (entity.isRemoved()) {
@@ -241,7 +240,7 @@ public class FelineStatusEffects {
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity living) {
             // Clean legacy 3.0 persistent NBT and migrate if present
-            CompoundTag data = living.getPersistentData();
+            CompoundTag data = com.kittytalents.loader.Attachments.persistentData(living);
             if (data.contains(LEGACY_NBT_STATUSES)) {
                 CompoundTag legacy = data.getCompound(LEGACY_NBT_STATUSES);
                 FelineStatusProvider.of(living).deserializeNBT(living.registryAccess(), legacy);

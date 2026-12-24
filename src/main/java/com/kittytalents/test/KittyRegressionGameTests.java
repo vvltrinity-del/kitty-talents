@@ -23,8 +23,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.neoforge.gametest.GameTestHolder;
+import com.kittytalents.loader.neoforge.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -283,12 +283,12 @@ public class KittyRegressionGameTests {
     }
 
     /** Test-only RegisterCatGoalsEvent listener (the way an addon would use the API). */
-    @net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
+    @com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
     public static final class ApiListener {
-        @net.neoforged.bus.api.SubscribeEvent
+        @com.kittytalents.loader.bus.api.SubscribeEvent
         public static void addMarker(com.kittytalents.api.event.RegisterCatGoalsEvent event) {
             // GameTest runs only: this class ships in the jar, real games must not get the marker goal.
-            if (System.getProperty("neoforge.enabledGameTestNamespaces") == null) return;
+            if (!com.kittytalents.loader.neoforge.gametest.GameTestHooks.isGametestServer()) return;
             event.addGoal(com.kittytalents.api.CatGoalBand.NEEDS, new ApiMarkerGoal());
         }
     }

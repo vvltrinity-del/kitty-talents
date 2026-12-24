@@ -1,6 +1,6 @@
 package com.kittytalents.config;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.kittytalents.loader.neoforge.common.ModConfigSpec;
 
 /**
  * Per-player display & cinematics settings (config/kittytalents-client.toml).

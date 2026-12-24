@@ -4,7 +4,7 @@ import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.loader.api.distmarker.Dist;
 import com.kittytalents.util.DistExecutor;
 
 

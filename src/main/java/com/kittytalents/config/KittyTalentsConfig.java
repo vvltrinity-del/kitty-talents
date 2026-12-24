@@ -1,6 +1,6 @@
 package com.kittytalents.config;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import com.kittytalents.loader.neoforge.common.ModConfigSpec;
 
 public class KittyTalentsConfig {
     public static final ModConfigSpec COMMON_SPEC;

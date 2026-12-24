@@ -17,8 +17,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.bus.api.SubscribeEvent;
+import com.kittytalents.loader.neoforge.client.event.ViewportEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -103,7 +103,7 @@ public final class CutsceneDirector {
     }
 
     @SubscribeEvent
-    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+    public static void onClientTick(com.kittytalents.loader.neoforge.client.event.ClientTickEvent.Post event) {
         if (activeType == null) return;
         ageTicks++;
 
@@ -143,9 +143,9 @@ public final class CutsceneDirector {
     }
 
     @SubscribeEvent
-    public static void onRenderOverlay(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post event) {
+    public static void onRenderOverlay(com.kittytalents.loader.neoforge.client.event.RenderGuiLayerEvent.Post event) {
         if (activeType == null) return;
-        if (!event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) return;
+        if (!event.getName().equals(com.kittytalents.loader.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) return;
         if (!forcePreview && !KittyTalentsClientConfig.areCutscenesOn()) {
             activeType = null;
             return;

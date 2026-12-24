@@ -1,74 +1,53 @@
 plugins {
-    id 'java-library'
-    id 'idea'
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.151'
 }
 
-version = mod_version
+version = "${mod_version}+fabric"
 group = mod_group_id
 
-base { archivesName = "${mod_id}-neoforge-${minecraft_version}" }
+base { archivesName = "${mod_id}-fabric-${minecraft_version}" }
 
-// Minecraft 1.20.5+ ships Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java { toolchain.languageVersion = JavaLanguageVersion.of(java_version as int) }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-neoForge {
-    version = neo_version
-
+loom {
+    accessWidenerPath = file('src/main/resources/kittytalents.accesswidener')
     runs {
-        configureEach {
-            gameDirectory = project.file('run')
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-            logLevel = org.slf4j.event.Level.INFO
+        client {
+            runDir 'run'
+            if (project.hasProperty('testWorld')) {
+                programArgs '--quickPlaySingleplayer', project.property('testWorld').toString(), '--width', '1280', '--height', '720'
+            }
         }
-        client { client() }
-
+        server { runDir 'run-server' }
         // Offscreen "render matrix" of cat looks; writes PNGs to run-render/matrix and quits.
         // Needs a world named render_world in run-render/saves.
         renderMatrix {
             client()
-            gameDirectory = project.file('run-render')
-            systemProperty 'kittytalents.renderMatrix', project.file('run-render/matrix').absolutePath
-            programArguments.addAll '--quickPlaySingleplayer', 'render_world'
-        }
-        // Frame time with and without cats near the player, with a Java Flight Recorder profile.
-        perfScene {
-            client()
-            gameDirectory = project.file('run-render')
-            systemProperty 'kittytalents.perfScene', 'true'
-            systemProperty 'kittytalents.perfCats', (project.findProperty('perfCats') ?: '4').toString()
-            jvmArgument "-XX:StartFlightRecording=filename=${project.file('run-render/perf.jfr').absolutePath},settings=profile"
-            programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+            name 'Render Matrix'
+            runDir 'run-render'
+            vmArg "-Dkittytalents.renderMatrix=${file('run-render/matrix').absolutePath}"
+            programArgs '--quickPlaySingleplayer', 'render_world'
         }
         // Screenshots of the companion screen; writes run-render/screens and quits.
         screenShots {
             client()
-            gameDirectory = project.file('run-render')
-            systemProperty 'kittytalents.screenShots', project.file('run-render/screens').absolutePath
-            programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+            name 'Screen Shots'
+            runDir 'run-render'
+            vmArg "-Dkittytalents.screenShots=${file('run-render/screens').absolutePath}"
+            programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
-        server {
-            server()
-            gameDirectory = project.file('run-server')
-            programArgument '--nogui'
-        }
+        // All game tests on a fresh server: ./gradlew runGameTestServer (report in run-gametest/gametest-report.xml).
         gameTestServer {
-            type = 'gameTestServer'
-            gameDirectory = project.file('run-gametest')
-            if (project.hasProperty('wardenArena')) systemProperty 'kittytalents.wardenArena', (project.property('wardenArena') ?: 'true').toString()
+            server()
+            name 'Game Test Server'
+            runDir 'run-gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${file('run-gametest/gametest-report.xml')}"
         }
     }
-
-    mods {
-        "${mod_id}" { sourceSet sourceSets.main }
-    }
-
-    // Puts Minecraft and NeoForge on the unit test classpath.
-    addModdingDependenciesTo sourceSets.test
 }
 
 repositories {
@@ -79,62 +58,49 @@ repositories {
     mavenCentral()
 }
 
-def optionalMods = ["maven.modrinth:timeless-and-classics-zero:${tacz_version}", "maven.modrinth:jade:${jade_version}",
-                    "maven.modrinth:curios:${curios_version}", "maven.modrinth:jei:${jei_version}",
-                    "maven.modrinth:geckolib:${geckolib_version}"]
-// Only for the render matrix: Deeper and Darker, Advanced Netherite. (The Aether's Accessories crashes in dev runs.)
-def armorMods = ['maven.modrinth:deeperdarker:TuD0Zvi3', 'maven.modrinth:advanced-netherite:tsu9b2K9']
-
 dependencies {
-    optionalMods.each { compileOnly it }
-    // -PwithCompat: load the optional mods in dev runs too. -PrenderMods: TaCZ and mods with armor, for the pictures.
-    if (project.hasProperty('withCompat')) (optionalMods + "maven.modrinth:mezzconfig:${mezzconfig_version}").each { runtimeOnly it }
-    else if (project.hasProperty('renderMods')) ([optionalMods[0]] + armorMods).each { runtimeOnly it }
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
-    // Unit tests for pure logic. In-world behaviour is covered by GameTests.
+    // Optional mods the code talks to. Compile only: the mod runs without them.
+    modCompileOnly "maven.modrinth:jade:${jade_version}"
+    modCompileOnly "maven.modrinth:jei:${jei_version}"
+    modCompileOnly "maven.modrinth:geckolib:${geckolib_version}"
+    modCompileOnly "maven.modrinth:tacz-refabricated:${tacz_version}"
+    modCompileOnly "maven.modrinth:trinkets:${trinkets_version}"
+    modCompileOnly "maven.modrinth:modmenu:${modmenu_version}"
+
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('processResources', ProcessResources).configure {
-    var replaceProperties = [
-            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-            neo_version: neo_version, neo_version_range: neo_version_range, loader_version_range: loader_version_range,
-            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors: mod_authors, mod_description: mod_description,
-    ]
-    inputs.properties replaceProperties
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) { expand replaceProperties }
-}
-
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-                'Specification-Title'   : mod_id,
-                'Specification-Vendor'  : mod_authors,
-                'Specification-Version' : '1',
-                'Implementation-Title'  : project.name,
-                'Implementation-Version': project.version,
-                'Implementation-Vendor' : mod_authors,
-        ])
-    }
-}
-
-publishing {
-    publications { register('mavenJava', MavenPublication) { from components.java } }
-    repositories { maven { url = "file://${project.projectDir}/mcmodsrepo" } }
+processResources {
+    var props = [version: project.version, mod_id: mod_id, mod_name: mod_name, mod_license: mod_license,
+                 mod_authors: mod_authors, mod_description: mod_description, minecraft_version: minecraft_version,
+                 min_loader_version: min_loader_version, java_version: java_version]
+    inputs.properties props
+    filesMatching(['fabric.mod.json', 'pack.mcmeta']) { expand props }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.release = java_version as int
     options.compilerArgs += ['-Xmaxerrs', '10000']
 }
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
-    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
+    testLogging { events 'failed'; exceptionFormat 'full' }
 }
+
+jar { from('LICENSE.txt') { rename { "${it}_${mod_id}" } } }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky
 }
+
+// The compile classpath, for quick compiles outside Gradle.
+tasks.register('printCp') { doLast { file('build/cp.txt').text = sourceSets.main.compileClasspath.asPath } }

@@ -90,6 +90,6 @@ public final class CatBrain {
         cat.targetSelector.addGoal(1, new CatTargetGoal(cat));
 
         // Addons (e.g. KittyTalentsCompat) add their goals into the same bands.
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.kittytalents.api.event.RegisterCatGoalsEvent(cat));
+        com.kittytalents.loader.neoforge.common.NeoForge.EVENT_BUS.post(new com.kittytalents.api.event.RegisterCatGoalsEvent(cat));
     }
 }

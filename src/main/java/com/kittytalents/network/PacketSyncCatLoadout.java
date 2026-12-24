@@ -3,7 +3,7 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import com.kittytalents.core.component.CatLoadout;
 import net.minecraft.network.FriendlyByteBuf;
-import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.loader.api.distmarker.Dist;
 import com.kittytalents.util.DistExecutor;
 
 

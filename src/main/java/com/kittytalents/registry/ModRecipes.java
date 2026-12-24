@@ -5,9 +5,9 @@ import com.kittytalents.recipe.HabitatProductionRecipe;
 import com.kittytalents.recipe.TreatBakingRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.kittytalents.loader.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import com.kittytalents.loader.neoforge.registries.DeferredHolder;
 
 public class ModRecipes {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =

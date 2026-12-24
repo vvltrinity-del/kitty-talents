@@ -12,13 +12,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Objects;
 
 /**
- * Forge event listeners for TacZ gun combat events.
+ * Listeners for TaCZ's gun events. Its Fabric build has its own events for them.
  * Registered only when ModList.get().isLoaded("tacz") is true.
  */
 public class TacZEvents {
@@ -27,11 +25,13 @@ public class TacZEvents {
     public static void register() {
         if (!registered) {
             registered = true;
-            NeoForge.EVENT_BUS.register(new TacZEvents());
+            TacZEvents events = new TacZEvents();
+            EntityHurtByGunEvent.PRE.register(events::onEntityHurtByGunPre);
+            GunShootEvent.CALLBACK.register(events::onGunShoot);
+            EntityKillByGunEvent.CALLBACK.register(events::onEntityKillByGun);
         }
     }
 
-    @SubscribeEvent
     public void onEntityHurtByGunPre(EntityHurtByGunEvent.Pre event) {
         if (event.getLogicalSide().isClient()) return;
 
@@ -103,7 +103,6 @@ public class TacZEvents {
         }
     }
 
-    @SubscribeEvent
     public void onGunShoot(GunShootEvent event) {
         if (event.getLogicalSide().isClient()) return;
         if (event.getShooter() instanceof TalentedCat cat) {
@@ -121,7 +120,6 @@ public class TacZEvents {
         }
     }
 
-    @SubscribeEvent
     public void onEntityKillByGun(EntityKillByGunEvent event) {
         if (event.getLogicalSide().isClient()) return;
         if (event.getAttacker() instanceof TalentedCat cat) {

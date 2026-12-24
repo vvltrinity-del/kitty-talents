@@ -2,8 +2,8 @@ package com.kittytalents.client.cinematics;
 
 import com.kittytalents.cinematics.CinematicEventType;
 import com.kittytalents.entity.TalentedCat;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import net.neoforged.bus.api.SubscribeEvent;
+import com.kittytalents.loader.neoforge.client.event.RenderLivingEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -27,7 +27,7 @@ public final class CatAnimationRenderer {
     }
 
     @SubscribeEvent
-    public static void onRenderPre(RenderLivingEvent.Pre<?, ?> event) {
+    public static void onRenderPre(RenderLivingEvent.Pre event) {
         if (!(event.getEntity() instanceof TalentedCat cat)) return;
         boolean pushed = GeckoLibReloadBridge.evaluateAndApplyRoot(
                 event.getPoseStack(), cat, event.getPartialTick());
@@ -35,7 +35,7 @@ public final class CatAnimationRenderer {
     }
 
     @SubscribeEvent
-    public static void onRenderPost(RenderLivingEvent.Post<?, ?> event) {
+    public static void onRenderPost(RenderLivingEvent.Post event) {
         if (!(event.getEntity() instanceof TalentedCat)) return;
         Deque<Boolean> stack = POSE_PUSHED.get();
         if (!stack.isEmpty() && Boolean.TRUE.equals(stack.pop())) {

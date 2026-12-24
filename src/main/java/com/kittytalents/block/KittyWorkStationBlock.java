@@ -99,7 +99,7 @@ public class KittyWorkStationBlock extends BaseEntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof KittyWorkStationBlockEntity station) {
             if (!level.isClientSide && player instanceof ServerPlayer sp) {
-                sp.openMenu(new SimpleMenuProvider(
+                com.kittytalents.loader.Menus.open(sp, new SimpleMenuProvider(
                         (id, inv, p) -> new KittyWorkStationMenu(id, inv, station),
                         Component.translatable("block.kittytalents.kitty_work_station")
                 ), pos);

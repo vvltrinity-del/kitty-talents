@@ -48,7 +48,7 @@ public class KittyWhistleItem extends Item {
         if (player.isShiftKeyDown()) {
             if (level.isClientSide) {
                 com.kittytalents.util.DistExecutor.unsafeRunWhenOn(
-                        net.neoforged.api.distmarker.Dist.CLIENT,
+                        com.kittytalents.loader.api.distmarker.Dist.CLIENT,
                         () -> () -> com.kittytalents.client.ClientModEvents.openWhistleScreen()
                 );
             }

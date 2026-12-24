@@ -13,12 +13,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingKnockBackEvent;
+import com.kittytalents.loader.bus.api.EventPriority;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -41,7 +40,7 @@ import java.util.WeakHashMap;
  * Hybrid -> Paragon         +5% damage, reflects 5%, slowly regains Energy
  * </pre>
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = com.kittytalents.loader.fml.common.EventBusSubscriber.Bus.GAME)
 public final class RolePromotions {
     private RolePromotions() {}
 

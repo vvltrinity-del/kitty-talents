@@ -15,8 +15,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.ModList;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -155,7 +155,7 @@ public final class GeckoLibReloadBridge {
     }
 
     @SubscribeEvent
-    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+    public static void onClientTick(com.kittytalents.loader.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
 
         Iterator<Map.Entry<Integer, AnimSession>> it = SESSIONS.entrySet().iterator();

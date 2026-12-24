@@ -18,10 +18,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.neoforge.event.entity.EntityJoinLevelEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDamageEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -39,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 4. Chat alerts and mystical sound cues are broadcast.
  * 5. Full manual controls available via /kittytalents nekonight start/stop/status.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = com.kittytalents.loader.fml.common.EventBusSubscriber.Bus.GAME)
 public class NekoNightManager {
 
     private static final Set<ResourceKey<Level>> ACTIVE_DIMENSIONS = Collections.synchronizedSet(new HashSet<>());
@@ -121,7 +120,7 @@ public class NekoNightManager {
     }
 
     @SubscribeEvent
-    public static void onLevelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+    public static void onLevelTick(com.kittytalents.loader.neoforge.event.tick.LevelTickEvent.Post event) {
         if (event.getLevel().isClientSide()) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
 

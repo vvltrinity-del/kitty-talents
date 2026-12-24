@@ -13,9 +13,8 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.io.File;
 import java.util.UUID;
@@ -25,7 +24,7 @@ import java.util.UUID;
  * quits. Inactive unless the JVM is started with {@code -Dkittytalents.screenShots=<output dir>} (Gradle task
  * {@code runScreenShots}). The cat is a client-only entity that is never added to the world; nothing is sent.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = com.kittytalents.loader.fml.common.EventBusSubscriber.Bus.GAME)
 public final class ScreenShots {
     private static final String OUTPUT = System.getProperty("kittytalents.screenShots");
     private static final int WARMUP_TICKS = 60, FRAMES_PER_SHOT = 6;
@@ -45,7 +44,7 @@ public final class ScreenShots {
     private ScreenShots() {}
 
     @SubscribeEvent
-    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+    public static void onClientTick(com.kittytalents.loader.neoforge.client.event.ClientTickEvent.Post event) {
         if (OUTPUT == null || done) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -58,7 +57,7 @@ public final class ScreenShots {
     }
 
     @SubscribeEvent
-    public static void onRenderTick(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+    public static void onRenderTick(com.kittytalents.loader.neoforge.client.event.RenderFrameEvent.Post event) {
         if (OUTPUT == null || done || step < 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (++frames < FRAMES_PER_SHOT) return;
@@ -91,7 +90,7 @@ public final class ScreenShots {
 
     /** During the HUD step, draw both HUDs for the fake cat as part of the normal GUI pass. */
     @SubscribeEvent
-    public static void onRenderGui(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
+    public static void onRenderGui(com.kittytalents.loader.neoforge.client.event.RenderGuiEvent.Post event) {
         if (OUTPUT == null || done || step != HUD_STEP || cat == null) return;
         Minecraft mc = Minecraft.getInstance();
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();

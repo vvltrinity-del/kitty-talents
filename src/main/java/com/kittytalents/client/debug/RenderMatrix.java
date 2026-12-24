@@ -19,9 +19,8 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -36,7 +35,7 @@ import java.util.function.Consumer;
  * {@code -Dkittytalents.renderMatrix=<output dir>} (see the {@code runRenderMatrix} Gradle task).
  * Each PNG holds four views of one combination: front 3/4, side, back 3/4, and from above.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = com.kittytalents.loader.fml.common.EventBusSubscriber.Bus.GAME)
 public final class RenderMatrix {
     private static final String OUTPUT = System.getProperty("kittytalents.renderMatrix");
     private static final int CELL = 320;
@@ -205,9 +204,14 @@ public final class RenderMatrix {
     /** TaCZ on 1.21.1 queues held guns and draws them with the world, so offscreen pictures need that turned off. */
     private static final class TaczBatching {
         static boolean set(boolean on) {
-            boolean was = com.tacz.guns.config.client.RenderConfig.STATIC_ITEM_GUN_VBO.get();
-            com.tacz.guns.config.client.RenderConfig.STATIC_ITEM_GUN_VBO.set(on);
-            return was;
+            try { // reflection: the setting's type is in a library TaCZ brings along
+                Object setting = Class.forName("com.tacz.guns.config.client.RenderConfig").getField("STATIC_ITEM_GUN_VBO").get(null);
+                boolean was = (Boolean) setting.getClass().getMethod("get").invoke(setting);
+                setting.getClass().getMethod("set", Object.class).invoke(setting, on);
+                return was;
+            } catch (ReflectiveOperationException e) {
+                return on;
+            }
         }
     }
 
@@ -237,7 +241,7 @@ public final class RenderMatrix {
     }
 
     @SubscribeEvent
-    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+    public static void onClientTick(com.kittytalents.loader.neoforge.client.event.ClientTickEvent.Post event) {
         if (OUTPUT == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (worldShotIn > 0 && --worldShotIn == 0) {
@@ -267,7 +271,7 @@ public final class RenderMatrix {
         File dir = new File(OUTPUT);
         dir.mkdirs();
         int written = 0;
-        boolean tacz = net.neoforged.fml.ModList.get().isLoaded("tacz");
+        boolean tacz = com.kittytalents.loader.fml.ModList.get().isLoaded("tacz");
         boolean batching = tacz && TaczBatching.set(false);
         try {
             for (Combo combo : combos()) {

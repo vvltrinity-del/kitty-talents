@@ -99,6 +99,10 @@ public class TreatBakingRecipe implements Recipe<RecipeInput> {
         return ModRecipes.TREAT_BAKING_TYPE.get();
     }
 
+    private static NonNullList<Ingredient> copy(java.util.List<Ingredient> ingredients) {
+        return NonNullList.of(Ingredient.EMPTY, ingredients.toArray(new Ingredient[0]));
+    }
+
     public static class Serializer implements RecipeSerializer<TreatBakingRecipe> {
         private static final MapCodec<TreatBakingRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.listOf(1, 3).fieldOf("ingredients").forGetter(r -> r.ingredients),
@@ -106,14 +110,14 @@ public class TreatBakingRecipe implements Recipe<RecipeInput> {
                 Codec.INT.optionalFieldOf("cook_time", 160).forGetter(r -> r.cookTime),
                 Codec.FLOAT.optionalFieldOf("experience", 0.35F).forGetter(r -> r.experience)
         ).apply(i, (ingredients, result, cookTime, experience) ->
-                new TreatBakingRecipe(NonNullList.copyOf(ingredients), result, cookTime, experience)));
+                new TreatBakingRecipe(copy(ingredients), result, cookTime, experience)));
         private static final StreamCodec<RegistryFriendlyByteBuf, TreatBakingRecipe> STREAM_CODEC = StreamCodec.composite(
                 Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), r -> r.ingredients,
                 ItemStack.STREAM_CODEC, r -> r.result,
                 ByteBufCodecs.VAR_INT, r -> r.cookTime,
                 ByteBufCodecs.FLOAT, r -> r.experience,
                 (ingredients, result, cookTime, experience) ->
-                        new TreatBakingRecipe(NonNullList.copyOf(ingredients), result, cookTime, experience));
+                        new TreatBakingRecipe(copy(ingredients), result, cookTime, experience));
 
         @Override
         public MapCodec<TreatBakingRecipe> codec() { return CODEC; }

@@ -3,15 +3,14 @@ package com.kittytalents.test;
 import com.kittytalents.KittyTalents;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.world.level.GameRules;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.neoforge.event.server.ServerStartedEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 /**
  * Keeps the GameTest world deterministic: no natural mob spawns or mob loot (a stray witch or zombie walking into an AI test made
  * target assertions flaky) and a fixed daytime. Only applies to the GameTest server, never to real worlds.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
 public final class GameTestWorldSetup {
     private GameTestWorldSetup() {}
 
@@ -33,7 +32,7 @@ public final class GameTestWorldSetup {
      * cat standing inside gravel). Nothing falls in the test world.
      */
     @SubscribeEvent
-    public static void onEntityJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+    public static void onEntityJoin(com.kittytalents.loader.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity
                 && event.getLevel().getServer() instanceof GameTestServer) {
             event.setCanceled(true);

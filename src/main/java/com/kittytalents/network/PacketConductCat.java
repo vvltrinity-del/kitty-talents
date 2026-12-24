@@ -336,7 +336,7 @@ public class PacketConductCat extends PacketBase {
     }
 
     /** Requests waiting for a far-away cat's area (in any dimension) to finish loading. */
-    @net.neoforged.fml.common.EventBusSubscriber(modid = com.kittytalents.KittyTalents.MODID)
+    @com.kittytalents.loader.fml.common.EventBusSubscriber(modid = com.kittytalents.KittyTalents.MODID)
     public static final class Pending {
         private record Req(UUID playerId, ServerPlayer player, UUID cat, Action action, long deadline) {}
         private static final java.util.List<Req> QUEUE = new java.util.ArrayList<>();
@@ -351,8 +351,8 @@ public class PacketConductCat extends PacketBase {
             return QUEUE.stream().anyMatch(r -> r.cat().equals(cat));
         }
 
-        @net.neoforged.bus.api.SubscribeEvent
-        public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        @com.kittytalents.loader.bus.api.SubscribeEvent
+        public static void onServerTick(com.kittytalents.loader.neoforge.event.tick.ServerTickEvent.Post event) {
             if (QUEUE.isEmpty()) return;
             MinecraftServer server = event.getServer();
             // Conducting can queue nothing new for the same cat, but copy anyway so handlers may add requests.

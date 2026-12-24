@@ -3,7 +3,8 @@
 # (runGameTestServer exits 0 even when the server fails to start, so the Gradle result alone is not trustworthy.)
 set -u
 cd "$(dirname "$0")/.."
-: "${JAVA_HOME:=/c/Program Files/Microsoft/jdk-21.0.13.103-hotspot}"; export JAVA_HOME
+# Gradle itself needs Java 25 here (Loom); the mod is still built for Java 21.
+: "${JAVA_HOME:=$HOME/.gradle/jdks/eclipse_adoptium-25-amd64-windows.2}"; export JAVA_HOME
 # Usage: run_gametests.sh [log file] [extra Gradle arguments, such as -PwithCompat]
 LOG="${1:-run-gametest/gametest-output.log}"; shift || true
 mkdir -p run-gametest

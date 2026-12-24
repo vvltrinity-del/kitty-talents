@@ -147,13 +147,15 @@ public class CatArmorRecolorTest {
         }
     }
 
+    /** Fabric names a mod's own pack after the mod: those files are not a retexture (they once were, so retextures never showed). */
     @Test
     public void onlyRealResourcePacksCountAsRetextures() {
-        for (String id : new String[]{"vanilla", "mod_resources", "mod/kittytalents", "mod/a,b"}) {
-            assertFalse(CatArmorTextures.isRetexturePack(id), id);
+        java.util.Set<String> mods = java.util.Set.of("kittytalents", "somemod");
+        for (String id : new String[]{"vanilla", "fabric", "kittytalents", "somemod"}) {
+            assertFalse(CatArmorTextures.isRetexturePack(id, mods::contains), id);
         }
-        for (String id : new String[]{"file/My Pack.zip", "server/1", "mod/somemod:resourcepacks/fancy_armor"}) {
-            assertTrue(CatArmorTextures.isRetexturePack(id), id);
+        for (String id : new String[]{"file/My Pack.zip", "server/1", "somemod:fancy_armor", "somemod/resourcepacks/fancy"}) {
+            assertTrue(CatArmorTextures.isRetexturePack(id, mods::contains), id);
         }
     }
 

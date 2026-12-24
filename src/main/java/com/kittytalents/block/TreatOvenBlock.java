@@ -99,7 +99,7 @@ public class TreatOvenBlock extends BaseEntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof TreatOvenBlockEntity oven) {
             if (!level.isClientSide && player instanceof ServerPlayer sp) {
-                sp.openMenu(new SimpleMenuProvider(
+                com.kittytalents.loader.Menus.open(sp, new SimpleMenuProvider(
                         (id, inv, p) -> new TreatOvenMenu(id, inv, oven),
                         Component.translatable("block.kittytalents.treat_oven")
                 ), pos);

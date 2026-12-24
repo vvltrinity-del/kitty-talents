@@ -91,7 +91,7 @@ public final class BaseAreas extends SavedData {
     private int nextId = 1;
 
     public static BaseAreas get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(BaseAreas::new, (tag, registries) -> load(tag)), NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(BaseAreas::new, (tag, registries) -> load(tag), null), NAME);
     }
 
     private static BaseAreas load(CompoundTag tag) {

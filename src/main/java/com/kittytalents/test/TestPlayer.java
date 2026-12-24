@@ -22,7 +22,7 @@ import java.util.UUID;
  * The player GameTests use: behaves like the 1.20.1 FakePlayer. NeoForge's own FakePlayer can no longer ride anything
  * and its connection has no channel, so the mod's packet checks fail on it. Packets sent to this player are dropped.
  */
-public final class TestPlayer extends ServerPlayer {
+public final class TestPlayer extends ServerPlayer implements com.kittytalents.loader.neoforge.common.util.FakePlayer.Marker {
     private TestPlayer(ServerLevel level, GameProfile profile, CommonListenerCookie cookie) {
         super(level.getServer(), level, profile, cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -39,7 +39,6 @@ public final class TestPlayer extends ServerPlayer {
         return create(level, new GameProfile(UUID.randomUUID(), name));
     }
 
-    @Override public boolean isFakePlayer() { return true; }
     @Override public void displayClientMessage(Component message, boolean actionBar) {}
     @Override public void awardStat(Stat<?> stat, int amount) {}
     @Override public boolean isInvulnerableTo(DamageSource source) { return true; }

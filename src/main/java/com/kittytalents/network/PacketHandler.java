@@ -8,11 +8,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.EventBusSubscriber;
+import com.kittytalents.loader.neoforge.network.PacketDistributor;
+import com.kittytalents.loader.neoforge.network.event.RegisterPayloadHandlersEvent;
+import com.kittytalents.loader.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Locale;
 import java.util.Map;
@@ -100,7 +100,7 @@ public class PacketHandler {
 
     /** GameTest players and fake players have no negotiated connection, so they are skipped. */
     public static void sendTo(ServerPlayer player, PacketBase message) {
-        if (player.connection != null && player.connection.hasChannel(message.type())) PacketDistributor.sendToPlayer(player, message);
+        PacketDistributor.sendToPlayer(player, message);
     }
 
     public static void sendToTracking(Entity entity, PacketBase message) {

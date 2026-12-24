@@ -169,7 +169,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         if (s.isEmpty()) return false;
         if (netherWart) return s.is(Items.NETHER_WART);
         if (s.getItem() instanceof BlockItem bi && bi.getBlock() instanceof CropBlock) return true;
-        if (s.getItem() instanceof net.neoforged.neoforge.common.SpecialPlantable) return true;
+        if (s.getItem() instanceof com.kittytalents.loader.neoforge.common.SpecialPlantable) return true;
         if (s.is(Items.WHEAT_SEEDS) || s.is(Items.BEETROOT_SEEDS) || s.is(Items.CARROT) || s.is(Items.POTATO)
                 || s.is(Items.MELON_SEEDS) || s.is(Items.PUMPKIN_SEEDS) || s.is(Items.TORCHFLOWER_SEEDS) || s.is(Items.PITCHER_POD)) {
             return true;

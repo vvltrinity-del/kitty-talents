@@ -889,7 +889,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             if (getEquippedTool().getItem() instanceof net.minecraft.world.item.DiggerItem digger) {
                 if (digger.isCorrectToolForDrops(getEquippedTool(), state)) {
                     this.level().destroyBlock(frontPos, true, this);
-                    if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) getEquippedTool().hurtAndBreak(1, sl, this, item -> {
+                    if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) getEquippedTool().hurtAndBreak(1, sl, null, item -> {
                         this.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
                         this.setEquippedTool(ItemStack.EMPTY);
                     });
@@ -990,7 +990,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Nullable
     private Vec3 twineBodyPos() {
         if (this.level().isClientSide) {
-            return com.kittytalents.util.DistExecutor.unsafeCallWhenOn(net.neoforged.api.distmarker.Dist.CLIENT,
+            return com.kittytalents.util.DistExecutor.unsafeCallWhenOn(com.kittytalents.loader.api.distmarker.Dist.CLIENT,
                     () -> () -> com.kittytalents.client.twine.ClientTwineState.bodyPosition());
         }
         Player body = twinedPlayerUUID == null ? null : this.level().getPlayerByUUID(twinedPlayerUUID);
@@ -1675,7 +1675,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     /** Ammo pouch and pack for other mods (guns, pipes), or null once the cat is dead. */
     @Nullable
-    public net.neoforged.neoforge.items.IItemHandler itemHandler() {
+    public com.kittytalents.loader.neoforge.items.IItemHandler itemHandler() {
         return this.isAlive() ? itemHandler : null;
     }
 
@@ -1809,7 +1809,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 }
             }
             if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
-                getEquippedWeapon().hurtAndBreak(1, sl, this, item -> {
+                getEquippedWeapon().hurtAndBreak(1, sl, null, item -> {
                     this.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
                     equipment.set(CatEquipment.Slot.WEAPON, ItemStack.EMPTY);
                     syncEquipment();
@@ -1899,7 +1899,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 ItemStack stack = getArmorSlotItem(i);
                 if (!stack.isEmpty()) {
                     final int slot = i;
-                    stack.hurtAndBreak(1, sl, this, item -> {
+                    stack.hurtAndBreak(1, sl, null, item -> {
                         this.playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
                         this.setArmorSlotItem(slot, ItemStack.EMPTY);
                     });
@@ -2083,7 +2083,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (this.level().isClientSide) {
             if (isTwined()) {
                 return com.kittytalents.util.DistExecutor.unsafeCallWhenOn(
-                        net.neoforged.api.distmarker.Dist.CLIENT,
+                        com.kittytalents.loader.api.distmarker.Dist.CLIENT,
                         () -> () -> com.kittytalents.client.twine.ClientTwineState.isTwinedWith(this.getId())
                 ) == Boolean.TRUE;
             }
@@ -2324,7 +2324,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
 
     public void openTalentScreen(ServerPlayer player) {
-        player.openMenu(new SimpleMenuProvider(
+        com.kittytalents.loader.Menus.open(player, new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatTalentMenu(containerId, playerInventory, this),
                 this.getName()
         ), buf -> buf.writeInt(this.getId()));
@@ -2340,7 +2340,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             player.sendSystemMessage(Component.translatable("message.kittytalents.no_pack"));
             return;
         }
-        player.openMenu(new SimpleMenuProvider(
+        com.kittytalents.loader.Menus.open(player, new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatPackMenu(containerId, playerInventory, this),
                 Component.translatable("container.kittytalents.pack", this.getName())
         ), buf -> buf.writeInt(this.getId()));
@@ -2422,9 +2422,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         // Forge kept addon data under "ForgeData"; NeoForge loads "NeoForgeData" only, so carry the old tag over.
-        if (tag.contains("ForgeData")) getPersistentData().merge(tag.getCompound("ForgeData"));
-        // Upgrade old saves in place before reading any field (NeoForgeData is already loaded into getPersistentData()).
-        CatSchema.migrate(tag, getPersistentData());
+        if (tag.contains("ForgeData")) com.kittytalents.loader.Attachments.persistentData(this).merge(tag.getCompound("ForgeData"));
+        // Upgrade old saves in place before reading any field (NeoForgeData is already loaded into com.kittytalents.loader.Attachments.persistentData(this)).
+        CatSchema.migrate(tag, com.kittytalents.loader.Attachments.persistentData(this));
         this.generation = tag.getLong(com.kittytalents.core.CatDirectory.KEY_GENERATION);
         if (tag.contains("CatLevel")) setCatLevel(tag.getInt("CatLevel"));
         setCatXp(tag.getInt("CatXp"));

@@ -19,12 +19,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.wrapper.RangedWrapper;
+import com.kittytalents.loader.ItemExt;
+import com.kittytalents.loader.neoforge.energy.EnergyStorage;
+import com.kittytalents.loader.neoforge.energy.IEnergyStorage;
+import com.kittytalents.loader.neoforge.items.IItemHandler;
+import com.kittytalents.loader.neoforge.items.ItemStackHandler;
+import com.kittytalents.loader.neoforge.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +57,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             if (slot == SLOT_OUTPUT) return false;
-            if (slot == SLOT_FUEL) return stack.getBurnTime(null) > 0;
+            if (slot == SLOT_FUEL) return ItemExt.burnTime(stack) > 0;
             return true;
         }
     };
@@ -122,11 +122,11 @@ public class TreatOvenBlockEntity extends BlockEntity {
             // Consume fuel if not burning
             if (oven.burnTime <= 0) {
                 ItemStack fuel = oven.inventory.getStackInSlot(SLOT_FUEL);
-                int fuelBurn = fuel.getBurnTime(null);
+                int fuelBurn = ItemExt.burnTime(fuel);
                 if (fuelBurn > 0) {
                     oven.burnTime = fuelBurn;
                     oven.maxBurnTime = fuelBurn;
-                    ItemStack remainder = fuel.getCraftingRemainingItem();
+                    ItemStack remainder = ItemExt.craftingRemainder(fuel);
                     fuel.shrink(1);
                     if (fuel.isEmpty()) {
                         oven.inventory.setStackInSlot(SLOT_FUEL, remainder);

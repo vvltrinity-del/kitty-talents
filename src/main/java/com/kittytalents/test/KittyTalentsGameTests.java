@@ -16,8 +16,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.neoforge.gametest.GameTestHolder;
+import com.kittytalents.loader.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(KittyTalents.MODID)
 @PrefixGameTestTemplate(false)
@@ -68,7 +68,7 @@ public class KittyTalentsGameTests {
         ItemStack rem = WorkInventoryHelper.insertIntoPos(helper.getLevel(), helper.absolutePos(pos), new ItemStack(Items.WHEAT, 16), false);
         helper.assertTrue(rem.isEmpty(), "Work Station output buffer should accept 16 wheat");
         helper.assertTrue(station.getInventory().getStackInSlot(0).getCount() == 16, "Slot 0 should contain 16 wheat");
-        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null) != null, "Work Station should expose ITEM_HANDLER capability");
+        helper.assertTrue(com.kittytalents.loader.neoforge.capabilities.BlockCapability.find(helper.getLevel(), com.kittytalents.loader.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null) != null, "Work Station should expose ITEM_HANDLER capability");
         helper.succeed();
     }
 
@@ -78,8 +78,8 @@ public class KittyTalentsGameTests {
         helper.setBlock(pos, ModBlocks.TREAT_OVEN.get());
         TreatOvenBlockEntity oven = (TreatOvenBlockEntity) helper.getBlockEntity(pos);
         helper.assertTrue(oven != null, "Treat Oven block entity should exist");
-        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, helper.absolutePos(pos), null) != null, "Treat Oven should expose ENERGY capability");
-        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null) != null, "Treat Oven should expose ITEM_HANDLER capability");
+        helper.assertTrue(com.kittytalents.loader.neoforge.capabilities.BlockCapability.find(helper.getLevel(), com.kittytalents.loader.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, helper.absolutePos(pos), null) != null, "Treat Oven should expose ENERGY capability");
+        helper.assertTrue(com.kittytalents.loader.neoforge.capabilities.BlockCapability.find(helper.getLevel(), com.kittytalents.loader.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), null) != null, "Treat Oven should expose ITEM_HANDLER capability");
         helper.succeed();
     }
 
@@ -147,8 +147,8 @@ public class KittyTalentsGameTests {
         helper.assertTrue(loaded.getTalentLevel(Talents.POUNCE) == 3, "Talents must survive migration");
         helper.assertTrue(loaded.getAbilityCooldown("pounce") == 4321L, "Ability cooldown should move out of ForgeData");
         helper.assertTrue(loaded.isSpiritCatnipPrimed(), "Spirit Catnip flag should move out of ForgeData");
-        helper.assertFalse(loaded.getPersistentData().contains("cooldown_pounce"), "Legacy cooldown key should be gone");
-        helper.assertFalse(loaded.getPersistentData().contains("KT_ComboStep"), "Transient combat key should be gone");
+        helper.assertFalse(com.kittytalents.loader.Attachments.persistentData(loaded).contains("cooldown_pounce"), "Legacy cooldown key should be gone");
+        helper.assertFalse(com.kittytalents.loader.Attachments.persistentData(loaded).contains("KT_ComboStep"), "Transient combat key should be gone");
 
         net.minecraft.nbt.CompoundTag resaved = loaded.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         helper.assertTrue(resaved.getInt(com.kittytalents.core.persist.CatSchema.KEY_SCHEMA) == com.kittytalents.core.persist.CatSchema.CURRENT,
@@ -260,7 +260,7 @@ public class KittyTalentsGameTests {
         helper.runAfterDelay(30, () -> {
             helper.assertFalse(com.kittytalents.combat.FelineStatusEffects.hasStatus(zombie, com.kittytalents.combat.FelineStatusType.WEAKNESS),
                     "Weakness should have expired");
-            helper.assertFalse(zombie.getPersistentData().contains("FelineStatuses"),
+            helper.assertFalse(com.kittytalents.loader.Attachments.persistentData(zombie).contains("FelineStatuses"),
                     "Zombie persistent data should not contain FelineStatuses");
             net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
             zombie.saveWithoutId(nbt);
@@ -268,8 +268,8 @@ public class KittyTalentsGameTests {
                 helper.assertFalse(nbt.getCompound("NeoForgeData").contains("FelineStatuses"),
                         "NeoForgeData should not have FelineStatuses");
             }
-            if (nbt.contains(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY)) {
-                net.minecraft.nbt.CompoundTag caps = nbt.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);
+            if (nbt.contains(com.kittytalents.loader.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY)) {
+                net.minecraft.nbt.CompoundTag caps = nbt.getCompound(com.kittytalents.loader.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);
                 if (caps.contains("kittytalents:feline_statuses")) {
                     helper.assertTrue(caps.getCompound("kittytalents:feline_statuses").isEmpty(),
                             "Status attachment tag must be empty");

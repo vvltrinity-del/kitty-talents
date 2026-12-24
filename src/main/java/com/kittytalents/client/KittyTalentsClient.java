@@ -1,16 +1,40 @@
 package com.kittytalents.client;
 
-import com.kittytalents.KittyTalents;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import com.kittytalents.client.renderer.AccessoryItemRenderer;
+import com.kittytalents.config.KittyTalentsClientConfig;
+import com.kittytalents.item.CatAccessoryItem;
+import com.kittytalents.loader.client.ClientEvents;
+import com.kittytalents.loader.client.ClientSubscribers;
+import com.kittytalents.loader.fml.event.lifecycle.FMLClientSetupEvent;
+import com.kittytalents.loader.neoforge.client.event.EntityRenderersEvent;
+import com.kittytalents.loader.neoforge.client.event.RegisterClientReloadListenersEvent;
+import com.kittytalents.loader.neoforge.client.event.RegisterGuiLayersEvent;
+import com.kittytalents.loader.neoforge.client.event.RegisterKeyMappingsEvent;
+import com.kittytalents.loader.neoforge.client.event.RegisterMenuScreensEvent;
+import com.kittytalents.loader.neoforge.common.NeoForge;
+import com.kittytalents.registry.ModItems;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 
-/** Client half of the mod: the live settings screen behind Mods -> Kitty Talents -> Config. */
-@Mod(value = KittyTalents.MODID, dist = Dist.CLIENT)
-public final class KittyTalentsClient {
-    public KittyTalentsClient(ModContainer container) {
-        container.registerExtensionPoint(IConfigScreenFactory.class,
-                (mod, parent) -> new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(parent));
+/** Fabric client entry point. */
+public final class KittyTalentsClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        KittyTalentsClientConfig.SPEC.load("kittytalents-client.toml");
+        ClientSubscribers.register();
+        NeoForge.MOD_BUS.post(new EntityRenderersEvent.RegisterRenderers());
+        NeoForge.MOD_BUS.post(new EntityRenderersEvent.RegisterLayerDefinitions());
+        NeoForge.MOD_BUS.post(new RegisterMenuScreensEvent());
+        NeoForge.MOD_BUS.post(new RegisterClientReloadListenersEvent());
+        NeoForge.MOD_BUS.post(new RegisterGuiLayersEvent());
+        NeoForge.MOD_BUS.post(new RegisterKeyMappingsEvent());
+        NeoForge.MOD_BUS.post(new FMLClientSetupEvent());
+        for (var item : ModItems.ITEMS.getEntries()) {
+            if (item.get() instanceof CatAccessoryItem accessory) {
+                BuiltinItemRendererRegistry.INSTANCE.register(accessory, (stack, context, pose, buffers, light, overlay) ->
+                        AccessoryItemRenderer.get().renderByItem(stack, context, pose, buffers, light, overlay));
+            }
+        }
+        ClientEvents.init();
     }
 }

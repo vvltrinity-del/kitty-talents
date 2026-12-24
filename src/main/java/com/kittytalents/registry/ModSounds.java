@@ -3,10 +3,9 @@ package com.kittytalents.registry;
 import com.kittytalents.KittyTalents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.kittytalents.loader.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import com.kittytalents.loader.neoforge.registries.DeferredHolder;
 
 /**
  * Sound Registry for Kitty Talents 3.0 (R32 SFX Polish).
@@ -44,9 +43,5 @@ public class ModSounds {
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, name)));
-    }
-
-    public static void register(IEventBus bus) {
-        SOUND_EVENTS.register(bus);
     }
 }

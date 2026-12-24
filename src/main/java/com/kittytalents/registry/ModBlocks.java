@@ -6,9 +6,9 @@ import com.kittytalents.block.CatScratcherBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.kittytalents.loader.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import com.kittytalents.loader.neoforge.registries.DeferredHolder;
 
 public class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =

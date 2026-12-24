@@ -14,12 +14,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
+import com.kittytalents.loader.neoforge.common.NeoForge;
+import com.kittytalents.loader.neoforge.event.entity.EntityLeaveLevelEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.kittytalents.loader.bus.api.EventPriority;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.List;
 import java.util.Map;

@@ -111,7 +111,7 @@ public class CatDirectory extends SavedData {
 
     public static CatDirectory get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(CatDirectory::new, (tag, registries) -> load(tag)), DATA_NAME);
+                new SavedData.Factory<>(CatDirectory::new, (tag, registries) -> load(tag), null), DATA_NAME);
     }
 
     public static CatDirectory load(CompoundTag tag) {

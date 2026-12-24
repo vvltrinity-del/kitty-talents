@@ -20,13 +20,13 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
+import com.kittytalents.loader.neoforge.common.NeoForge;
+import com.kittytalents.loader.neoforge.event.entity.EntityLeaveLevelEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDamageEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingEvent;
+import com.kittytalents.loader.bus.api.EventPriority;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.Locale;
 import java.util.Map;
@@ -133,7 +133,7 @@ public final class CinematicTriggers {
     }
 
     @SubscribeEvent
-    public static void onCatTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
+    public static void onCatTick(com.kittytalents.loader.neoforge.event.tick.EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof TalentedCat cat) || cat.level().isClientSide) return;
         if (!cat.isAlive()) return;
 
@@ -422,7 +422,7 @@ public final class CinematicTriggers {
     }
 
     private static CompoundTag peekApothecatTag(TalentedCat cat) {
-        CompoundTag root = cat.getPersistentData();
+        CompoundTag root = com.kittytalents.loader.Attachments.persistentData(cat);
         if (!root.contains(COMPAT_ROOT_TAG)) return null;
         CompoundTag compat = root.getCompound(COMPAT_ROOT_TAG);
         if (!compat.contains(APOTHECAT_KEY)) return null;

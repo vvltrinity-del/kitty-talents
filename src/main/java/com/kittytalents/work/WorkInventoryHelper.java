@@ -8,8 +8,9 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import com.kittytalents.loader.neoforge.capabilities.BlockCapability;
+import com.kittytalents.loader.neoforge.items.IItemHandler;
+import com.kittytalents.loader.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Predicate;
@@ -20,9 +21,9 @@ public final class WorkInventoryHelper {
     @Nullable
     public static IItemHandler getHandlerAt(Level level, @Nullable BlockPos pos, @Nullable Direction side) {
         if (level == null || pos == null || !level.isLoaded(pos)) return null;
-        var items = net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK;
-        IItemHandler handler = level.getCapability(items, pos, side);
-        return handler == null && side != null ? level.getCapability(items, pos, null) : handler;
+        var items = com.kittytalents.loader.neoforge.capabilities.Capabilities.ItemHandler.BLOCK;
+        IItemHandler handler = BlockCapability.find(level, items, pos, side);
+        return handler == null && side != null ? BlockCapability.find(level, items, pos, null) : handler;
     }
 
     public static ItemStack insertIntoHandler(@Nullable IItemHandler handler, ItemStack stack, boolean simulate) {

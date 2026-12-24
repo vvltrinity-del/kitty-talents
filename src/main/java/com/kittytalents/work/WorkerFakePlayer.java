@@ -10,11 +10,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import com.kittytalents.loader.neoforge.common.NeoForge;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import com.kittytalents.loader.neoforge.common.util.BlockSnapshot;
+import com.kittytalents.loader.neoforge.common.util.FakePlayer;
+import com.kittytalents.loader.neoforge.common.util.FakePlayerFactory;
+import com.kittytalents.loader.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -69,8 +70,8 @@ public final class WorkerFakePlayer {
         }
         FakePlayer fake = get(level, ownerUUID);
         fake.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
-        BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, state, fake);
-        return !NeoForge.EVENT_BUS.post(event).isCanceled();
+        // Claim mods listen here; GameEvents passes it on to our own bus too.
+        return PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, fake, pos, state, level.getBlockEntity(pos));
     }
 
     public static List<ItemStack> breakBlockAndCollectDrops(ServerLevel level, BlockPos pos, @Nullable UUID ownerUUID, ItemStack tool) {

@@ -2,7 +2,7 @@ package com.kittytalents.network;
 
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
-import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.loader.api.distmarker.Dist;
 import com.kittytalents.util.DistExecutor;
 
 import java.util.HashMap;

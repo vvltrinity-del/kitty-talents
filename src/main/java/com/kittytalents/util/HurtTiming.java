@@ -2,7 +2,7 @@ package com.kittytalents.util;
 
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /**
  * Forge 1.20.1's LivingHurtEvent fired only for hits that got past the hurt cooldown and the shield. NeoForge's
@@ -12,7 +12,7 @@ public final class HurtTiming {
     private HurtTiming() {}
 
     /** Health this hit is about to cost: after armor and effects, minus what absorption hearts will take. */
-    public static float healthLoss(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
+    public static float healthLoss(com.kittytalents.loader.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
         return Math.max(0.0F, event.getNewDamage() - event.getEntity().getAbsorptionAmount());
     }
 

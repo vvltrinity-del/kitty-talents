@@ -7,12 +7,11 @@ import com.kittytalents.talent.Talents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingFallEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.kittytalents.loader.bus.api.EventPriority;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,7 +21,7 @@ import java.util.Map;
  * Registry of talent effects and the single dispatcher for their hooks (Phase 4).
  * TalentedCat calls in from tick / doHurtTarget / hurt / updateAttributes; owner and kill hooks come from events here.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID)
 public final class TalentEngine {
     private static final Map<Talent, TalentEffect> EFFECTS = new LinkedHashMap<>();
 
@@ -120,7 +119,7 @@ public final class TalentEngine {
 
     /** Hunter Cat: each rank gives 10% to double an animal's drops; mastered, always (and for hostiles too). */
     @SubscribeEvent
-    public static void onDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
+    public static void onDrops(com.kittytalents.loader.neoforge.event.entity.living.LivingDropsEvent event) {
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat.level().isClientSide) return;
         int rank = cat.getTalentLevel(Talents.HUNTER_CAT);
         if (rank <= 0) return;

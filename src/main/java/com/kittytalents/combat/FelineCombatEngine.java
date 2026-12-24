@@ -18,13 +18,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingFallEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.kittytalents.loader.neoforge.event.entity.living.LivingEvent;
+import com.kittytalents.loader.bus.api.EventPriority;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.List;
 
@@ -33,7 +32,7 @@ import java.util.List;
  * Manages combos, 4-way dodge, perfect dodge, Pounce 2.0 physics, elemental matchups,
  * and talent-driven combat mechanics.
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents")
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = "kittytalents")
 public class FelineCombatEngine {
 
     public enum DodgeDirection {
@@ -457,7 +456,7 @@ public class FelineCombatEngine {
      * Ticks energy regeneration and pounce landing per tick.
      */
     @SubscribeEvent
-    public static void onLivingTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre event) {
+    public static void onLivingTick(com.kittytalents.loader.neoforge.event.tick.EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof TalentedCat cat && !cat.level().isClientSide) {
             FelineEnergyEngine.tick(cat);
             checkPounceLanding(cat);

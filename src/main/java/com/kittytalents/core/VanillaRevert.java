@@ -13,9 +13,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.neoforge.event.entity.EntityJoinLevelEvent;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +30,7 @@ import java.util.List;
  * Cats (same UUID, talents, level, bond) as they load.</li>
  * </ul>
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, bus = com.kittytalents.loader.fml.common.EventBusSubscriber.Bus.GAME)
 public final class VanillaRevert {
     private VanillaRevert() {}
 
@@ -46,7 +45,7 @@ public final class VanillaRevert {
                 State s = new State();
                 s.removing = t.getBoolean("Removing");
                 return s;
-            }), "kittytalents_removal");
+            }, null), "kittytalents_removal");
         }
         @Override
         public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
@@ -96,7 +95,7 @@ public final class VanillaRevert {
         int n = 0;
         for (ServerLevel level : server.getAllLevels()) {
             List<Cat> marked = new ArrayList<>();
-            level.getEntities(EntityType.CAT, c -> c.getPersistentData().contains(TAG)).forEach(marked::add);
+            level.getEntities(EntityType.CAT, c -> com.kittytalents.loader.Attachments.persistentData(c).contains(TAG)).forEach(marked::add);
             for (Cat c : marked) if (fromVanilla(c)) n++;
         }
         return n;
@@ -123,7 +122,7 @@ public final class VanillaRevert {
         vanilla.setAge(cat.getAge());
         if (cat.hasCustomName()) vanilla.setCustomName(cat.getCustomName());
         vanilla.setPersistenceRequired();
-        vanilla.getPersistentData().put(TAG, data);
+        com.kittytalents.loader.Attachments.persistentData(vanilla).put(TAG, data);
         // 6.1: the vanilla cat now carries this cat; drop its Producer Stick snapshot so it can't be rebuilt twice.
         CatDirectory.get(level).forget(cat.getUUID());
         cat.discard();
@@ -134,7 +133,7 @@ public final class VanillaRevert {
     /** Turns a marked vanilla cat back into the Talented Cat it was. */
     public static boolean fromVanilla(Cat vanilla) {
         if (!(vanilla.level() instanceof ServerLevel level) || vanilla instanceof TalentedCat || vanilla.isRemoved()) return false;
-        CompoundTag data = vanilla.getPersistentData().getCompound(TAG);
+        CompoundTag data = com.kittytalents.loader.Attachments.persistentData(vanilla).getCompound(TAG);
         if (data.isEmpty()) return false;
         TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level);
         if (cat == null) return false;
@@ -154,7 +153,7 @@ public final class VanillaRevert {
         if (event.getEntity() instanceof TalentedCat cat && removing) {
             PENDING.add(() -> toVanilla(cat));
         } else if (!removing && event.getEntity() instanceof Cat vanilla && !(vanilla instanceof TalentedCat)
-                && vanilla.getPersistentData().contains(TAG)) {
+                && com.kittytalents.loader.Attachments.persistentData(vanilla).contains(TAG)) {
             PENDING.add(() -> fromVanilla(vanilla));
         }
     }
@@ -173,17 +172,17 @@ public final class VanillaRevert {
      * so without this they would stay loaded forever, even after Kitty Talents is removed.
      */
     @SubscribeEvent
-    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+    public static void onServerStopping(com.kittytalents.loader.neoforge.event.server.ServerStoppingEvent event) {
         runPending();
         for (Forced f : FORCED) f.level().setChunkForced(f.chunk().x, f.chunk().z, false);
         FORCED.clear();
     }
 
     @SubscribeEvent
-    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+    public static void onServerTick(com.kittytalents.loader.neoforge.event.tick.ServerTickEvent.Post event) {
         if (!PENDING.isEmpty()) runPending();
         if (FORCED.isEmpty()) return;
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = com.kittytalents.loader.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         FORCED.removeIf(f -> {
             if (server.getTickCount() < f.until()) return false;

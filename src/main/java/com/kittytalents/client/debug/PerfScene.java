@@ -11,9 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.bus.api.SubscribeEvent;
 
 /**
  * Developer harness (5.0 performance pass): in a singleplayer world, measures frame time with no cats, then with
@@ -21,7 +20,7 @@ import net.neoforged.fml.common.Mod;
  * started with {@code -Dkittytalents.perfScene=true} (Gradle task {@code runPerfScene}, tools/run_perf_scene.sh, which
  * also records a Java Flight Recorder profile).
  */
-@net.neoforged.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.GAME)
+@com.kittytalents.loader.fml.common.EventBusSubscriber(modid = KittyTalents.MODID, value = Dist.CLIENT, bus = com.kittytalents.loader.fml.common.EventBusSubscriber.Bus.GAME)
 public final class PerfScene {
     private static final boolean ON = Boolean.getBoolean("kittytalents.perfScene");
     private static final int CATS = Integer.getInteger("kittytalents.perfCats", 4);
@@ -35,7 +34,7 @@ public final class PerfScene {
     private PerfScene() {}
 
     @SubscribeEvent
-    public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+    public static void onClientTick(com.kittytalents.loader.neoforge.client.event.ClientTickEvent.Post event) {
         if (!ON) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
@@ -59,7 +58,7 @@ public final class PerfScene {
     }
 
     @SubscribeEvent
-    public static void onRenderTick(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+    public static void onRenderTick(com.kittytalents.loader.neoforge.client.event.RenderFrameEvent.Post event) {
         if (!ON) return;
         long now = System.nanoTime();
         if (measuring && lastFrame != 0) { frames++; frameNanos += now - lastFrame; }

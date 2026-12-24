@@ -5,7 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.util.NeoForgeExtraCodecs;
+import com.kittytalents.loader.neoforge.common.util.NeoForgeExtraCodecs;
 
 /** Codecs that read the mod's recipe JSON, in the 1.20.1 shape too, so existing datapacks keep working. */
 final class KittyRecipeCodecs {

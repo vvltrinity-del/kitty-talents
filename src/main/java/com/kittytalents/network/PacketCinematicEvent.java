@@ -3,7 +3,7 @@ package com.kittytalents.network;
 import com.kittytalents.cinematics.CinematicEventType;
 import com.kittytalents.client.cinematics.CinematicsClientDispatcher;
 import net.minecraft.network.FriendlyByteBuf;
-import net.neoforged.api.distmarker.Dist;
+import com.kittytalents.loader.api.distmarker.Dist;
 import com.kittytalents.util.DistExecutor;
 
 /**

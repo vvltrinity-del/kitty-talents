@@ -5,15 +5,15 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import com.kittytalents.loader.neoforge.registries.DeferredRegister;
+import com.kittytalents.loader.neoforge.registries.DeferredHolder;
 
 public class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, KittyTalents.MODID);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> KITTY_TALENTS_TAB = CREATIVE_MODE_TABS.register("kitty_talents_tab",
-            () -> CreativeModeTab.builder()
+            () -> net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
                     .icon(() -> new ItemStack(ModItems.CATNIP_TREAT.get()))
                     .title(Component.translatable("itemGroup.kittytalents"))
                     .displayItems((parameters, output) -> {
