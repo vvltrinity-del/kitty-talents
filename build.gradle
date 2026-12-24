@@ -1,264 +1,98 @@
 plugins {
-    id 'eclipse'
-    id 'idea'
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
     id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
-version = mod_version
+version = "${mod_version}+fabric"
 group = mod_group_id
 
-base {
-    archivesName = mod_id
-}
+base { archivesName = "${mod_id}-fabric-${minecraft_version}" }
 
-// Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java { toolchain.languageVersion = JavaLanguageVersion.of(java_version as int) }
 
-println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
-minecraft {
-    // The mappings can be changed at any time and must be in the following format.
-    // Channel:   Version:
-    // official   MCVersion             Official field/method names from Mojang mapping files
-    // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
-    //
-    // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
-    // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
-    //
-    // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
-    // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
-    //
-    // Use non-default mappings at your own risk. They may not always work.
-    // Simply re-run your setup task after changing the mappings to update your workspace.
-    mappings channel: mapping_channel, version: mapping_version
-
-    // When true, this property will have all Eclipse/IntelliJ IDEA run configurations run the "prepareX" task for the given run configuration before launching the game.
-    // In most cases, it is not necessary to enable.
-    // enableEclipsePrepareRuns = true
-    // enableIdeaPrepareRuns = true
-
-    // This property allows configuring Gradle's ProcessResources task(s) to run on IDE output locations before launching the game.
-    // It is REQUIRED to be set to true for this template to function.
-    // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
-    copyIdeResources = true
-
-    // When true, this property will add the folder name of all declared run configurations to generated IDE run configurations.
-    // The folder name can be set on a run configuration using the "folderName" property.
-    // By default, the folder name of a run configuration is the name of the Gradle project containing it.
-    // generateRunFolders = true
-
-    // This property enables access transformers for use in development.
-    // They will be applied to the Minecraft artifact.
-    // The access transformer file can be anywhere in the project.
-    // However, it must be at "META-INF/accesstransformer.cfg" in the final mod jar to be loaded by Forge.
-    // This default location is a best practice to automatically put the file in the right place in the final jar.
-    // See https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/ for more information.
-    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
-
-    // Default run configurations.
-    // These can be tweaked, removed, or duplicated as needed.
-    runs {
-        // applies to all the run configs below
-        configureEach {
-            workingDirectory project.file('run')
-
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
-            property 'forge.logging.markers', 'REGISTRIES'
-
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
-            property 'forge.logging.console.level', 'debug'
-
-            // Other mods' mixins (TacZ, Curios) name their targets in SRG; remap those refmaps so the mods load in dev
-            // runs (-PrenderMods, -PwithCompat). Recommended by the Forge MDK.
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                }
-            }
-        }
-
-        client {
-            // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
-            property 'forge.enabledGameTestNamespaces', mod_id
-        }
-
-        // Offscreen "render matrix" of cat looks for visual regression checks; writes PNGs to run-render/matrix and quits.
-        // Needs a world named render_world in run-render/saves (tools/run_render_matrix.sh copies one in).
-        renderMatrix {
-            parent runs.client
-            workingDirectory project.file('run-render')
-            property 'kittytalents.renderMatrix', project.file('run-render/matrix').absolutePath
-            args '--quickPlaySingleplayer', 'render_world'
-        }
-
-        // Frame time with and without cats near the player, with a Java Flight Recorder profile (tools/run_perf_scene.sh).
-        perfScene {
-            parent runs.client
-            workingDirectory project.file('run-render')
-            property 'kittytalents.perfScene', 'true'
-            property 'kittytalents.perfCats', project.findProperty('perfCats') ?: '4'
-            jvmArg "-XX:StartFlightRecording=filename=${project.file('run-render/perf.jfr').absolutePath},settings=profile"
-            args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
-        }
-
-        // Screenshots of the companion screen (every tab, GUI scale 2 and 3) for UI review; writes run-render/screens and quits.
-        screenShots {
-            parent runs.client
-            workingDirectory project.file('run-render')
-            property 'kittytalents.screenShots', project.file('run-render/screens').absolutePath
-            args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
-        }
-
-        server {
-            // Own folder so a dedicated-server check can run while a dev client holds run/ locks.
-            workingDirectory project.file('run-server')
-            property 'forge.enabledGameTestNamespaces', mod_id
-            args '--nogui'
-        }
-
-        // This run config launches GameTestServer and runs all registered gametests, then exits.
-        // By default, the server will crash when no gametests are provided.
-        // The gametest system is also enabled by default for other run configs under the /test command.
-        gameTestServer {
-            // Own folder so tests never collide with a running client/server holding run/ locks.
-            workingDirectory project.file('run-gametest')
-            property 'forge.enabledGameTestNamespaces', mod_id
-            // Opt-in stress experiment: `gradlew runGameTestServer -PwardenArena -PwithCompat`, or -PwardenArena=diag (see KittyWardenArenaGameTests).
-            if (project.hasProperty('wardenArena')) property 'kittytalents.wardenArena', (project.property('wardenArena') ?: 'true').toString()
-        }
-
-        data {
-            // example of overriding the workingDirectory set in configureEach above
-            workingDirectory project.file('run-data')
-
-            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
-        }
-    }
-}
-
-// Include resources generated by data generators.
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+loom {
+    accessWidenerPath = file('src/main/resources/kittytalents.accesswidener')
+    runs {
+        client {
+            runDir 'run'
+            if (project.hasProperty('testWorld')) {
+                programArgs '--quickPlaySingleplayer', project.property('testWorld').toString(), '--width', '1280', '--height', '720'
+            }
+        }
+        server { runDir 'run-server' }
+        // Offscreen "render matrix" of cat looks; writes PNGs to run-render/matrix and quits.
+        // Needs a world named render_world in run-render/saves.
+        renderMatrix {
+            client()
+            name 'Render Matrix'
+            runDir 'run-render'
+            vmArg "-Dkittytalents.renderMatrix=${file('run-render/matrix').absolutePath}"
+            programArgs '--quickPlaySingleplayer', 'render_world'
+        }
+        // Screenshots of the companion screen; writes run-render/screens and quits.
+        screenShots {
+            client()
+            name 'Screen Shots'
+            runDir 'run-render'
+            vmArg "-Dkittytalents.screenShots=${file('run-render/screens').absolutePath}"
+            programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
+        // All game tests on a fresh server: ./gradlew runGameTestServer (report in run-gametest/gametest-report.xml).
+        gameTestServer {
+            server()
+            name 'Game Test Server'
+            runDir 'run-gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${file('run-gametest/gametest-report.xml')}"
+        }
+    }
+}
+
 repositories {
-    flatDir {
-        dir 'libs'
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
-    // Dev-only mod jars for render checks (-PrenderMods); run-render is gitignored, so they are never committed.
-    flatDir {
-        dir 'run-render/devmods'
-    }
+    mavenCentral()
 }
 
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
-    compileOnly fg.deobf("blank:tacz:1.20.1")
-    compileOnly fg.deobf("blank:jade:1.20.1")
-    compileOnly fg.deobf("blank:curios:1.20.1")
-    compileOnly fg.deobf("blank:jei-1.20.1-forge:15.62.0.217")
-    compileOnly fg.deobf("blank:geckolib-forge-1.20.1:4.8.4")
-    compileOnly files("libs/mclib-20.jar")
-
-    // Unit tests for pure logic (no Minecraft bootstrap). In-world behavior is covered by GameTests.
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
-    if (project.hasProperty('withCompat')) {
-        runtimeOnly fg.deobf("blank:tacz:1.20.1")
-        runtimeOnly fg.deobf("blank:jade:1.20.1")
-        runtimeOnly fg.deobf("blank:curios:1.20.1")
-        runtimeOnly fg.deobf("blank:jei-1.20.1-forge:15.62.0.217")
-    }
-
-    // Render checks (5.2): `gradlew runRenderMatrix -PrenderMods` adds TacZ and every <name>-<version>.jar in
-    // run-render/devmods (for example Advanced Netherite), so the render matrix can show guns and modded armor.
-    if (project.hasProperty('renderMods')) {
-        runtimeOnly fg.deobf("blank:tacz:1.20.1")
-        def devmods = file('run-render/devmods')
-        if (devmods.isDirectory()) {
-            devmods.listFiles().findAll { it.name.endsWith('.jar') }.sort { it.name }.each { File jar ->
-                def m = jar.name =~ /^(.+?)-(\d.*)\.jar$/
-                if (m.matches()) runtimeOnly fg.deobf("blank:${m.group(1)}:${m.group(2)}")
-            }
-        }
-    }
 }
 
-// This block of code expands all declared replace properties in the specified resource targets.
-// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
-// When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
-// See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
-tasks.named('processResources', ProcessResources).configure {
-    var replaceProperties = [
-            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-            forge_version: forge_version, forge_version_range: forge_version_range,
-            loader_version_range: loader_version_range,
-            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors: mod_authors, mod_description: mod_description,
-    ]
-    inputs.properties replaceProperties
-
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
-    }
-}
-
-// Example for how to get properties into the manifest for reading at runtime.
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-                'Specification-Title'     : mod_id,
-                'Specification-Vendor'    : mod_authors,
-                'Specification-Version'   : '1', // We are version 1 of ourselves
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.jar.archiveVersion,
-                'Implementation-Vendor'   : mod_authors,
-                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
-    }
-
-    // This is the preferred method to reobfuscate your jar file
-    finalizedBy 'reobfJar'
-}
-
-// However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
-// tasks.named('publish').configure {
-//     dependsOn 'reobfJar'
-// }
-
-// Example configuration to allow publishing using the maven-publish plugin
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            artifact jar
-        }
-    }
-    repositories {
-        maven {
-            url "file://${project.projectDir}/mcmodsrepo"
-        }
-    }
+processResources {
+    var props = [version: project.version, mod_id: mod_id, mod_name: mod_name, mod_license: mod_license,
+                 mod_authors: mod_authors, mod_description: mod_description, minecraft_version: minecraft_version,
+                 min_loader_version: min_loader_version, java_version: java_version]
+    inputs.properties props
+    filesMatching(['fabric.mod.json', 'pack.mcmeta']) { expand props }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+    options.compilerArgs += ['-Xmaxerrs', '10000']
 }
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
-    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
+    testLogging { events 'failed'; exceptionFormat 'full' }
 }
+
+jar { from('LICENSE.txt') { rename { "${it}_${mod_id}" } } }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky
 }
+
+// The compile classpath, for quick compiles outside Gradle.
+tasks.register('printCp') { doLast { file('build/cp.txt').text = sourceSets.main.compileClasspath.asPath } }
