@@ -1,6 +1,6 @@
 # Kitty Talents 4.0: developer guide
 
-Minecraft 1.20.1, Forge 47, Java 17. Player-facing features are in `README.md`; the history and decisions of the 3.0
+Minecraft 26.3, Fabric, Java 25. Player-facing features are in `README.md`; the history and decisions of the 3.0
 rewrite are in `OVERHAUL_PLAN.md`; the 4.0 plan and its progress log are in `docs/PLAN_4.0.md`.
 
 ## Building and running
@@ -8,7 +8,7 @@ rewrite are in `OVERHAUL_PLAN.md`; the 4.0 plan and its progress log are in `doc
 The system `JAVA_HOME` on the dev machine is stale, so set it first:
 
 ```bash
-export JAVA_HOME="C:/Users/VivianV/.gradle/jdks/eclipse_adoptium-17-amd64-windows/jdk-17.0.20.1+1"
+export JAVA_HOME="C:/Users/VivianV/.gradle/jdks/eclipse_adoptium-25-amd64-windows.2"
 ./gradlew build          # compiles and runs the JUnit tests; jar in build/libs
 ./gradlew runClient      # dev client (run/)
 ```
