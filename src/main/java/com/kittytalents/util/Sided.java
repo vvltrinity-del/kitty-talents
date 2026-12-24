@@ -28,6 +28,13 @@ public final class Sided {
 
     /** Furnace fuel time of a stack in ticks (0 = not a fuel). */
     public static int burnTime(ItemStack stack, @Nullable Object unused) {
-        return stack.isEmpty() ? 0 : stack.getBurnTime(null);
+        if (stack.isEmpty()) return 0;
+        int own = stack.getBurnTime(null); // -1: the item leaves it to vanilla
+        if (own >= 0) return own;
+        var fuel = stack.get(net.minecraft.core.component.DataComponents.COOKING_FUEL);
+        if (fuel == null) return 0;
+        // 26.3 fuel times can be data-driven references that need a furnace's loot context; those count as one item (200).
+        return fuel.burnTime() instanceof net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.Constant c
+                ? Math.max(0, c.value()) : 200;
     }
 }

@@ -19,6 +19,7 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.wrapper.RangedWrapper;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,9 +34,17 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
+
+        /** The last slot is only for results: a hopper would fill it and stop the machine. */
+        @Override
+        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            return slot != 2;
+        }
     };
 
     private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
+    /** From below only the results: a hopper there would pull out the ingredients. */
+    private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 2, 3));
     private int progress = 0;
     private static final int MAX_PROGRESS = 200;
 
@@ -94,7 +103,7 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
     @Override
     public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return itemHandler.cast();
+            return side == Direction.DOWN ? bottomHandler.cast() : itemHandler.cast();
         }
         return super.getCapability(cap, side);
     }
@@ -103,6 +112,7 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         itemHandler.invalidate();
+        bottomHandler.invalidate();
     }
 
     @Override
