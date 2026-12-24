@@ -44,6 +44,8 @@ public class NekoNightManager {
 
     private static final Set<ResourceKey<Level>> ACTIVE_DIMENSIONS = Collections.synchronizedSet(new HashSet<>());
     private static final Map<ResourceKey<Level>, Long> LAST_CHECKED_DAY = new ConcurrentHashMap<>();
+    /** Marks a monster that got the Neko Night buffs, so they can be taken off again at sunrise. */
+    static final String BUFF_TAG = "kittytalents_neko_night_buff";
 
     /**
      * Checks whether Neko Night is currently active in the given level.
@@ -77,6 +79,10 @@ public class NekoNightManager {
      */
     public static void stopNekoNight(ServerLevel level) {
         if (ACTIVE_DIMENSIONS.remove(level.dimension())) {
+            // The buffs are 10-minute potion effects; take them off loaded monsters now (unloaded ones lose them on load).
+            for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof Monster monster) clearBuffs(monster);
+            }
             Component alert = Component.literal("§d§l[Neko Night]§r §bThe morning sun rises, and the spirits of Neko Night fade away...§r");
             for (ServerPlayer player : level.players()) {
                 player.sendSystemMessage(alert);
@@ -150,7 +156,12 @@ public class NekoNightManager {
 
     @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (event.loadedFromDisk() || event.getLevel().isClientSide()) return;
+        if (event.getLevel().isClientSide()) return;
+        if (event.loadedFromDisk()) {
+            // A monster buffed last Neko Night that was unloaded at sunrise.
+            if (event.getEntity() instanceof Monster monster && !isNekoNight(event.getLevel())) clearBuffs(monster);
+            return;
+        }
         Level level = event.getLevel();
 
         if (event.getEntity() instanceof TalentedCat cat) {
@@ -160,6 +171,7 @@ public class NekoNightManager {
             monster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 12000, 0, false, true));
             monster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 12000, 0, false, true));
             monster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 12000, 0, false, true));
+            monster.addTag(BUFF_TAG);
         }
     }
 
@@ -181,5 +193,14 @@ public class NekoNightManager {
         if (event.getEntity() instanceof Enemy) {
             event.setNewDamage(event.getNewDamage() * 0.85F);
         }
+    }
+
+    /** Takes the Neko Night buffs off a monster that got them; other monsters are left alone. */
+    static void clearBuffs(Monster monster) {
+        if (!monster.getTags().contains(BUFF_TAG)) return;
+        monster.removeEffect(MobEffects.DAMAGE_BOOST);
+        monster.removeEffect(MobEffects.MOVEMENT_SPEED);
+        monster.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        monster.removeTag(BUFF_TAG);
     }
 }
