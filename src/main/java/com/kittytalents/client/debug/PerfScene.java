@@ -11,10 +11,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.event.TickEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 /**
  * Developer harness (5.0 performance pass): in a singleplayer world, measures frame time with no cats, then with

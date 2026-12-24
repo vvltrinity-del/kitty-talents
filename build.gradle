@@ -12,11 +12,18 @@ java { toolchain.languageVersion = JavaLanguageVersion.of(java_version as int) }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+// The optional mods, for the prod* runs with -PwithMods.
+configurations {
+    testMods { transitive = false }
+    prodFabricApi { transitive = false }
+    prodTestApi { transitive = false }
+}
+
 loom {
     accessWidenerPath = file('src/main/resources/kittytalents.accesswidener')
     runs {
         client {
-            runDir 'run'
+            runDir "run"
             if (project.hasProperty('testWorld')) {
                 programArgs '--quickPlaySingleplayer', project.property('testWorld').toString(), '--width', '1280', '--height', '720'
             }
@@ -27,25 +34,25 @@ loom {
         renderMatrix {
             client()
             name 'Render Matrix'
-            runDir 'run-render'
-            vmArg "-Dkittytalents.renderMatrix=${file('run-render/matrix').absolutePath}"
+            runDir "run-render"
+            vmArg "-Dkittytalents.renderMatrix=${file("run-render/matrix").absolutePath}"
             programArgs '--quickPlaySingleplayer', 'render_world'
         }
         // Screenshots of the companion screen; writes run-render/screens and quits.
         screenShots {
             client()
             name 'Screen Shots'
-            runDir 'run-render'
-            vmArg "-Dkittytalents.screenShots=${file('run-render/screens').absolutePath}"
+            runDir "run-render"
+            vmArg "-Dkittytalents.screenShots=${file("run-render/screens").absolutePath}"
             programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
         // All game tests on a fresh server: ./gradlew runGameTestServer (report in run-gametest/gametest-report.xml).
         gameTestServer {
             server()
             name 'Game Test Server'
-            runDir 'run-gametest'
+            runDir "run-gametest"
             vmArg '-Dfabric-api.gametest'
-            vmArg "-Dfabric-api.gametest.report-file=${file('run-gametest/gametest-report.xml')}"
+            vmArg "-Dfabric-api.gametest.report-file=${file("run-gametest/gametest-report.xml")}"
         }
     }
 }
@@ -54,6 +61,10 @@ repositories {
     exclusiveContent {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'GeckoLib'; url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
+        filter { includeGroup 'com.eliotlash.mclib' }
     }
     mavenCentral()
 }
@@ -64,6 +75,23 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+
+    // Optional mods the code talks to. Compile only: the mod runs without them.
+    modCompileOnly "maven.modrinth:jade:${jade_version}"
+    modCompileOnly "maven.modrinth:jei:${jei_version}"
+    modCompileOnly "maven.modrinth:geckolib:${geckolib_version}"
+    compileOnly 'com.eliotlash.mclib:mclib:20' // GeckoLib carries it inside its jar
+    modCompileOnly "maven.modrinth:tacz-refabricated:${tacz_version}"
+    modCompileOnly "maven.modrinth:trinkets:${trinkets_version}"
+    modCompileOnly "maven.modrinth:modmenu:${modmenu_version}"
+
+    prodFabricApi "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    prodTestApi "net.fabricmc.fabric-api:fabric-gametest-api-v1:${fabric_gametest_version}" // the released Fabric API leaves this part out
+    ["tacz-refabricated:${tacz_version}", "forge-config-api-port:${forgeconfigapiport_version}", "trinkets:${trinkets_version}",
+     "cardinal-components-api:${cardinal_version}", "jade:${jade_version}", "jei:${jei_version}", "mezzconfig:${mezzconfig_version}",
+     "geckolib:${geckolib_version}", "modmenu:${modmenu_version}", "farmers-delight-refabricated:${farmersdelight_version}"].each {
+        testMods "maven.modrinth:$it"
+    }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -91,7 +119,40 @@ tasks.named('test', Test).configure {
 jar { from('LICENSE.txt') { rename { "${it}_${mod_id}" } } }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky
+    doFirst { delete file("run-gametest/world") } // leftovers from earlier runs make tests flaky
+}
+
+// The finished jar on a real Fabric server or client, as players run it: ./gradlew prodGameTest (or prodMatrix,
+// prodScreens). With -PwithMods the optional mods are installed too.
+def withMods = project.hasProperty('withMods')
+def prodDir = { String name -> file("run-prod/${name}${withMods ? '-mods' : ''}") }
+def prodRun = { task, File dir ->
+    task.mods.from(configurations.prodFabricApi)
+    if (withMods) task.mods.from(configurations.testMods)
+    task.runDir = dir
+    task.outputs.upToDateWhen { false }
+}
+tasks.register('prodGameTest', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    def dir = prodDir('gametest')
+    prodRun(it, dir)
+    mods.from(configurations.prodTestApi)
+    installerVersion = fabric_installer_version
+    loaderVersion = loader_version
+    jvmArgs.addAll('-Dfabric-api.gametest', "-Dfabric-api.gametest.report-file=${dir}/gametest-report.xml", '-Xmx4G')
+    if (project.hasProperty('wardenArena')) jvmArgs.add('-Dkittytalents.wardenArena=true')
+    doFirst { dir.mkdirs(); new File(dir, 'eula.txt').text = 'eula=true'; delete new File(dir, 'world') }
+}
+[prodMatrix: 'renderMatrix', prodScreens: 'screenShots'].each { name, prop ->
+    tasks.register(name, net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+        def dir = prodDir(name)
+        prodRun(it, dir)
+        jvmArgs.addAll("-Dkittytalents.${prop}=${dir}/pictures", '-Xmx4G')
+        programArgs.addAll('--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720')
+        doFirst {
+            copy { from 'run-render/saves/render_world'; into new File(dir, 'saves/render_world'); exclude 'session.lock' }
+            copy { from 'run-render/options.txt'; into dir }
+        }
+    }
 }
 
 // The compile classpath, for quick compiles outside Gradle.

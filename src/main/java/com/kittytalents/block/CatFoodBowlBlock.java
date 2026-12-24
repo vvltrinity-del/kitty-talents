@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
+import com.kittytalents.loader.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 public class CatFoodBowlBlock extends BaseEntityBlock {

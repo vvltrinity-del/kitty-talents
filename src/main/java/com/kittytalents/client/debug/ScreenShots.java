@@ -13,10 +13,10 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.event.TickEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 import java.io.File;
 import java.util.UUID;
@@ -92,7 +92,7 @@ public final class ScreenShots {
 
     /** During the HUD step, draw both HUDs for the fake cat as part of the normal GUI pass. */
     @SubscribeEvent
-    public static void onRenderGui(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+    public static void onRenderGui(com.kittytalents.loader.client.event.RenderGuiEvent.Post event) {
         if (OUTPUT == null || done || step != HUD_STEP || cat == null) return;
         Minecraft mc = Minecraft.getInstance();
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();

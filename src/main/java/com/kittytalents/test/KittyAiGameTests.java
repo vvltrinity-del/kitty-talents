@@ -15,8 +15,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -215,9 +215,9 @@ public class KittyAiGameTests {
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testLoadoutPacketValidatesAndAuthorizes(GameTestHelper h) {
         TalentedCat c = cat(h, new BlockPos(2, 2, 2), CatMode.FOLLOW);
-        var owner = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        var owner = TestPlayer.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_owner"));
-        var stranger = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        var stranger = TestPlayer.create(h.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kt_stranger"));
         BlockPos at = h.absolutePos(new BlockPos(2, 2, 3));
         owner.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);

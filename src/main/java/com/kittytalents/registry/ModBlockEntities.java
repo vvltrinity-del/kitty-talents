@@ -3,9 +3,9 @@ package com.kittytalents.registry;
 import com.kittytalents.KittyTalents;
 import com.kittytalents.block.CatFoodBowlBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.loader.registries.DeferredRegister;
+import com.kittytalents.loader.registries.ForgeRegistries;
+import com.kittytalents.loader.registries.RegistryObject;
 
 public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =

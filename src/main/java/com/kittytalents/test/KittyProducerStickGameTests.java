@@ -32,10 +32,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -109,9 +107,9 @@ public class KittyProducerStickGameTests {
         return c;
     }
 
-    private static FakePlayer joinNether(GameTestHelper h, BlockPos at) {
+    private static TestPlayer joinNether(GameTestHelper h, BlockPos at) {
         ServerLevel nether = nether(h);
-        FakePlayer fp = FakePlayerFactory.get(nether, new GameProfile(UUID.randomUUID(), "kt_nether_" + System.nanoTime() % 100000));
+        TestPlayer fp = TestPlayer.create(nether, new GameProfile(UUID.randomUUID(), "kt_nether_" + System.nanoTime() % 100000));
         fp.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
         nether.addNewPlayer(fp);
         return fp;

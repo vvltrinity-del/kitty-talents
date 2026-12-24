@@ -75,8 +75,8 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraftforge.network.NetworkHooks;
-import net.minecraftforge.network.PacketDistributor;
+import com.kittytalents.loader.network.NetworkHooks;
+import com.kittytalents.loader.network.PacketDistributor;
 import com.kittytalents.network.PacketHandler;
 import com.kittytalents.network.PacketSyncCatEquipment;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -204,8 +204,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void setCatXp(int xp) { this.entityData.set(DATA_XP, Math.max(0, xp)); }
 
     private final com.kittytalents.work.JobData jobData = new com.kittytalents.work.JobData();
-    private net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> catItemCapability =
-            net.minecraftforge.common.util.LazyOptional.of(() -> new com.kittytalents.work.CatAmmoAndPackItemHandler(this));
+    private com.kittytalents.loader.common.util.LazyOptional<com.kittytalents.loader.items.IItemHandler> catItemCapability =
+            com.kittytalents.loader.common.util.LazyOptional.of(() -> new com.kittytalents.work.CatAmmoAndPackItemHandler(this));
 
 
     @Nullable
@@ -998,7 +998,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Nullable
     private Vec3 twineBodyPos() {
         if (this.level().isClientSide) {
-            return net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+            return com.kittytalents.loader.fml.DistExecutor.unsafeCallWhenOn(com.kittytalents.loader.api.distmarker.Dist.CLIENT,
                     () -> () -> com.kittytalents.client.twine.ClientTwineState.bodyPosition());
         }
         Player body = twinedPlayerUUID == null ? null : this.level().getPlayerByUUID(twinedPlayerUUID);
@@ -1688,8 +1688,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     }
 
     @Override
-    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable net.minecraft.core.Direction facing) {
-        if (this.isAlive() && capability == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
+    public <T> com.kittytalents.loader.common.util.LazyOptional<T> getCapability(com.kittytalents.loader.common.capabilities.Capability<T> capability, @Nullable net.minecraft.core.Direction facing) {
+        if (this.isAlive() && capability == com.kittytalents.loader.common.capabilities.ForgeCapabilities.ITEM_HANDLER) {
             return catItemCapability.cast();
         }
         return super.getCapability(capability, facing);
@@ -2096,8 +2096,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public boolean isControlledByLocalInstance() {
         if (this.level().isClientSide) {
             if (isTwined()) {
-                return net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(
-                        net.minecraftforge.api.distmarker.Dist.CLIENT,
+                return com.kittytalents.loader.fml.DistExecutor.unsafeCallWhenOn(
+                        com.kittytalents.loader.api.distmarker.Dist.CLIENT,
                         () -> () -> com.kittytalents.client.twine.ClientTwineState.isTwinedWith(this.getId())
                 ) == Boolean.TRUE;
             }
@@ -2431,7 +2431,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        // Upgrade old saves in place before reading any field (ForgeData is already loaded into getPersistentData()).
+        // A cat saved by the Forge version keeps its free-form data under Forge's name.
+        if (tag.contains("ForgeData")) getPersistentData().merge(tag.getCompound("ForgeData"));
+        // Upgrade old saves in place before reading any field.
         CatSchema.migrate(tag, getPersistentData());
         this.generation = tag.getLong(com.kittytalents.core.CatDirectory.KEY_GENERATION);
         if (tag.contains("CatLevel")) setCatLevel(tag.getInt("CatLevel"));

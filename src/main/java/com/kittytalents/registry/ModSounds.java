@@ -3,10 +3,9 @@ package com.kittytalents.registry;
 import com.kittytalents.KittyTalents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.loader.registries.DeferredRegister;
+import com.kittytalents.loader.registries.ForgeRegistries;
+import com.kittytalents.loader.registries.RegistryObject;
 
 /**
  * Sound Registry for Kitty Talents 3.0 (R32 SFX Polish).
@@ -44,9 +43,5 @@ public class ModSounds {
 
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(KittyTalents.MODID, name)));
-    }
-
-    public static void register(IEventBus bus) {
-        SOUND_EVENTS.register(bus);
     }
 }

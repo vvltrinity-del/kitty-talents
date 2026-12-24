@@ -15,9 +15,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import com.kittytalents.loader.event.TickEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.ModList;
 
 import java.util.Iterator;
 import java.util.Map;

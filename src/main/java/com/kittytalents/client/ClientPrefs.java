@@ -3,7 +3,7 @@ package com.kittytalents.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.kittytalents.KittyTalents;
-import net.minecraftforge.fml.loading.FMLPaths;
+import com.kittytalents.loader.fml.loading.FMLPaths;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

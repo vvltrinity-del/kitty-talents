@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
+/** The item shows its 3D accessory model: registered by KittyTalentsClient (client/renderer/AccessoryItemRenderer). */
 public class CatAccessoryItem extends Item {
     public enum AccessoryType {
         HAT("Hat"),
@@ -33,17 +34,6 @@ public class CatAccessoryItem extends Item {
     public CatAccessoryItem(Properties properties, AccessoryType type) {
         super(properties);
         this.accessoryType = type;
-    }
-
-    /** 4.0: the item shows its 3D accessory model (client/renderer/AccessoryItemRenderer). */
-    @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
-            @Override
-            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return com.kittytalents.client.renderer.AccessoryItemRenderer.get();
-            }
-        });
     }
 
     public AccessoryType getAccessoryType() {

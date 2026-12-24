@@ -126,7 +126,7 @@ public class BasePinItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (level.isClientSide && selected && entity instanceof Player p && p.tickCount % 8 == 0) {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+            com.kittytalents.loader.fml.DistExecutor.unsafeRunWhenOn(com.kittytalents.loader.api.distmarker.Dist.CLIENT,
                     () -> () -> com.kittytalents.client.ClientBaseAreas.drawBorders(level, p));
         }
     }

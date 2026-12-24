@@ -23,12 +23,13 @@ import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
+import com.kittytalents.loader.common.capabilities.Capability;
+import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
+import com.kittytalents.loader.common.util.LazyOptional;
+import com.kittytalents.loader.items.IItemHandler;
+import com.kittytalents.loader.items.IItemHandlerModifiable;
+import com.kittytalents.loader.items.ItemStackHandler;
+import com.kittytalents.loader.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -74,7 +75,12 @@ public class KittyWorkStationBlockEntity extends BlockEntity {
             return stack;
         }
     });
-    private final LazyOptional<IItemHandler> sideSupplyAndOutputHandler = LazyOptional.of(() -> new IItemHandler() {
+    private final LazyOptional<IItemHandler> sideSupplyAndOutputHandler = LazyOptional.of(() -> new IItemHandlerModifiable() {
+        @Override
+        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
+            inventory.setStackInSlot(slot, stack);
+        }
+
         @Override
         public int getSlots() {
             return UPGRADE_START; // 0..21

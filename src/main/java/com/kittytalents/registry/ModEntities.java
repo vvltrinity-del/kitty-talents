@@ -4,9 +4,9 @@ import com.kittytalents.KittyTalents;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.loader.registries.DeferredRegister;
+import com.kittytalents.loader.registries.ForgeRegistries;
+import com.kittytalents.loader.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =

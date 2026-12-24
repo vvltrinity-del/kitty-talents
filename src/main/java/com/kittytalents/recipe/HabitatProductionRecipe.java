@@ -14,7 +14,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.crafting.CraftingHelper;
+import com.kittytalents.loader.common.crafting.CraftingHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

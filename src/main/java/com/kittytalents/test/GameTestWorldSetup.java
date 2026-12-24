@@ -3,9 +3,9 @@ package com.kittytalents.test;
 import com.kittytalents.KittyTalents;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.world.level.GameRules;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.event.server.ServerStartedEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 /**
  * Keeps the GameTest world deterministic: no natural mob spawns or mob loot (a stray witch or zombie walking into an AI test made
@@ -33,7 +33,7 @@ public final class GameTestWorldSetup {
      * cat standing inside gravel). Nothing falls in the test world.
      */
     @SubscribeEvent
-    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+    public static void onEntityJoin(com.kittytalents.loader.event.entity.EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity
                 && event.getLevel().getServer() instanceof GameTestServer) {
             event.setCanceled(true);

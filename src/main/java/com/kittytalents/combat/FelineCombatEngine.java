@@ -18,13 +18,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.event.entity.living.LivingAttackEvent;
+import com.kittytalents.loader.event.entity.living.LivingFallEvent;
+import com.kittytalents.loader.event.entity.living.LivingHurtEvent;
+import com.kittytalents.loader.event.entity.living.LivingEvent;
+import com.kittytalents.loader.eventbus.api.EventPriority;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 import java.util.List;
 

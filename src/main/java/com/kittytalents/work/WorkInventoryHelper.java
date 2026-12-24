@@ -8,10 +8,10 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
+import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
+import com.kittytalents.loader.common.util.LazyOptional;
+import com.kittytalents.loader.items.IItemHandler;
+import com.kittytalents.loader.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Predicate;

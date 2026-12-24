@@ -8,7 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraftforge.common.util.FakePlayer;
+import com.kittytalents.loader.common.util.FakePlayer;
 
 import java.util.UUID;
 
@@ -117,7 +117,7 @@ public class PacketManageTrust extends PacketBase {
         // Only a real player who is online right now can be made a co-owner: no offline names from the
         // profile cache, and no FakePlayers (machines/automation mods acting as players).
         ServerPlayer targetPlayer = sender.server.getPlayerList().getPlayerByName(targetName);
-        if (targetPlayer == null || targetPlayer instanceof FakePlayer) {
+        if (targetPlayer == null || FakePlayer.is(targetPlayer)) {
             sender.sendSystemMessage(Component.translatable("message.kittytalents.trust_player_not_found", targetName).withStyle(ChatFormatting.RED));
             sender.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
             return false;

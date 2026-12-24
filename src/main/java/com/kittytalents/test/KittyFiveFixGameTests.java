@@ -16,8 +16,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;

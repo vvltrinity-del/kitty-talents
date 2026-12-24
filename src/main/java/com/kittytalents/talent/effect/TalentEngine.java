@@ -7,12 +7,12 @@ import com.kittytalents.talent.Talents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.event.entity.living.LivingFallEvent;
+import com.kittytalents.loader.event.entity.living.LivingHurtEvent;
+import com.kittytalents.loader.eventbus.api.EventPriority;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -120,7 +120,7 @@ public final class TalentEngine {
 
     /** Hunter Cat: each rank gives 10% to double an animal's drops; mastered, always (and for hostiles too). */
     @SubscribeEvent
-    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+    public static void onDrops(com.kittytalents.loader.event.entity.living.LivingDropsEvent event) {
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat.level().isClientSide) return;
         int rank = cat.getTalentLevel(Talents.HUNTER_CAT);
         if (rank <= 0) return;

@@ -16,9 +16,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(KittyTalents.MODID)
 @PrefixGameTestTemplate(false)
@@ -324,7 +324,7 @@ public class KittyTalentsGameTests {
     public static void testGearClickEquipsFromInventoryAndUnequipsToInventory(GameTestHelper helper) {
         TalentedCat cat = helper.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         // 5.0: iron armor needs no talent; diamond needs Feline Armor 1.
-        net.minecraft.server.level.ServerPlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(helper.getLevel());
+        net.minecraft.server.level.ServerPlayer player = TestPlayer.create(helper.getLevel(), "kt_gear");
         player.getInventory().clearContent();
         player.getInventory().setItem(5, new ItemStack(Items.DIAMOND_HELMET)); // needs rank 1: must be skipped
         player.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));

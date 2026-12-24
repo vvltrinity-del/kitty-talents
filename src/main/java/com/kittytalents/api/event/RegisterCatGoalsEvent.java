@@ -3,7 +3,7 @@ package com.kittytalents.api.event;
 import com.kittytalents.api.CatGoalBand;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraftforge.eventbus.api.Event;
+import com.kittytalents.loader.eventbus.api.Event;
 
 /**
  * Fired on the Forge event bus once per Talented Cat, when its AI is built (both sides; check

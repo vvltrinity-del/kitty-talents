@@ -19,8 +19,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 

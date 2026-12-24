@@ -1,19 +1,20 @@
 package com.kittytalents.registry;
 
 import com.kittytalents.KittyTalents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.loader.registries.DeferredRegister;
+import com.kittytalents.loader.registries.RegistryObject;
 
 public class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, KittyTalents.MODID);
 
     public static final RegistryObject<CreativeModeTab> KITTY_TALENTS_TAB = CREATIVE_MODE_TABS.register("kitty_talents_tab",
-            () -> CreativeModeTab.builder()
+            () -> FabricItemGroup.builder()
                     .icon(() -> new ItemStack(ModItems.CATNIP_TREAT.get()))
                     .title(Component.translatable("itemGroup.kittytalents"))
                     .displayItems((parameters, output) -> {

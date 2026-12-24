@@ -1,5 +1,7 @@
 package com.kittytalents.registry;
 
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
 import net.minecraft.world.level.GameRules;
 
 /**
@@ -16,13 +18,13 @@ public final class ModGameRules {
     private ModGameRules() {}
 
     public static final GameRules.Key<GameRules.BooleanValue> CAT_DEATH =
-            GameRules.register("kittyTalentsCatDeath", GameRules.Category.MOBS, GameRules.BooleanValue.create(false));
+            GameRuleRegistry.register("kittyTalentsCatDeath", GameRules.Category.MOBS, GameRuleFactory.createBooleanRule(false));
     public static final GameRules.Key<GameRules.IntegerValue> FOLLOWER_LIMIT =
-            GameRules.register("kittyTalentsFollowerLimit", GameRules.Category.MOBS, GameRules.IntegerValue.create(4));
+            GameRuleRegistry.register("kittyTalentsFollowerLimit", GameRules.Category.MOBS, GameRuleFactory.createIntRule(4));
 
     /** Seconds a downed cat has before it bleeds out, with kittyTalentsCatDeath on (default 60, at least 5). */
     public static final GameRules.Key<GameRules.IntegerValue> BLEED_OUT_SECONDS =
-            GameRules.register("kittyTalentsBleedOutSeconds", GameRules.Category.MOBS, GameRules.IntegerValue.create(60));
+            GameRuleRegistry.register("kittyTalentsBleedOutSeconds", GameRules.Category.MOBS, GameRuleFactory.createIntRule(60));
 
     public static int bleedOutTicks(net.minecraft.world.level.Level level) {
         return Math.max(5, level.getGameRules().getInt(BLEED_OUT_SECONDS)) * 20;

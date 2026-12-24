@@ -10,8 +10,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.kittytalents.loader.fml.ModList;
+import com.kittytalents.loader.registries.ForgeRegistries;
 
 public class ApotheosisCompat {
     private static Boolean loaded = null;

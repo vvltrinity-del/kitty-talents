@@ -8,7 +8,7 @@ import com.kittytalents.talent.Talents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
+import com.kittytalents.loader.network.PacketDistributor;
 
 /**
  * Client -> server, every tick while twined: movement, look and combat input for the twined cat.

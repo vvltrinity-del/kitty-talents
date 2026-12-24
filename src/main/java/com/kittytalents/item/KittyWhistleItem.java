@@ -47,8 +47,8 @@ public class KittyWhistleItem extends Item {
 
         if (player.isShiftKeyDown()) {
             if (level.isClientSide) {
-                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
-                        net.minecraftforge.api.distmarker.Dist.CLIENT,
+                com.kittytalents.loader.fml.DistExecutor.unsafeRunWhenOn(
+                        com.kittytalents.loader.api.distmarker.Dist.CLIENT,
                         () -> () -> com.kittytalents.client.ClientModEvents.openWhistleScreen()
                 );
             }
@@ -56,7 +56,7 @@ public class KittyWhistleItem extends Item {
         }
 
         // Blow Whistle!
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.get(), SoundSource.PLAYERS, 1.0F, 1.8F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.0F, 1.8F);
 
         if (!level.isClientSide) {
             int radius = KittyTalentsConfig.COMMON.whistleRadius.get();

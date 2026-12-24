@@ -51,7 +51,7 @@ public class PacketEquipCatItem extends PacketBase {
         if (cat == null) return false;
         if (slotId == TOGGLE_COSMETICS) {
             cat.setCosmeticsVisible(!cat.isCosmeticsVisible());
-            sender.playSound(SoundEvents.UI_BUTTON_CLICK.get(), 0.6F, 1.2F);
+            sender.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F, 1.2F);
             cat.syncEquipment();
             return true;
         }

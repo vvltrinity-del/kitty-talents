@@ -2,8 +2,8 @@ package com.kittytalents.api.event;
 
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.Cancelable;
-import net.minecraftforge.eventbus.api.Event;
+import com.kittytalents.loader.eventbus.api.Cancelable;
+import com.kittytalents.loader.eventbus.api.Event;
 
 /**
  * Fired when a Talented Cat brings its owner an item (Mouser morning gifts). Change the reward, or cancel the event

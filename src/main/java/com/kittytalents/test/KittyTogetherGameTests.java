@@ -25,9 +25,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 
@@ -36,15 +35,15 @@ import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 @PrefixGameTestTemplate(false)
 public class KittyTogetherGameTests {
 
-    private static void leave(GameTestHelper h, FakePlayer... players) {
-        for (FakePlayer p : players) {
+    private static void leave(GameTestHelper h, TestPlayer... players) {
+        for (TestPlayer p : players) {
             TwineManager.endForPlayer(p, null);
             p.stopRiding();
             KittyTalentGameTests.leave(h, p);
         }
     }
 
-    private static TalentedCat cat(GameTestHelper h, FakePlayer owner, FakePlayer friend, TrustRole role) {
+    private static TalentedCat cat(GameTestHelper h, TestPlayer owner, TestPlayer friend, TrustRole role) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.tame(owner);
         c.setCatMode(CatMode.STAY);
@@ -56,7 +55,7 @@ public class KittyTogetherGameTests {
     /** The permission matrix per role: Rider rides, Handler also commands and Twines, Full also changes gear and style. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testCoOwnerRoleMatrix(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             for (TrustRole role : TrustRole.values()) {
                 TalentedCat c = cat(h, owner, friend, role);
@@ -78,7 +77,7 @@ public class KittyTogetherGameTests {
     /** The same rules through the real entry points: packets, the gear menu, the whistle and right-clicks. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testRolesThroughPacketsAndClicks(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             // Rider: rides, nothing else.
             TalentedCat c = cat(h, owner, friend, TrustRole.RIDER);
@@ -127,7 +126,7 @@ public class KittyTogetherGameTests {
     /** Roles are saved; a co-owner saved before 4.0 (no role) is Full, as before. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testRolesSaveAndOldCoOwnersAreFull(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat c = cat(h, owner, friend, TrustRole.RIDER);
             var tag = c.saveWithoutId(new net.minecraft.nbt.CompoundTag());
@@ -149,7 +148,7 @@ public class KittyTogetherGameTests {
     /** Whistle scope: "mine only" leaves out cats the player only co-owns. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testWhistleScope(GameTestHelper h) {
-        FakePlayer me = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        TestPlayer me = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat mine = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 3));
             mine.tame(me);

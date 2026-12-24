@@ -16,11 +16,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
+import com.kittytalents.loader.common.capabilities.Capability;
+import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
+import com.kittytalents.loader.common.util.LazyOptional;
+import com.kittytalents.loader.items.IItemHandler;
+import com.kittytalents.loader.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

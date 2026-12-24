@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
+import com.kittytalents.loader.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.Map;
@@ -131,7 +131,7 @@ public final class TwineManager {
         for (UUID body : DORMANT_BODY_STATES.keySet()) sessions.put(body, SESSIONS.getOrDefault(body, new UUID(0L, 0L)));
         var packet = new com.kittytalents.network.PacketSyncTwineBodies(sessions);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p instanceof net.minecraftforge.common.util.FakePlayer) continue;
+            if (com.kittytalents.loader.common.util.FakePlayer.is(p)) continue;
             com.kittytalents.network.PacketHandler.sendToPlayer(packet, p);
         }
     }

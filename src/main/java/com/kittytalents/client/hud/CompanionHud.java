@@ -9,8 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import com.kittytalents.loader.client.gui.overlay.ForgeGui;
+import com.kittytalents.loader.client.gui.overlay.IGuiOverlay;
 
 import java.util.Comparator;
 import java.util.List;

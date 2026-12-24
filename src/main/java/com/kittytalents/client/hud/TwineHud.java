@@ -14,8 +14,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import com.kittytalents.loader.client.gui.overlay.ForgeGui;
+import com.kittytalents.loader.client.gui.overlay.IGuiOverlay;
 
 import java.util.HashMap;
 import java.util.List;

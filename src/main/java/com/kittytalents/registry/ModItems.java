@@ -5,10 +5,10 @@ import com.kittytalents.item.*;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
-import net.minecraftforge.common.ForgeSpawnEggItem;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.loader.common.ForgeSpawnEggItem;
+import com.kittytalents.loader.registries.DeferredRegister;
+import com.kittytalents.loader.registries.ForgeRegistries;
+import com.kittytalents.loader.registries.RegistryObject;
 
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS =

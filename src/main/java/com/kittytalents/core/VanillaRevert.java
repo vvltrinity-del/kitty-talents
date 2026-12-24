@@ -13,10 +13,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.event.TickEvent;
+import com.kittytalents.loader.event.entity.EntityJoinLevelEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -174,7 +174,7 @@ public final class VanillaRevert {
      * so without this they would stay loaded forever, even after Kitty Talents is removed.
      */
     @SubscribeEvent
-    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+    public static void onServerStopping(com.kittytalents.loader.event.server.ServerStoppingEvent event) {
         runPending();
         for (Forced f : FORCED) f.level().setChunkForced(f.chunk().x, f.chunk().z, false);
         FORCED.clear();
@@ -185,7 +185,7 @@ public final class VanillaRevert {
         if (event.phase != TickEvent.Phase.END) return;
         if (!PENDING.isEmpty()) runPending();
         if (FORCED.isEmpty()) return;
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = com.kittytalents.loader.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         FORCED.removeIf(f -> {
             if (server.getTickCount() < f.until()) return false;

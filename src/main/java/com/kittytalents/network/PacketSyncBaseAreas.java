@@ -5,9 +5,9 @@ import com.kittytalents.core.base.BasePatrol;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.PacketDistributor;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.fml.DistExecutor;
+import com.kittytalents.loader.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;

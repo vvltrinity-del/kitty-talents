@@ -1,11 +1,11 @@
 package com.kittytalents.client.twine;
 
 import com.kittytalents.network.PacketSyncTwineBodies;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderPlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.client.event.ClientPlayerNetworkEvent;
+import com.kittytalents.loader.client.event.RenderPlayerEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 /** A Twined player's dormant body is not drawn at all: no model, armor, held items, cape or name tag. */
 @Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)

@@ -28,12 +28,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.common.MinecraftForge;
+import com.kittytalents.loader.event.entity.living.LivingDamageEvent;
+import com.kittytalents.loader.event.entity.living.LivingDeathEvent;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -79,7 +78,7 @@ public class KittyWardenArenaGameTests {
     @GameTest(template = "arena", timeoutTicks = 520, batch = "warden_arena_diag")
     public static void wardenArenaDiagnostic(GameTestHelper h) {
         if (!mode().equals("diag")) { h.succeed(); return; }
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(1, 2, 1));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(1, 2, 1));
         owner.setInvulnerable(true);
         List<String> notes = new ArrayList<>();
         TalentedCat plain = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(4, 2, 4));
@@ -101,7 +100,7 @@ public class KittyWardenArenaGameTests {
             noDigging(ws[i]);
             ws[i].increaseAngerAt(targets[i], 150, false);
         }
-        Consumer<net.minecraftforge.event.entity.living.LivingAttackEvent> onAttack = e -> {
+        Consumer<com.kittytalents.loader.event.entity.living.LivingAttackEvent> onAttack = e -> {
             for (int i = 0; i < 3; i++) if (e.getEntity() == targets[i]) {
                 attacks[i]++;
                 notes.add(String.format("ATTACK on %s: %.1f from %s (%s) canceled=%s", names[i], e.getAmount(),
@@ -109,15 +108,15 @@ public class KittyWardenArenaGameTests {
                         e.getSource().getMsgId(), e.isCanceled()));
             }
         };
-        Consumer<net.minecraftforge.event.entity.living.LivingHurtEvent> onHurt = e -> {
+        Consumer<com.kittytalents.loader.event.entity.living.LivingHurtEvent> onHurt = e -> {
             for (int i = 0; i < 3; i++) if (e.getEntity() == targets[i]) hurts[i]++;
         };
         Consumer<LivingDamageEvent> onDamage = e -> {
             for (int i = 0; i < 3; i++) if (e.getEntity() == targets[i]) damages[i]++;
         };
-        MinecraftForge.EVENT_BUS.addListener(onAttack);
-        MinecraftForge.EVENT_BUS.addListener(onHurt);
-        MinecraftForge.EVENT_BUS.addListener(onDamage);
+        MinecraftForge.EVENT_BUS.addListener(com.kittytalents.loader.event.entity.living.LivingAttackEvent.class, onAttack);
+        MinecraftForge.EVENT_BUS.addListener(com.kittytalents.loader.event.entity.living.LivingHurtEvent.class, onHurt);
+        MinecraftForge.EVENT_BUS.addListener(com.kittytalents.loader.event.entity.living.LivingDamageEvent.class, onDamage);
         int[] tick = {0};
         h.onEachTick(() -> {
             if (tick[0] < 0) return;
@@ -159,7 +158,7 @@ public class KittyWardenArenaGameTests {
         return stack;
     }
 
-    private static TalentedCat buildMaxedCat(GameTestHelper h, FakePlayer owner, boolean gun, List<String> notes) {
+    private static TalentedCat buildMaxedCat(GameTestHelper h, TestPlayer owner, boolean gun, List<String> notes) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(16, 2, 4));
         c.tame(owner);
         c.setCatMode(CatMode.AGGRESSIVE);
@@ -237,9 +236,18 @@ public class KittyWardenArenaGameTests {
                 c.getAttributeValue(Attributes.MOVEMENT_SPEED), FelineEnergyEngine.getMaxEnergy(c));
     }
 
+    /** What the cat is busy with, to tell a slow fight from a stuck cat. */
+    private static String doing(TalentedCat c) {
+        net.minecraft.world.entity.LivingEntity target = c.getTarget();
+        ItemStack weapon = c.getEquippedWeapon();
+        return "  target " + (target == null ? "none" : String.format("%.0f blocks%s%s", target.distanceTo(c), target.isAlive() ? "" : " dead", c.getSensing().hasLineOfSight(target) ? "" : " unseen"))
+                + ", mode " + c.getCatMode() + (TacZCompat.isGun(weapon) ? ", " + TacZCompat.getAmmoCount(weapon) + " rounds" + (TacZCompat.isReloading(c) ? " reloading" : "") : ", " + weapon)
+                + ", " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList();
+    }
+
     private static final class Tally {
         float dealt, taken, biggestHit;
-        int catKills, otherDeaths, hitsTaken, revives, ticks, downedAt = -1;
+        int catKills, otherDeaths, hitsTaken, revives, ticks, shots, rounds, downedAt = -1;
         float lowestHp = Float.MAX_VALUE;
         final List<String> timeline = new ArrayList<>();
     }
@@ -251,7 +259,7 @@ public class KittyWardenArenaGameTests {
             h.succeed();
             return;
         }
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(16, 2, 1));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(16, 2, 1));
         owner.setInvulnerable(true); // Wardens skip invulnerable targets, so they all go for the cat
         List<String> notes = new ArrayList<>();
         TalentedCat cat = buildMaxedCat(h, owner, gun, notes);
@@ -280,8 +288,8 @@ public class KittyWardenArenaGameTests {
                 if (isCat(e.getSource().getEntity(), cat)) t.catKills++; else t.otherDeaths++;
             }
         };
-        MinecraftForge.EVENT_BUS.addListener(onDamage);
-        MinecraftForge.EVENT_BUS.addListener(onDeath);
+        MinecraftForge.EVENT_BUS.addListener(com.kittytalents.loader.event.entity.living.LivingDamageEvent.class, onDamage);
+        MinecraftForge.EVENT_BUS.addListener(com.kittytalents.loader.event.entity.living.LivingDeathEvent.class, onDeath);
 
         float[] prevHp = {cat.getHealth()};
         h.onEachTick(() -> {
@@ -291,14 +299,17 @@ public class KittyWardenArenaGameTests {
             t.lowestHp = Math.min(t.lowestHp, hp);
             if (prevHp[0] < cat.getMaxHealth() * 0.25F && hp - prevHp[0] > cat.getMaxHealth() * 0.4F) t.revives++;
             prevHp[0] = hp;
+            int rounds = TacZCompat.getAmmoCount(cat.getEquippedWeapon());
+            if (rounds < t.rounds) t.shots += t.rounds - rounds;
+            t.rounds = rounds;
             if (t.ticks == 20) notes.add(stats(cat));
             if (t.ticks % 20 == 0) {
                 for (Warden w : wardens) if (w.isAlive()) { noDigging(w); w.increaseAngerAt(cat, 150, false); }
             }
             long alive = wardens.stream().filter(Warden::isAlive).count();
             if (t.ticks % 200 == 0) {
-                t.timeline.add(String.format("t=%3ds  wardens left %3d  cat HP %.1f/%.1f  dealt %.0f  taken %.0f",
-                        t.ticks / 20, alive, hp, cat.getMaxHealth(), t.dealt, t.taken));
+                t.timeline.add(String.format("t=%3ds  wardens left %3d  cat HP %.1f/%.1f  dealt %.0f  taken %.0f%s",
+                        t.ticks / 20, alive, hp, cat.getMaxHealth(), t.dealt, t.taken, "  shots " + t.shots + doing(cat)));
             }
             boolean downed = !cat.isAlive() || cat.isIncapacitated();
             if (downed && t.downedAt < 0) t.downedAt = t.ticks;

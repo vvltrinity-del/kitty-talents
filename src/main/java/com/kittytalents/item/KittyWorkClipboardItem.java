@@ -29,7 +29,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -141,7 +141,7 @@ public class KittyWorkClipboardItem extends Item {
                 if (activeCat != null) {
                     String catName = activeCat.getName().getString();
                     habitat.houseWorker(activeCat);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.5F);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.0F, 1.5F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Housed " + catName + " inside Production Habitat! (Sneak-click with Clipboard to release)").withStyle(ChatFormatting.GREEN), true);
                     }
@@ -157,7 +157,7 @@ public class KittyWorkClipboardItem extends Item {
                     String role = tag.getString("CatRole");
                     String mutation = tag.contains("CatMutation") ? tag.getString("CatMutation") : "NONE";
                     habitat.assignWorker(catUUID, catName, variant, tier, catLvl, female, role, mutation);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.5F);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.0F, 1.5F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Worker " + catName + " assigned to Production Habitat").withStyle(ChatFormatting.GREEN), true);
                     }
@@ -175,7 +175,7 @@ public class KittyWorkClipboardItem extends Item {
                 TalentedCat activeCat = resolveSelectedCat(level, tag);
                 if (activeCat != null) {
                     station.bindWorker(activeCat);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.get(), SoundSource.BLOCKS, 1.0F, 1.4F);
+                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.0F, 1.4F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Bound " + activeCat.getName().getString() + " to Kitty Work Station at " + pos.toShortString()).withStyle(ChatFormatting.GREEN), true);
                     }

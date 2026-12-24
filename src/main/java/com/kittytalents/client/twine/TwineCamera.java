@@ -3,11 +3,11 @@ package com.kittytalents.client.twine;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.client.event.ViewportEvent;
+import com.kittytalents.loader.eventbus.api.EventPriority;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;

@@ -33,9 +33,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,15 +66,15 @@ public class KittyCombatAuditGameTests {
 
     /** A Twined (or AI) cat facing east at an enemy, with four friends around it. */
     private static final class Scene {
-        FakePlayer owner, friend;
+        TestPlayer owner, friend;
         TalentedCat cat, buddy;
         Villager villager;
         Wolf wolf;
         Mob foe, foe2;
         final Map<LivingEntity, Float> friendHp = new LinkedHashMap<>();
 
-        List<FakePlayer> players() {
-            List<FakePlayer> l = new ArrayList<>();
+        List<TestPlayer> players() {
+            List<TestPlayer> l = new ArrayList<>();
             if (owner != null) l.add(owner);
             if (friend != null) l.add(friend);
             return l;
@@ -156,7 +155,7 @@ public class KittyCombatAuditGameTests {
     }
 
     private static void end(GameTestHelper h, Scene s) {
-        for (FakePlayer p : s.players()) {
+        for (TestPlayer p : s.players()) {
             TwineManager.endForPlayer(p, null);
             KittyTalentGameTests.leave(h, p);
         }
@@ -286,7 +285,7 @@ public class KittyCombatAuditGameTests {
     }
 
     private static void aiCast(GameTestHelper h, CatAbility a) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(4, 2, 9));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(4, 2, 9));
         TalentedCat c = ownedCat(h, new BlockPos(8, 2, 9), owner, CatMode.AGGRESSIVE);
         c.setCatLevel(30);
         slot(a, c);
@@ -388,7 +387,7 @@ public class KittyCombatAuditGameTests {
     /** Dodging next to a cow or a villager is not a "perfect dodge": no refund, and nobody passive gets slowed. */
     @GameTest(template = "arena", timeoutTicks = 20)
     public static void testDodgeNextToPassiveMobsIsNotPerfect(GameTestHelper h) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(3, 2, 3));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(3, 2, 3));
         try {
             owner.moveTo(h.absolutePos(new BlockPos(18, 2, 20)).getX() + 0.5, h.absolutePos(new BlockPos(18, 2, 20)).getY(), h.absolutePos(new BlockPos(18, 2, 20)).getZ() + 0.5);
             TalentedCat c = ownedCat(h, new BlockPos(20, 2, 20), owner, CatMode.FOLLOW);
@@ -449,7 +448,7 @@ public class KittyCombatAuditGameTests {
      */
     @GameTest(template = "arena", timeoutTicks = 400)
     public static void testEveryTalentAtMaxRankInABrawl(GameTestHelper h) {
-        FakePlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(15, 2, 15));
+        TestPlayer owner = KittyTalentGameTests.joinFakeOwner(h, new BlockPos(15, 2, 15));
         owner.setInvulnerable(true);
         List<TalentedCat> cats = new ArrayList<>();
         int i = 0;

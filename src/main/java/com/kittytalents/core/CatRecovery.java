@@ -3,11 +3,11 @@ package com.kittytalents.core;
 import com.kittytalents.KittyTalents;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.event.entity.EntityJoinLevelEvent;
+import com.kittytalents.loader.event.level.LevelEvent;
+import com.kittytalents.loader.eventbus.api.EventPriority;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 
 /**
  * Keeps the Cat Directory's snapshots in step with the world (6.1).

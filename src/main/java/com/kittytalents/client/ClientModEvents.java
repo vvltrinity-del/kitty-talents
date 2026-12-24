@@ -7,11 +7,11 @@ import com.kittytalents.client.renderer.TalentedCatRenderer;
 import com.kittytalents.registry.ModEntities;
 import com.kittytalents.registry.ModMenus;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.client.event.EntityRenderersEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
+import com.kittytalents.loader.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
@@ -26,17 +26,12 @@ public class ClientModEvents {
             MenuScreens.register(ModMenus.KITTY_WORK_STATION_MENU.get(), com.kittytalents.client.gui.KittyWorkStationScreen::new);
             MenuScreens.register(ModMenus.TREAT_OVEN_MENU.get(), com.kittytalents.client.gui.TreatOvenScreen::new);
 
-            // 6.0 Unified Live Settings Screen (Pause -> Mods -> Kitty Talents -> Config) & Cinematics renderers
-            net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
-                    net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
-                    () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
-                            (mc, parent) -> new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(parent))
-            );
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.ImpactFrameRenderer.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CutsceneDirector.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CatAnimationRenderer.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.GeckoLibReloadBridge.class);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CinematicsClientCommands.class);
+            // The settings screen opens from Mod Menu (compat/modmenu/KittyModMenu).
+            com.kittytalents.loader.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.ImpactFrameRenderer.class);
+            com.kittytalents.loader.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CutsceneDirector.class);
+            com.kittytalents.loader.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CatAnimationRenderer.class);
+            com.kittytalents.loader.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.GeckoLibReloadBridge.class);
+            com.kittytalents.loader.common.MinecraftForge.EVENT_BUS.register(com.kittytalents.client.cinematics.CinematicsClientCommands.class);
         });
     }
 
@@ -59,7 +54,7 @@ public class ClientModEvents {
     }
 
     @SubscribeEvent
-    public static void registerReloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+    public static void registerReloadListeners(com.kittytalents.loader.client.event.RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(com.kittytalents.client.renderer.CatArmorTextures.RELOAD_LISTENER);
     }
 
@@ -68,15 +63,15 @@ public class ClientModEvents {
     }
 
     @SubscribeEvent
-    public static void registerOverlays(net.minecraftforge.client.event.RegisterGuiOverlaysEvent event) {
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "companion_hud",
+    public static void registerOverlays(com.kittytalents.loader.client.event.RegisterGuiOverlaysEvent event) {
+        event.registerAbove(com.kittytalents.loader.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "companion_hud",
                 com.kittytalents.client.hud.CompanionHud.INSTANCE);
-        event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "twine_hud",
+        event.registerAbove(com.kittytalents.loader.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "twine_hud",
                 com.kittytalents.client.hud.TwineHud.INSTANCE);
     }
 
     @SubscribeEvent
-    public static void registerKeyMappings(net.minecraftforge.client.event.RegisterKeyMappingsEvent event) {
+    public static void registerKeyMappings(com.kittytalents.loader.client.event.RegisterKeyMappingsEvent event) {
         com.kittytalents.client.twine.TwineInput.registerKeys(event);
     }
 }

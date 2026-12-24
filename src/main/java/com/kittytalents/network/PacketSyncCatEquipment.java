@@ -3,8 +3,8 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.fml.DistExecutor;
 
 
 public class PacketSyncCatEquipment extends PacketBase {

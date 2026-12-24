@@ -11,8 +11,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.kittytalents.loader.fml.ModList;
+import com.kittytalents.loader.registries.ForgeRegistries;
 
 import java.util.Collections;
 import java.util.List;

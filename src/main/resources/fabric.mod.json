@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_authors}"
+  ],
+  "license": "${mod_license}",
+  "contact": {
+    "homepage": "https://github.com/vvltrinity-del/kitty-talents",
+    "issues": "https://github.com/vvltrinity-del/kitty-talents/issues"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.kittytalents.KittyTalents"
+    ],
+    "client": [
+      "com.kittytalents.client.KittyTalentsClient"
+    ],
+    "modmenu": [
+      "com.kittytalents.compat.modmenu.KittyModMenu"
+    ],
+    "jade": [
+      "com.kittytalents.compat.jade.KittyJadePlugin"
+    ],
+    "jei_mod_plugin": [
+      "com.kittytalents.compat.jei.KittyJeiPlugin"
+    ]
+  },
+  "mixins": [
+    "kittytalents.mixins.json",
+    "kittytalents.compat.mixins.json"
+  ],
+  "accessWidener": "kittytalents.accesswidener",
+  "depends": {
+    "fabricloader": ">=${min_loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "loom:injected_interfaces": {
+      "net/minecraft/class_1297": [
+        "com/kittytalents/loader/ext/EntityExt"
+      ],
+      "net/minecraft/class_2586": [
+        "com/kittytalents/loader/ext/BlockEntityExt"
+      ]
+    }
+  }
+}

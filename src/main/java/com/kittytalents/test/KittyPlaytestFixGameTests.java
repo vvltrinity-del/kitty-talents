@@ -20,9 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -71,7 +70,7 @@ public class KittyPlaytestFixGameTests {
     /** Mounting makes a sitting cat stand up, and a ridden cat cannot be sat down. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void testCannotRideASittingCat(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         c.tame(p);
         c.setTalentLevel(Talents.CAT_MOUNT, 1);
@@ -97,7 +96,7 @@ public class KittyPlaytestFixGameTests {
     /** A stick opens the screen and nothing else: neither hand's pass may mount the cat. Twine works from the saddle. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testStickNeverMountsAndTwineDismounts(GameTestHelper h) {
-        FakePlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
             c.tame(p);
@@ -148,5 +147,34 @@ public class KittyPlaytestFixGameTests {
         level.addLegacyChunkEntities(java.util.stream.Stream.of(saved));
         h.assertTrue(saved.getActiveEffects().isEmpty(), "a monster loaded after sunrise should lose the buffs, still had " + saved.getActiveEffects());
         h.succeed();
+    }
+
+    /** A cat reloads its TaCZ gun with the ammo in its pouch. Does nothing without TaCZ (run with -PwithMods). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void testGunCatReloadsFromItsPouch(GameTestHelper h) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) {
+            h.succeed();
+            return;
+        }
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
+        c.setTame(true);
+        c.setCatMode(CatMode.STAY);
+        net.minecraft.world.item.ItemStack gun = com.kittytalents.compat.tacz.TacZCompat.makeGun(
+                new net.minecraft.resources.ResourceLocation("tacz", "m107"));
+        com.kittytalents.compat.tacz.TacZCompat.setAmmoCount(gun, 0);
+        c.setEquippedWeapon(gun);
+        c.getAmmoPouch().setItem(0, WardenArenaTacz.ammo("50bmg", 30));
+        h.onEachTick(() -> {
+            // Like a cat with a target: ask again whenever no reload is running.
+            if (c.tickCount > 20 && com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(c.getEquippedWeapon()) == 0
+                    && !com.kittytalents.compat.tacz.TacZCompat.isReloading(c)) {
+                com.kittytalents.compat.tacz.TacZCompat.triggerReload(c, c.getEquippedWeapon());
+            }
+        });
+        h.succeedWhen(() -> {
+            int loaded = com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(c.getEquippedWeapon());
+            int left = c.getAmmoPouch().getItem(0).getCount();
+            h.assertTrue(loaded > 1 && left < 30, "30 rounds in the pouch: now " + loaded + " in the gun, " + left + " in the pouch");
+        });
     }
 }

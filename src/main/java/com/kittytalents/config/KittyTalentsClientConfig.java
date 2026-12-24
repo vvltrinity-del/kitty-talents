@@ -1,6 +1,6 @@
 package com.kittytalents.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import com.kittytalents.loader.common.ForgeConfigSpec;
 
 /**
  * Per-player display & cinematics settings (config/kittytalents-client.toml).

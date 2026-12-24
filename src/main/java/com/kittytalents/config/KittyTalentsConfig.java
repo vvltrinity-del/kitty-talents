@@ -1,6 +1,6 @@
 package com.kittytalents.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import com.kittytalents.loader.common.ForgeConfigSpec;
 
 public class KittyTalentsConfig {
     public static final ForgeConfigSpec COMMON_SPEC;

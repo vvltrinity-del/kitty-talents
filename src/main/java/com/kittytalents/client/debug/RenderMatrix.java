@@ -20,10 +20,10 @@ import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.event.TickEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.fml.common.Mod;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -126,9 +126,9 @@ public final class RenderMatrix {
             String id = acc[i][0];
             String num = String.format("%02d", 90 + i);
             list.add(new Combo("acc_" + num + "_" + id, c -> c.setCosmeticSlotClient(0,
-                    new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kittytalents", id))))));
+                    new ItemStack(com.kittytalents.loader.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kittytalents", id))))));
             list.add(new Combo("acc_" + num + "_" + id + "_sit", c -> {
-                c.setCosmeticSlotClient(0, new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kittytalents", id))));
+                c.setCosmeticSlotClient(0, new ItemStack(com.kittytalents.loader.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("kittytalents", id))));
                 c.setInSittingPose(true);
             }));
         }
@@ -194,7 +194,7 @@ public final class RenderMatrix {
 
     /** An item from another mod, or null when that mod isn't loaded. */
     private static Item modItem(String namespace, String path) {
-        Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(namespace, path));
+        Item item = com.kittytalents.loader.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(namespace, path));
         return item == null || item == Items.AIR ? null : item;
     }
 

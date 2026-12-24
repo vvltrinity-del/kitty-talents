@@ -30,15 +30,16 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
-import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
+import com.kittytalents.loader.common.Tags;
+import com.kittytalents.loader.common.capabilities.Capability;
+import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
+import com.kittytalents.loader.common.util.LazyOptional;
+import com.kittytalents.loader.energy.EnergyStorage;
+import com.kittytalents.loader.energy.IEnergyStorage;
+import com.kittytalents.loader.items.IItemHandler;
+import com.kittytalents.loader.items.IItemHandlerModifiable;
+import com.kittytalents.loader.items.ItemStackHandler;
+import com.kittytalents.loader.items.wrapper.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,7 +90,12 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             return stack;
         }
     });
-    private final LazyOptional<IItemHandler> topSideHandler = LazyOptional.of(() -> new IItemHandler() {
+    private final LazyOptional<IItemHandler> topSideHandler = LazyOptional.of(() -> new IItemHandlerModifiable() {
+        @Override
+        public void setStackInSlot(int slot, @NotNull ItemStack stack) {
+            inventory.setStackInSlot(slot, stack);
+        }
+
         @Override
         public int getSlots() {
             return TOTAL_SLOTS;

@@ -21,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Generated cat armor textures, so modded armor and resource-pack retextures show on a Talented Cat in their own
@@ -34,7 +35,7 @@ public final class CatArmorTextures {
     private CatArmorTextures() {}
 
     /** Packs whose files count as "not retextured": the game itself and mod jars. */
-    private static final Set<String> BUILT_IN_PACKS = Set.of("vanilla", "mod_resources");
+    private static final Set<String> BUILT_IN_PACKS = Set.of("vanilla", "mod_resources", "fabric");
 
     private static final Map<ResourceLocation, Optional<Generated>> REMAPPED = new HashMap<>();
     private static final Map<ResourceLocation, Boolean> PACK_OVERRIDES = new HashMap<>();
@@ -47,7 +48,7 @@ public final class CatArmorTextures {
      */
     public static ResourceLocation humanoidTexture(Entity entity, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
         String path = defaultHumanoidPath(stack, slot, type);
-        String resolved = net.minecraftforge.client.ForgeHooksClient.getArmorTexture(entity, stack, path, slot, type);
+        String resolved = com.kittytalents.loader.client.ForgeHooksClient.getArmorTexture(entity, stack, path, slot, type);
         ResourceLocation loc = ResourceLocation.tryParse(resolved == null ? path : resolved);
         return loc != null ? loc : new ResourceLocation(path);
     }
@@ -74,8 +75,16 @@ public final class CatArmorTextures {
     public static boolean isPackOverride(ResourceLocation loc) {
         return PACK_OVERRIDES.computeIfAbsent(loc, l -> Minecraft.getInstance().getResourceManager().getResource(l)
                 .map(Resource::sourcePackId)
-                .map(id -> !BUILT_IN_PACKS.contains(id) && !id.startsWith("mod:") && !id.startsWith("mod/"))
+                .map(id -> isRetexturePack(id, mod -> net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(mod)))
                 .orElse(false));
+    }
+
+    /**
+     * Whether a pack with this id retextures things, rather than being the game or a mod's own files. Fabric names a
+     * mod's pack after the mod ({@code isMod}); an optional resource pack bundled in a mod has a path in its id.
+     */
+    public static boolean isRetexturePack(String id, Predicate<String> isMod) {
+        return !BUILT_IN_PACKS.contains(id) && !isMod.test(id);
     }
 
     /** The hand-made cat texture that generated ones are recoloured from (a resource pack may replace it). */

@@ -13,9 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
 import static com.kittytalents.test.KittyTalentGameTests.leave;
@@ -95,7 +94,7 @@ public class KittyRegistryGameTests {
     /** The addon mode: reachable by packet and by cycling, behaves per its data, saved by name. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testAddonMode(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         try {
             CatMode scout = TestAddon.SCOUT;
             TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
@@ -128,7 +127,7 @@ public class KittyRegistryGameTests {
     /** The addon job: requirement checked, its goal runs only while it is the cat's job, saved by id. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void testAddonJob(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2));
         CatJob counter = TestAddon.COUNTER;
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
         TalentedCat idle = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 4));

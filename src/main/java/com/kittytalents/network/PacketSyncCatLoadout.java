@@ -3,8 +3,8 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import com.kittytalents.core.component.CatLoadout;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.fml.DistExecutor;
 
 
 /** Server -> client: the authoritative combat loadout of a cat (for the Combat tab and the Twine HUD). */

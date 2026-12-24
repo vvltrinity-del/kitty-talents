@@ -1,7 +1,7 @@
 package com.kittytalents.compat.playerrevive;
 
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.fml.ModList;
+import com.kittytalents.loader.fml.ModList;
 import java.lang.reflect.Method;
 
 public class PlayerReviveCompat {
@@ -48,7 +48,6 @@ public class PlayerReviveCompat {
                 // Ignore fallback to generic revive
             }
         }
-        player.setForcedPose(null);
         player.getPersistentData().remove("playerrevive:bleeding");
         if (player.getHealth() < 4.0F) {
             player.setHealth(10.0F);

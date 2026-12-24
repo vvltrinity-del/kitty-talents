@@ -10,8 +10,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
+import com.kittytalents.loader.api.distmarker.Dist;
+import com.kittytalents.loader.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

@@ -8,10 +8,10 @@ import com.kittytalents.network.PacketHandler;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import com.kittytalents.loader.client.event.RegisterClientCommandsEvent;
+import com.kittytalents.loader.eventbus.api.SubscribeEvent;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 
 import java.util.List;
 import java.util.Locale;
@@ -26,31 +26,31 @@ public final class CinematicsClientCommands {
     @SubscribeEvent
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(
-                Commands.literal("ktcinematics")
+                ClientCommandManager.literal("ktcinematics")
                         .executes(ctx -> {
                             openMenuNextTick();
                             return 1;
                         })
-                        .then(Commands.literal("menu").executes(ctx -> {
+                        .then(ClientCommandManager.literal("menu").executes(ctx -> {
                             openMenuNextTick();
                             return 1;
                         }))
-                        .then(Commands.literal("on").executes(ctx -> {
+                        .then(ClientCommandManager.literal("on").executes(ctx -> {
                             KittyTalentsClientConfig.enableAllCinematicsLive(true);
-                            ctx.getSource().sendSuccess(() -> Component.literal("[Kitty Talents] ")
+                            ctx.getSource().sendFeedback(Component.literal("[Kitty Talents] ")
                                     .withStyle(ChatFormatting.GOLD)
-                                    .append(Component.literal("Cinematics enabled live (Cutscenes, Impact Frames, Cat Animations ON).").withStyle(ChatFormatting.GREEN)), false);
+                                    .append(Component.literal("Cinematics enabled live (Cutscenes, Impact Frames, Cat Animations ON).").withStyle(ChatFormatting.GREEN)));
                             return 1;
                         }))
-                        .then(Commands.literal("off").executes(ctx -> {
+                        .then(ClientCommandManager.literal("off").executes(ctx -> {
                             KittyTalentsClientConfig.enableAllCinematicsLive(false);
-                            ctx.getSource().sendSuccess(() -> Component.literal("[Kitty Talents] ")
+                            ctx.getSource().sendFeedback(Component.literal("[Kitty Talents] ")
                                     .withStyle(ChatFormatting.GOLD)
-                                    .append(Component.literal("Cinematics disabled live.").withStyle(ChatFormatting.RED)), false);
+                                    .append(Component.literal("Cinematics disabled live.").withStyle(ChatFormatting.RED)));
                             return 1;
                         }))
-                        .then(Commands.literal("status").executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal(
+                        .then(ClientCommandManager.literal("status").executes(ctx -> {
+                            ctx.getSource().sendFeedback(Component.literal(
                                     "[Kitty Talents 6.0 Cinematics] Master=" + KittyTalentsClientConfig.isCinematicsMasterOn()
                                             + " | Cutscenes=" + KittyTalentsClientConfig.areCutscenesOn()
                                             + " | ImpactFrames=" + KittyTalentsClientConfig.areImpactFramesOn()
@@ -58,37 +58,37 @@ public final class CinematicsClientCommands {
                                             + " | Mode=" + KittyTalentsClientConfig.IMPACT_TRIGGER_MODE.get().label()
                                             + " | Spacing=" + KittyTalentsClientConfig.IMPACT_COOLDOWN_TICKS.get() + "t"
                                             + " | Intensity=" + KittyTalentsClientConfig.IMPACT_INTENSITY.get().label()
-                            ).withStyle(ChatFormatting.AQUA), false);
+                            ).withStyle(ChatFormatting.AQUA));
                             return 1;
                         }))
-                        .then(Commands.literal("preview")
-                                .then(Commands.literal("impact")
+                        .then(ClientCommandManager.literal("preview")
+                                .then(ClientCommandManager.literal("impact")
                                         .executes(ctx -> triggerImpactPreview("claw"))
-                                        .then(Commands.argument("style", StringArgumentType.word())
+                                        .then(ClientCommandManager.argument("style", StringArgumentType.word())
                                                 .executes(ctx -> triggerImpactPreview(StringArgumentType.getString(ctx, "style")))))
-                                .then(Commands.literal("cutscene")
+                                .then(ClientCommandManager.literal("cutscene")
                                         .executes(ctx -> triggerCutscenePreview("ultimate"))
-                                        .then(Commands.argument("scene", StringArgumentType.word())
+                                        .then(ClientCommandManager.argument("scene", StringArgumentType.word())
                                                 .executes(ctx -> triggerCutscenePreview(StringArgumentType.getString(ctx, "scene")))))
-                                .then(Commands.literal("reload")
+                                .then(ClientCommandManager.literal("reload")
                                         .executes(ctx -> triggerAnimPreview("reload")))
-                                .then(Commands.literal("anim")
+                                .then(ClientCommandManager.literal("anim")
                                         .executes(ctx -> triggerAnimPreview("claw"))
-                                        .then(Commands.argument("clip", StringArgumentType.word())
+                                        .then(ClientCommandManager.argument("clip", StringArgumentType.word())
                                                 .executes(ctx -> triggerAnimPreview(StringArgumentType.getString(ctx, "clip"))))))
         );
 
         event.getDispatcher().register(
-                Commands.literal("ktemote")
+                ClientCommandManager.literal("ktemote")
                         .executes(ctx -> {
                             Minecraft mc = Minecraft.getInstance();
                             mc.tell(() -> mc.setScreen(new CatEmoteScreen(null)));
                             return 1;
                         })
-                        .then(Commands.literal("salute").executes(ctx -> sendEmote(PacketCatEmote.Emote.SALUTE)))
-                        .then(Commands.literal("flip").executes(ctx -> sendEmote(PacketCatEmote.Emote.VICTORY_FLIP)))
-                        .then(Commands.literal("roll").executes(ctx -> sendEmote(PacketCatEmote.Emote.HAPPY_ROLL)))
-                        .then(Commands.literal("crouch").executes(ctx -> sendEmote(PacketCatEmote.Emote.TACTICAL_CROUCH)))
+                        .then(ClientCommandManager.literal("salute").executes(ctx -> sendEmote(PacketCatEmote.Emote.SALUTE)))
+                        .then(ClientCommandManager.literal("flip").executes(ctx -> sendEmote(PacketCatEmote.Emote.VICTORY_FLIP)))
+                        .then(ClientCommandManager.literal("roll").executes(ctx -> sendEmote(PacketCatEmote.Emote.HAPPY_ROLL)))
+                        .then(ClientCommandManager.literal("crouch").executes(ctx -> sendEmote(PacketCatEmote.Emote.TACTICAL_CROUCH)))
         );
     }
 

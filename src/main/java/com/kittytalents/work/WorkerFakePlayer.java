@@ -10,11 +10,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.event.level.BlockEvent;
+import com.kittytalents.loader.common.MinecraftForge;
+import com.kittytalents.loader.common.util.BlockSnapshot;
+import com.kittytalents.loader.common.util.FakePlayer;
+import com.kittytalents.loader.common.util.FakePlayerFactory;
+import com.kittytalents.loader.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;

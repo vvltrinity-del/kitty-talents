@@ -29,11 +29,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import com.kittytalents.loader.common.capabilities.ForgeCapabilities;
+import com.kittytalents.loader.event.entity.player.PlayerWakeUpEvent;
+import com.kittytalents.loader.gametest.GameTestHolder;
+import com.kittytalents.loader.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
@@ -151,7 +150,7 @@ public class KittyFiveOneOneGameTests {
     /** Items follow the co-owner roles: a Rider can't style or carry the cat; respec and stat reset are the owner's. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testCoOwnerItemsFollowTheRoles(GameTestHelper h) {
-        FakePlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
+        TestPlayer owner = joinFakeOwner(h, new BlockPos(3, 2, 2)), friend = joinFakeOwner(h, new BlockPos(1, 2, 2));
         try {
             TalentedCat c = ownedCat(h, owner, new BlockPos(2, 2, 2));
             c.addTrustedPlayer(friend.getUUID(), friend.getGameProfile().getName());

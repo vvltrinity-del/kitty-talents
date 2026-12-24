@@ -4,10 +4,10 @@ import com.kittytalents.KittyTalents;
 import com.kittytalents.inventory.CatPackMenu;
 import com.kittytalents.inventory.CatTalentMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.loader.common.extensions.IForgeMenuType;
+import com.kittytalents.loader.registries.DeferredRegister;
+import com.kittytalents.loader.registries.ForgeRegistries;
+import com.kittytalents.loader.registries.RegistryObject;
 
 public class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =
