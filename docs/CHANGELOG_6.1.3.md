@@ -31,6 +31,9 @@ A bug-fix version, with the things the first phone playtest asked for.
 - **Guns:** ammo is counted right, and an empty gun is never hidden in a pack the owner can't open.
 - **Water:** a cat you ride or Twine with floats and swims instead of sinking. While Twined, Space swims up and Sneak dives.
 - **Dire Treats** and the other treats stop at the level cap (100, or whatever your config allows). A refused treat isn't used up.
+- **Twine camera:** the view no longer swings up and down by itself while the cat walks.
+- **Sitting:** a cat told to sit stays seated when you call it, also from another dimension. It no longer walks around in the
+  sitting pose, a right-click on a standing cat always sits it down, and the Home tab's button says Stand when it sits.
 - Many smaller fixes: hoppers, item loss, co-owner rules, the Whistle, the Clipboard and the Base Pin.
 
 ## Config
