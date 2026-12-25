@@ -43,8 +43,8 @@ public class TacZCompat {
         } catch (Throwable ignored) {}
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
-            if (stack.hasTag() && stack.getTag().contains("GunId")) return true;
-            String path = id.getPath().toLowerCase();
+            if (com.kittytalents.util.ItemNbt.has(stack) && com.kittytalents.util.ItemNbt.get(stack).contains("GunId")) return true;
+            String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
             return path.contains("gun") || path.contains("rifle") || path.contains("pistol") ||
                    path.contains("shotgun") || path.contains("smg") || path.contains("sniper");
         }
@@ -58,7 +58,7 @@ public class TacZCompat {
         } catch (Throwable ignored) {}
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id != null && id.getNamespace().equals("tacz")) {
-            String path = id.getPath().toLowerCase();
+            String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
             return path.contains("ammo") || path.contains("bullet") || path.contains("box") || path.contains("round");
         }
         return false;
@@ -287,8 +287,9 @@ public class TacZCompat {
         }
 
         SimpleContainer pack = cat.getCatPack();
+        int slots = cat.getPackSlotCount(); // only what the owner can open, or the gun seems deleted
         int meleeSlot = -1;
-        for (int i = 0; i < pack.getContainerSize(); i++) {
+        for (int i = 0; i < slots; i++) {
             ItemStack s = pack.getItem(i);
             if (!s.isEmpty() && (s.getItem() instanceof net.minecraft.world.item.SwordItem ||
                                  s.getItem() instanceof net.minecraft.world.item.AxeItem ||
@@ -305,12 +306,11 @@ public class TacZCompat {
             cat.playSound(SoundEvents.ARMOR_EQUIP_IRON, 0.8F, 1.2F);
             return true;
         } else {
-            ItemStack gunCopy = gun.copy();
+            int free = -1;
+            for (int i = 0; i < slots && free < 0; i++) if (pack.getItem(i).isEmpty()) free = i;
+            if (free < 0) return false; // no room: it keeps the gun and fights with its claws (TalentedCat.canShoot)
+            pack.setItem(free, gun.copy());
             cat.setEquippedWeapon(ItemStack.EMPTY);
-            ItemStack remainder = pack.addItem(gunCopy);
-            if (!remainder.isEmpty()) {
-                cat.spawnAtLocation(remainder);
-            }
             cat.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.7F, 1.0F);
             return true;
         }
@@ -335,11 +335,20 @@ public class TacZCompat {
         return false;
     }
 
+    private static boolean gunsmithWarned;
+
+    /** Once, so a changed TaCZ is noticed instead of a Gunsmith that idles without a word. */
+    private static void warnGunsmith(Throwable t) {
+        if (!gunsmithWarned) com.kittytalents.KittyTalents.LOGGER.warn("[TaCZ] the Gunsmith job doesn't work with this version", t);
+        gunsmithWarned = true;
+    }
+
     public static boolean canCraftSelectedGunsmithRecipe(TalentedCat cat) {
         if (!isLoaded()) return false;
         try {
             return TacZGunsmith.canCraftSelectedRecipe(cat);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            warnGunsmith(t);
             return false;
         }
     }
@@ -348,15 +357,16 @@ public class TacZCompat {
         if (!isLoaded()) return false;
         try {
             return TacZGunsmith.craftSelectedRecipe(cat);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            warnGunsmith(t);
             return false;
         }
     }
 
-    public static List<ResourceLocation> getAvailableGunsmithRecipes(int catLevel) {
+    public static List<ResourceLocation> getAvailableGunsmithRecipes(net.minecraft.world.level.Level level, int catLevel) {
         if (!isLoaded()) return Collections.emptyList();
         try {
-            return TacZGunsmith.getAvailableRecipes(catLevel);
+            return TacZGunsmith.getAvailableRecipes(level, catLevel);
         } catch (Throwable ignored) {
             return Collections.emptyList();
         }

@@ -27,11 +27,11 @@ public enum TrustRole {
     }
 
     public Component title() {
-        return Component.translatableWithFallback("trust_role.kittytalents." + name().toLowerCase(), displayName);
+        return Component.translatableWithFallback("trust_role.kittytalents." + name().toLowerCase(java.util.Locale.ROOT), displayName);
     }
 
     public Component text() {
-        return Component.translatableWithFallback("trust_role.kittytalents." + name().toLowerCase() + ".desc", description);
+        return Component.translatableWithFallback("trust_role.kittytalents." + name().toLowerCase(java.util.Locale.ROOT) + ".desc", description);
     }
 
     public static TrustRole byName(String name) {

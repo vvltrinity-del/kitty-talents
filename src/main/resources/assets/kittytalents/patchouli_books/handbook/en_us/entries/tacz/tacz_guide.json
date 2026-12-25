@@ -10,7 +10,7 @@
     {
       "type": "patchouli:text",
       "title": "Gunsmith Job",
-      "text": "Assign a cat with the $(l)Gunsmith Paw$() talent to the $(l)Gunsmith$() job near a TacZ Gun Smith Table.$(br2)- $(l)Level 10+$(): Crafts TacZ ammunition.$(br)- $(l)Level 25+$(): Crafts TacZ attachments.$(br)- Place a template item in the cat's offhand to specify which ammo or attachment to craft!"
+      "text": "Give a cat with $(l)Cat Armory$() rank 2 the $(l)Gunsmith$() job and bind it to a Work Station with the materials.$(br2)- $(l)Level 10+$(): Crafts TacZ ammunition.$(br)- $(l)Level 25+$(): Crafts TacZ attachments.$(br)- It makes ammo for the gun it carries. Otherwise put a sample of what you want into the station, and it makes more of that, up to 64."
     }
   ]
 }

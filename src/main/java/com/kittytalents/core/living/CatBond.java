@@ -54,11 +54,11 @@ public final class CatBond {
         }
 
         public Component title() {
-            return Component.translatableWithFallback("bond.kittytalents." + name().toLowerCase(), displayName);
+            return Component.translatableWithFallback("bond.kittytalents." + name().toLowerCase(java.util.Locale.ROOT), displayName);
         }
 
         public Component text() {
-            return Component.translatableWithFallback("bond.kittytalents." + name().toLowerCase() + ".desc", description);
+            return Component.translatableWithFallback("bond.kittytalents." + name().toLowerCase(java.util.Locale.ROOT) + ".desc", description);
         }
     }
 

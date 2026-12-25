@@ -1,0 +1,288 @@
+package com.kittytalents.test;
+
+import com.kittytalents.KittyTalents;
+import com.kittytalents.block.KittenIncubatorBlock;
+import com.kittytalents.block.KittenIncubatorBlockEntity;
+import com.kittytalents.compat.curios.CuriosCompat;
+import com.kittytalents.compat.tacz.TacZCompat;
+import com.kittytalents.config.KittyTalentsConfig;
+import com.kittytalents.entity.CatMode;
+import com.kittytalents.entity.TalentedCat;
+import com.kittytalents.entity.TwineManager;
+import com.kittytalents.inventory.CatPackMenu;
+import com.kittytalents.network.PacketOpenCatPack;
+import com.kittytalents.registry.ModBlocks;
+import com.kittytalents.registry.ModEntities;
+import com.kittytalents.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+import static com.kittytalents.test.KittyTalentGameTests.joinFakeOwner;
+import static com.kittytalents.test.KittyTalentGameTests.leave;
+
+/** What the 6.1.3 playtest on a phone found and asked for (docs/notes/2026-12-25-6.1.3-playtest.md). */
+@GameTestHolder(KittyTalents.MODID)
+@PrefixGameTestTemplate(false)
+public class KittyPlaytestGameTests {
+    private static final BlockPos AT = new BlockPos(2, 2, 2);
+
+    private static TalentedCat cat(GameTestHelper h, net.minecraftforge.common.util.FakePlayer owner, BlockPos at, boolean female) {
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), at);
+        c.tame(owner);
+        c.setCatMode(CatMode.FOLLOW);
+        c.setOrderedToSit(false);
+        c.setFemale(female);
+        return c;
+    }
+
+    // ---------------------------------------------------------------- Twine: only sky in a cave
+
+    /** The client draws the chunks around the body: at a phone's render distance 32 blocks away was out of them. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTwineBodyStaysInsideTheDrawnChunks(GameTestHelper h) {
+        for (int view = 2; view <= 32; view++) {
+            // Worst case: the body at the near edge of its chunk still has view chunks drawn past it.
+            h.assertTrue(TwineManager.bodyRange(view) <= view * 16 && TwineManager.bodyRange(view) <= 32, "render distance " + view + ": " + TwineManager.bodyRange(view));
+        }
+        var owner = joinFakeOwner(h, new BlockPos(2, 2, 2)); // a test player asks for the smallest view distance, 2
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            owner.moveTo(c.getX() + 6, c.getY(), c.getZ());
+            h.assertFalse(TwineManager.bodyLeftBehind(owner, c), "6 blocks away is fine");
+            owner.moveTo(c.getX() + 12, c.getY(), c.getZ());
+            h.assertTrue(TwineManager.bodyLeftBehind(owner, c), "12 blocks away must follow at render distance 2");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** It was put two blocks behind the cat even when that was solid rock. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTwineBodyIsNotPutInsideAWall(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(5, 2, 5));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            for (float yaw : new float[]{0, 90, 180, 270}) {
+                c.setYRot(yaw);
+                BlockPos wall = c.blockPosition().relative(Direction.fromYRot(yaw).getOpposite(), 2);
+                for (int y = 0; y < 3; y++) h.getLevel().setBlockAndUpdate(wall.above(y), Blocks.STONE.defaultBlockState());
+                Vec3 at = TwineManager.bodySpotNear(owner, c);
+                h.assertTrue(h.getLevel().noCollision(owner, owner.getDimensions(Pose.STANDING).makeBoundingBox(at)), "in the wall at yaw " + yaw);
+                h.assertTrue(at.distanceTo(c.position()) <= 2.01D, "next to the cat");
+                for (int y = 0; y < 3; y++) h.getLevel().setBlockAndUpdate(wall.above(y), Blocks.AIR.defaultBlockState());
+            }
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    // ---------------------------------------------------------------- breeding takes time
+
+    private static List<TalentedCat> kittens(GameTestHelper h) {
+        return h.getLevel().getEntitiesOfClass(TalentedCat.class, new net.minecraft.world.phys.AABB(h.absolutePos(BlockPos.ZERO)).inflate(8), TalentedCat::isBaby);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void testKittenIsBornLater(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(5, 2, 5));
+        TalentedCat dad = cat(h, owner, AT, false), mom = cat(h, owner, AT.east(), true);
+        try {
+            dad.setInLove(owner);
+            mom.setInLove(owner);
+            dad.setSpiritCatnipPrimed(true);
+            h.assertTrue(dad.canMate(mom), "ready to breed");
+            dad.spawnChildFromBreeding(h.getLevel(), mom);
+            h.assertTrue(kittens(h).isEmpty(), "no kitten at once");
+            h.assertTrue(mom.isExpecting() && !dad.isExpecting(), "the mother carries it");
+            h.assertTrue(mom.getKittenSeconds() == KittyTalentsConfig.COMMON.kittenSeconds.get(), "waits " + mom.getKittenSeconds() + " s");
+            h.assertTrue(mom.getAge() > 0 && dad.getAge() > 0 && !mom.isInLove() && !dad.isInLove(), "both need a rest");
+
+            // Not again before the birth, and no catnip wasted on it
+            mom.setAge(0);
+            dad.setAge(0);
+            ItemStack catnip = new ItemStack(ModItems.BREEDING_CATNIP.get(), 2);
+            catnip.getItem().interactLivingEntity(catnip, owner, mom, InteractionHand.MAIN_HAND);
+            h.assertTrue(catnip.getCount() == 2 && !mom.isInLove(), "catnip refused while expecting");
+            mom.setInLove(owner);
+            dad.setInLove(owner);
+            h.assertFalse(dad.canMate(mom), "no second kitten");
+            mom.resetLove();
+            dad.resetLove();
+
+            // The wait survives saving; then make it short
+            CompoundTag saved = mom.saveWithoutId(new CompoundTag());
+            saved.putInt("KittenTicks", 10);
+            mom.load(saved);
+            h.assertTrue(mom.isExpecting(), "still expecting after loading");
+        } finally {
+            leave(h, owner);
+        }
+        java.util.UUID ownerId = owner.getUUID();
+        h.runAfterDelay(30, () -> {
+            var born = kittens(h);
+            h.assertTrue(born.size() == 1, "one kitten, got " + born.size());
+            TalentedCat kitten = born.get(0);
+            h.assertTrue(ownerId.equals(kitten.getOwnerUUID()) && kitten.isTame(), "belongs to the owner");
+            h.assertTrue(kitten.getMutation() == com.kittytalents.entity.CatBreedingManager.MutationType.NEKOMATA, "keeps what was rolled: Spirit Catnip makes a Nekomata");
+            h.assertFalse(mom.isExpecting() || mom.saveWithoutId(new CompoundTag()).contains("Kitten"), "and it is over");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testKittenAtOnceWhenConfigured(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(5, 2, 5));
+        int before = KittyTalentsConfig.COMMON.kittenSeconds.get();
+        try {
+            KittyTalentsConfig.COMMON.kittenSeconds.set(0);
+            TalentedCat dad = cat(h, owner, AT, false), mom = cat(h, owner, AT.east(), true);
+            dad.setInLove(owner);
+            mom.setInLove(owner);
+            dad.spawnChildFromBreeding(h.getLevel(), mom);
+            h.assertTrue(kittens(h).size() == 1 && !mom.isExpecting(), "0 seconds: at once");
+        } finally {
+            KittyTalentsConfig.COMMON.kittenSeconds.set(before);
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    // ---------------------------------------------------------------- the Incubator takes time
+
+    private static void click(GameTestHelper h, net.minecraftforge.common.util.FakePlayer player, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        BlockPos at = h.absolutePos(AT);
+        ((KittenIncubatorBlock) ModBlocks.KITTEN_INCUBATOR.get()).use(h.getLevel().getBlockState(at), h.getLevel(), at, player,
+                InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+    }
+
+    /** By hand, as a player does it. Two 9mm bullets used to make a kitten. */
+    @GameTest(template = "empty", timeoutTicks = 320)
+    public static void testIncubatorTakesItsTime(GameTestHelper h) {
+        h.setBlock(AT, ModBlocks.KITTEN_INCUBATOR.get());
+        var be = (KittenIncubatorBlockEntity) h.getBlockEntity(AT);
+        var owner = joinFakeOwner(h, new BlockPos(5, 2, 5));
+        try {
+            ItemStack bullets = TacZCompat.isLoaded() ? ammo() : new ItemStack(Items.IRON_NUGGET, 2);
+            int had = bullets.getCount();
+            click(h, owner, bullets);
+            click(h, owner, bullets);
+            h.assertTrue(bullets.getCount() == had && be.getInventory().getStackInSlot(0).isEmpty() && be.getInventory().getStackInSlot(1).isEmpty(), "takes no bullets");
+            click(h, owner, new ItemStack(Items.COD));
+            click(h, owner, new ItemStack(ModItems.CATNIP.get()));
+            h.assertTrue(be.isWorking() && be.secondsLeft() == KittyTalentsConfig.COMMON.incubatorSeconds.get(), "works, " + be.secondsLeft() + " s left");
+            click(h, owner, ItemStack.EMPTY);
+            h.assertTrue(be.isWorking() && owner.getMainHandItem().isEmpty(), "asking for the time takes nothing out");
+        } finally {
+            leave(h, owner);
+        }
+        h.runAfterDelay(240, () -> { // it used to be done after 200
+            h.assertTrue(be.getInventory().getStackInSlot(2).isEmpty() && be.isWorking(), "not done yet");
+            int left = be.secondsLeft();
+            var tag = be.saveWithoutMetadata();
+            be.setProgress(0);
+            be.load(tag);
+            h.assertTrue(be.secondsLeft() == left, "the time survives saving");
+            var again = joinFakeOwner(h, new BlockPos(5, 2, 5));
+            try {
+                again.setShiftKeyDown(true);
+                click(h, again, ItemStack.EMPTY);
+                h.assertFalse(be.isWorking(), "sneaking takes an ingredient back");
+                again.setShiftKeyDown(false);
+                click(h, again, new ItemStack(ModItems.CATNIP.get()));
+            } finally {
+                leave(h, again);
+            }
+            be.setProgress(KittenIncubatorBlockEntity.maxProgress() - 5);
+        });
+        h.runAfterDelay(260, () -> {
+            h.assertTrue(be.getInventory().getStackInSlot(2).is(ModItems.TALENTED_CAT_SPAWN_EGG.get()), "the kitten is ready");
+            h.succeed();
+        });
+    }
+
+    // ---------------------------------------------------------------- ammo pouch and Curios
+
+    private static ItemStack ammo() {
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            ItemStack s = new ItemStack(item, 2);
+            if (TacZCompat.isAmmo(s)) return s;
+        }
+        throw new IllegalStateException("TaCZ has no ammo item");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testAmmoPouchOpens(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setTalentLevel(com.kittytalents.talent.Talents.KITTY_PACK, 1);
+            h.assertTrue(PacketOpenCatPack.apply(owner, c.getId(), false) && owner.containerMenu instanceof CatPackMenu, "the pack opens");
+            owner.closeContainer();
+            PacketOpenCatPack.apply(owner, c.getId(), true);
+            if (!TacZCompat.isLoaded()) {
+                h.assertFalse(owner.containerMenu instanceof CatPackMenu, "no pouch without guns");
+            } else {
+                h.assertTrue(owner.containerMenu instanceof CatPackMenu, "the pouch opens");
+                var menu = owner.containerMenu;
+                ItemStack ammo = ammo();
+                h.assertTrue(menu.slots.size() == 9 + 36, "nine slots and the inventory, got " + menu.slots.size());
+                h.assertTrue(menu.getSlot(0).mayPlace(ammo) && !menu.getSlot(0).mayPlace(new ItemStack(Items.IRON_SWORD)), "ammo only");
+                owner.getInventory().setItem(9, ammo.copy());
+                owner.getInventory().setItem(10, new ItemStack(Items.IRON_SWORD));
+                menu.quickMoveStack(owner, 9);
+                menu.quickMoveStack(owner, 10);
+                h.assertTrue(TacZCompat.isAmmo(c.getAmmoPouch().getItem(0)), "shift-click puts ammo in the cat's own pouch");
+                h.assertTrue(owner.getInventory().getItem(10).is(Items.IRON_SWORD) && c.getEquippedWeapon().isEmpty(), "and leaves the sword");
+                h.assertTrue(c.getCatPack().isEmpty(), "the pack is another place");
+            }
+            owner.closeContainer();
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** Playtest: "the Curios icon lights up but doesn't open". The server side, with our slots on the player. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testCuriosMenuOpens(GameTestHelper h) {
+        if (!CuriosCompat.isLoaded()) { h.succeed(); return; }
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        try {
+            Curios.check(h, owner);
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** Apart, so the class loads without Curios. */
+    private static final class Curios {
+        static void check(GameTestHelper h, net.minecraftforge.common.util.FakePlayer owner) {
+            var inv = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(owner).orElseThrow(() -> new IllegalStateException("no Curios inventory"));
+            h.assertTrue(inv.getCurios().keySet().containsAll(List.of("belt", "charm", "hands")), "our slots, got " + inv.getCurios().keySet());
+            owner.openMenu(new top.theillusivec4.curios.common.inventory.container.CuriosContainerProvider());
+            h.assertTrue(owner.containerMenu instanceof top.theillusivec4.curios.common.inventory.container.CuriosContainer, "opened " + owner.containerMenu.getClass());
+            ItemStack whistle = new ItemStack(ModItems.KITTY_WHISTLE.get());
+            long fits = owner.containerMenu.slots.stream().filter(s -> s instanceof top.theillusivec4.curios.common.inventory.CurioSlot && s.mayPlace(whistle)).count();
+            h.assertTrue(fits > 0, "a slot takes the Kitty Whistle");
+            owner.closeContainer();
+        }
+    }
+}

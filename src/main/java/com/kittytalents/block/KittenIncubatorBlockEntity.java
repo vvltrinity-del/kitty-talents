@@ -35,18 +35,29 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
             }
         }
 
-        /** The last slot is only for results: a hopper would fill it and stop the machine. */
+        /** Food, catnip, and a last slot only for results: a hopper would fill it and stop the machine. */
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return slot != 2;
+            return slot == 0 ? isFood(stack) : slot == 1 && isCatnip(stack);
         }
     };
+
+    /** What wakes a kitten up, besides cat food in the other slot (item tag, so packs can add to it). */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> CATNIP = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, new net.minecraft.resources.ResourceLocation("kittytalents", "incubator_catnip"));
+
+    public static boolean isFood(ItemStack stack) {
+        return com.kittytalents.util.CatFoodHelper.isEdibleByCat(stack, null);
+    }
+
+    public static boolean isCatnip(ItemStack stack) {
+        return stack.is(CATNIP);
+    }
 
     private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
     /** From below only the results: a hopper there would pull out the ingredients. */
     private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 2, 3));
     private int progress = 0;
-    private static final int MAX_PROGRESS = 200;
 
     public KittenIncubatorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.KITTEN_INCUBATOR.get(), pos, state);
@@ -60,16 +71,39 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
         return progress;
     }
 
+    /** For GameTests: a kitten takes minutes. */
+    public void setProgress(int ticks) {
+        progress = ticks;
+    }
+
+    public static int maxProgress() {
+        return com.kittytalents.config.KittyTalentsConfig.COMMON.incubatorSeconds.get() * 20;
+    }
+
+    /** Food and catnip are in and there is room for the kitten. */
+    public boolean isWorking() {
+        return isFood(inventory.getStackInSlot(0)) && isCatnip(inventory.getStackInSlot(1)) && inventory.getStackInSlot(2).isEmpty();
+    }
+
+    public int secondsLeft() {
+        return Math.max(0, maxProgress() - progress + 19) / 20;
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, KittenIncubatorBlockEntity incubator) {
         if (level.isClientSide) return;
 
         ItemStack slot0 = incubator.inventory.getStackInSlot(0);
         ItemStack slot1 = incubator.inventory.getStackInSlot(1);
-        ItemStack slot2 = incubator.inventory.getStackInSlot(2);
 
-        if (!slot0.isEmpty() && !slot1.isEmpty() && slot2.isEmpty()) {
+        if (incubator.isWorking()) {
             incubator.progress++;
-            if (incubator.progress >= MAX_PROGRESS) {
+            if (incubator.progress % 200 == 0) {
+                incubator.setChanged(); // minutes of work must survive a restart
+                if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, pos.getX() + 0.5D, pos.getY() + 0.7D, pos.getZ() + 0.5D, 1, 0.2D, 0.1D, 0.2D, 0.0D);
+                }
+            }
+            if (incubator.progress >= maxProgress()) {
                 incubator.progress = 0;
                 slot0.shrink(1);
                 slot1.shrink(1);

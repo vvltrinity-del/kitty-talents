@@ -63,7 +63,7 @@ public class CatAttackEffects {
         // 4. Secondary Bleed chance based on tier
         if (tierOrdinal >= ProductionTier.IRON.ordinal()) {
             if (attacker.getRandom().nextFloat() < (0.15F + tierOrdinal * 0.03F)) {
-                FelineStatusEffects.applyStatus(target, FelineStatusType.BLEED, 1, 60 + tierOrdinal * 10);
+                FelineStatusEffects.applyStatus(target, FelineStatusType.BLEED, 1, 60 + tierOrdinal * 10, attacker);
                 spawnBleedParticles(sl, target.position().add(0, target.getBbHeight() * 0.5, 0), tierOrdinal);
             }
         }

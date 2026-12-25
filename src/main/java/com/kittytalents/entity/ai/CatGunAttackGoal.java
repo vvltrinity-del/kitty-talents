@@ -40,7 +40,8 @@ public class CatGunAttackGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (cat.isTwined() || cat.isIncapacitated() || cat.isOrderedToSit() || cat.isSleeping() || !cat.getCatMode().canAttack()) {
+        if (cat.isTwined() || cat.isIncapacitated() || cat.isOrderedToSit() || cat.isSleeping() || !cat.getCatMode().canAttack()
+                || !com.kittytalents.config.KittyTalentsConfig.COMMON.catGunsEnabled.get()) {
             return false;
         }
         if (!cat.hasEquippedGun()) {
@@ -64,10 +65,8 @@ public class CatGunAttackGoal extends Goal {
 
         ItemStack gun = cat.getEquippedWeapon();
         if (!TacZCompat.hasAmmoInPack(cat, gun) && TacZCompat.getAmmoCount(gun) <= 0) {
-            boolean swapped = TacZCompat.handleEmptyAmmoSwapOrStow(cat);
-            if (swapped) {
-                return false;
-            }
+            TacZCompat.handleEmptyAmmoSwapOrStow(cat);
+            return false;
         }
 
         return true;
@@ -133,6 +132,7 @@ public class CatGunAttackGoal extends Goal {
             // and disengage cleanly if we still have no line of sight after about 6 seconds (60 goal ticks).
             noLosTicks++;
             if (noLosTicks >= 60) {
+                cat.unreachableTargets.add(target.getUUID(), cat.level().getGameTime(), 120); // or it is picked again at once
                 cat.setTarget(null);
                 cat.getNavigation().stop();
                 return;

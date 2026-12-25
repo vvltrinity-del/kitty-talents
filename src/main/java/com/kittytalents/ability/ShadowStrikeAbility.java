@@ -20,6 +20,9 @@ public class ShadowStrikeAbility extends CatAbility {
     private static final com.kittytalents.core.tuning.Tuning.Key DAMAGE =
             com.kittytalents.core.tuning.Tuning.ability("shadow_strike", "damage_mult", 1.76, "Damage x attack");
 
+    private static final com.kittytalents.core.tuning.Tuning.Key RANGE =
+            com.kittytalents.core.tuning.Tuning.ability("shadow_strike", "range", 12.0, "Range");
+
     public ShadowStrikeAbility() {
         super("shadow_strike", "Shadow Strike", "Steps through the shadows to strike an enemy from behind, dealing burst damage and inflicting Vulnerable.",
                 35, 100, FelineElement.SHADOW, Category.SKILL);
@@ -33,21 +36,11 @@ public class ShadowStrikeAbility extends CatAbility {
 
     @Override
     protected boolean execute(TalentedCat cat, Player player) {
-        LivingEntity target = cat.getTarget();
-        if (target == null && player != null) {
-            AABB reach = cat.getBoundingBox().inflate(6.0D);
-            for (LivingEntity e : cat.level().getEntitiesOfClass(LivingEntity.class, reach,
-                    e -> com.kittytalents.ai.CatTargeting.canHarm(cat, e))) {
-                target = e;
-                break;
-            }
-        }
-
-        if (target != null && target.isAlive()) {
-            double behindX = target.getX() - Math.sin(Math.toRadians(target.getYRot())) * 1.2;
-            double behindZ = target.getZ() + Math.cos(Math.toRadians(target.getYRot())) * 1.2;
-            cat.teleportTo(behindX, target.getY(), behindZ);
-            cat.setYRot(target.getYRot());
+        LivingEntity target = AbilityTargets.target(cat, RANGE.get());
+        net.minecraft.world.phys.Vec3 spot = target == null ? null : ArcaneBlinkAbility.behind(cat, target);
+        if (spot != null) {
+            cat.teleportTo(spot.x, spot.y, spot.z);
+            cat.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
 
             cat.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 1.2F);
             cat.playSound(SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.4F);
@@ -56,7 +49,7 @@ public class ShadowStrikeAbility extends CatAbility {
             target.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.MAGIC), dmg);
 
             FelineStatusEffects.applyStatus(target, FelineStatusType.VULNERABLE, 2, 120);
-            FelineStatusEffects.applyElementStatus(target, FelineElement.SHADOW, 1, 100);
+            FelineStatusEffects.applyElementStatus(target, FelineElement.SHADOW, 1, 100, cat);
 
             if (cat.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.SQUID_INK, target.getX(), target.getY() + 0.5D, target.getZ(), 12, 0.3D, 0.3D, 0.3D, 0.05D);

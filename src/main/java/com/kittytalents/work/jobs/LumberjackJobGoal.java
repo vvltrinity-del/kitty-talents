@@ -18,12 +18,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import java.util.function.Predicate;
 
 public class LumberjackJobGoal extends AbstractCatJobGoal {
     private static final int MAX_TREE_LOGS = 160;
@@ -43,8 +43,8 @@ public class LumberjackJobGoal extends AbstractCatJobGoal {
     }
 
     @Override
-    protected Predicate<ItemStack> getKeepInPackPredicate() {
-        return s -> s.is(ItemTags.SAPLINGS);
+    protected int keepInPack(ItemStack s) {
+        return s.is(ItemTags.SAPLINGS) ? 64 : 0;
     }
 
     @Override
@@ -88,6 +88,11 @@ public class LumberjackJobGoal extends AbstractCatJobGoal {
         return false;
     }
 
+    /** A tree's logs stay near its trunk; a log cabin's don't. */
+    private static boolean farFrom(BlockPos trunk, BlockPos log) {
+        return Math.abs(log.getX() - trunk.getX()) > 6 || Math.abs(log.getZ() - trunk.getZ()) > 6;
+    }
+
     private boolean isNaturalTreeBaseOrTrunk(Level level, BlockPos startPos) {
         // Flood-fill logs up to 48 to check if any log touches natural leaves
         Set<BlockPos> visited = new HashSet<>();
@@ -104,7 +109,9 @@ public class LumberjackJobGoal extends AbstractCatJobGoal {
                         if (dx == 0 && dy == 0 && dz == 0) continue;
                         BlockPos next = cur.offset(dx, dy, dz);
                         BlockState ns = level.getBlockState(next);
+                        if (farFrom(startPos, next)) continue;
                         if (ns.is(BlockTags.LEAVES)) {
+                            if (ns.hasProperty(LeavesBlock.PERSISTENT) && ns.getValue(LeavesBlock.PERSISTENT)) continue; // placed by a player
                             leavesFound++;
                             if (leavesFound >= 3) return true;
                         } else if (ns.is(BlockTags.LOGS) && visited.add(next)) {
@@ -142,7 +149,7 @@ public class LumberjackJobGoal extends AbstractCatJobGoal {
                     for (int dz = -1; dz <= 1; dz++) {
                         if (dx == 0 && dy == 0 && dz == 0) continue;
                         BlockPos next = cur.offset(dx, dy, dz).immutable();
-                        if (!logs.contains(next) && sl.getBlockState(next).is(BlockTags.LOGS)) {
+                        if (!logs.contains(next) && !farFrom(pos, next) && sl.getBlockState(next).is(BlockTags.LOGS)) {
                             logs.add(next);
                             queue.add(next);
                         }
@@ -155,24 +162,20 @@ public class LumberjackJobGoal extends AbstractCatJobGoal {
         List<BlockPos> sortedLogs = new ArrayList<>(logs);
         sortedLogs.sort((a, b) -> Integer.compare(b.getY(), a.getY()));
 
-        BlockPos lowestBasePos = null;
+        List<BlockPos> bases = new ArrayList<>(); // where the trunk stood on soil
         Block felledLogBlock = startState.getBlock();
         ItemStack axe = new ItemStack(Items.IRON_AXE);
         int felledCount = 0;
 
         for (BlockPos logPos : sortedLogs) {
-            BlockState below = sl.getBlockState(logPos.below());
-            if (isPlantableSoil(below)) {
-                lowestBasePos = logPos;
-            }
             List<ItemStack> drops = WorkerFakePlayer.breakBlockAndCollectDrops(sl, logPos, cat.getOwnerUUID(), axe);
-            for (ItemStack d : drops) {
-                if (cat.getJobData().getFilter().matches(d)) {
-                    WorkInventoryHelper.storeProducedItem(cat, d);
-                }
-            }
+            if (sl.getBlockState(logPos).is(BlockTags.LOGS)) continue; // not allowed to break it
+            for (ItemStack d : drops) collect(sl, logPos, d);
+            if (isPlantableSoil(sl.getBlockState(logPos.below()))) bases.add(logPos);
             felledCount++;
         }
+
+        if (felledCount == 0) return false;
 
         // Collect nearby sapling/stick/apple drops around the tree base
         AABB dropBox = new AABB(pos).inflate(5.0D, 8.0D, 5.0D);
@@ -186,31 +189,26 @@ public class LumberjackJobGoal extends AbstractCatJobGoal {
             }
         }
 
-        // Replant sapling at the base
-        if (lowestBasePos != null && sl.getBlockState(lowestBasePos).isAir()) {
-            Block matchingSapling = getMatchingSapling(felledLogBlock);
-            ItemStack saplingStack = WorkInventoryHelper.extractMatchingSupply(
-                    cat,
-                    s -> (matchingSapling != null && s.is(matchingSapling.asItem())) || s.is(ItemTags.SAPLINGS),
-                    1
-            );
-            Block toPlant = matchingSapling;
-            if (!saplingStack.isEmpty() && saplingStack.getItem() instanceof BlockItem bi) {
-                toPlant = bi.getBlock();
-            } else if (saplingStack.isEmpty() && matchingSapling != null) {
-                // Default sapling replant from felled tree canopy
-                toPlant = matchingSapling;
-            }
-            if (toPlant != null) {
-                WorkerFakePlayer.placeBlock(sl, lowestBasePos, toPlant.defaultBlockState(), cat.getOwnerUUID());
-            }
+        Block matching = getMatchingSapling(felledLogBlock);
+        for (BlockPos base : plantSpots(bases)) {
+            if (!sl.getBlockState(base).isAir()) continue;
+            ItemStack sapling = WorkInventoryHelper.extractMatchingSupply(cat, s -> s.is(matching.asItem()), 1);
+            // Without its own kind another sapling will do, but not in a 2x2, which only grows as one kind.
+            if (sapling.isEmpty() && bases.size() < 4) sapling = WorkInventoryHelper.extractMatchingSupply(cat, s -> s.is(ItemTags.SAPLINGS), 1);
+            Block toPlant = sapling.getItem() instanceof BlockItem bi ? bi.getBlock() : matching;
+            WorkerFakePlayer.placeBlock(sl, base, toPlant.defaultBlockState(), cat.getOwnerUUID());
         }
+        cat.playSound(SoundEvents.WOOD_BREAK, 0.9F, 1.0F);
+        return true;
+    }
 
-        if (felledCount > 0) {
-            cat.playSound(SoundEvents.WOOD_BREAK, 0.9F, 1.0F);
-            return true;
+    /** All four spots of a 2x2 trunk (dark oak grows no other way), else the lowest one. */
+    private static List<BlockPos> plantSpots(List<BlockPos> bases) {
+        for (BlockPos b : bases) {
+            List<BlockPos> square = List.of(b, b.east(), b.south(), b.south().east());
+            if (new HashSet<>(bases).containsAll(square)) return square;
         }
-        return false;
+        return bases.isEmpty() ? bases : List.of(bases.get(bases.size() - 1));
     }
 
     private static Block getMatchingSapling(Block logBlock) {

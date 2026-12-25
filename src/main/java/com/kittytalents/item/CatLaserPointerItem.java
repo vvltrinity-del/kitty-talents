@@ -63,7 +63,7 @@ public class CatLaserPointerItem extends Item {
         } else {
             // Normal click directs cats to navigate to the laser dot!
             for (TalentedCat cat : cats) {
-                if (cat.getCatMode() != CatMode.DOCILE) {
+                if (cat.getCatMode() != CatMode.DOCILE && !cat.isOrderedToSit() && !cat.isSleeping() && !cat.isTwined()) {
                     cat.getNavigation().moveTo(targetPos.x, targetPos.y, targetPos.z, 1.3D);
                 }
             }

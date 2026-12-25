@@ -48,7 +48,7 @@ final class TalentHelpers {
         int collected = 0;
         for (ItemEntity item : cat.level().getEntitiesOfClass(ItemEntity.class, cat.getBoundingBox().inflate(radius),
                 i -> i.isAlive() && !i.hasPickUpDelay())) {
-            ItemStack remaining = cat.getCatPack().addItem(item.getItem().copy());
+            ItemStack remaining = cat.addToOpenPack(item.getItem());
             if (remaining.isEmpty()) {
                 item.discard();
                 collected++;

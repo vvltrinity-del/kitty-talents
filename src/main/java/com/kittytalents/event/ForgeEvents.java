@@ -62,6 +62,26 @@ public class ForgeEvents {
         com.kittytalents.command.KittyTalentsCommand.register(event.getDispatcher());
     }
 
+    private static boolean asleepInTwine(PlayerInteractEvent event) {
+        return !event.getLevel().isClientSide() && com.kittytalents.entity.TwineManager.isPlayerTwined(event.getEntity().getUUID());
+    }
+
+    /** The sleeping body of a Twined player uses nothing, whatever its client sends. */
+    @SubscribeEvent
+    public static void onTwinedUseItem(PlayerInteractEvent.RightClickItem event) {
+        if (asleepInTwine(event)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTwinedUseBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (asleepInTwine(event)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTwinedHitBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (asleepInTwine(event)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         // Cow milking with Catnip Bucket
@@ -86,7 +106,10 @@ public class ForgeEvents {
             if (held.is(ModItems.CATNIP_TREAT.get())) {
                 if (cat.isTame() && cat.isOwnedBy(player)) {
                     Level level = cat.level();
-                    if (!level.isClientSide) {
+                    // A cat that /kittytalents uninstall turned vanilla carries its old self: give that back, for free.
+                    if (!level.isClientSide && cat.getPersistentData().contains(com.kittytalents.core.VanillaRevert.TAG)) {
+                        com.kittytalents.core.VanillaRevert.fromVanilla(cat);
+                    } else if (!level.isClientSide) {
                         TalentedCat talentedCat = ModEntities.TALENTED_CAT.get().create(level);
                         if (talentedCat != null) {
                             talentedCat.moveTo(cat.getX(), cat.getY(), cat.getZ(), cat.getYRot(), cat.getXRot());
@@ -100,7 +123,13 @@ public class ForgeEvents {
                                 talentedCat.setCustomName(cat.getCustomName());
                             }
                             talentedCat.setCatLevel(1);
-                            talentedCat.setSkillPoints(1); // Bonus starter point!
+                            talentedCat.setSkillPoints(talentedCat.getSkillPoints() + 1); // bonus point on top of the starting points tame() gave
+                            talentedCat.rollTraitIfNone();
+                            talentedCat.setAge(cat.getAge());
+                            if (cat.isOrderedToSit()) {
+                                talentedCat.setCatMode(com.kittytalents.entity.CatMode.DOCILE);
+                                talentedCat.setOrderedToSit(true);
+                            }
 
                             level.addFreshEntity(talentedCat);
                             cat.discard();
@@ -194,7 +223,8 @@ public class ForgeEvents {
 
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!event.getLevel().isClientSide()) {
+        if (!event.getLevel().isClientSide() && event.getLevel() instanceof Level grassLevel) {
+            if (event.getPlayer().isCreative() || !grassLevel.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return;
             if (event.getState().is(Blocks.GRASS) || event.getState().is(Blocks.TALL_GRASS) || event.getState().is(Blocks.FERN)) {
                 if (event.getLevel().getRandom().nextFloat() < 0.15F) {
                     BlockPos pos = event.getPos();
@@ -220,12 +250,18 @@ public class ForgeEvents {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.kittytalents.entity.TwineManager.restoreOnLogin(sp); // body flags left by a crash mid-Twine
             com.kittytalents.entity.TwineManager.broadcastBodies(sp.getServer()); // who is Twined right now
+            com.kittytalents.network.PacketSyncBaseAreas.send(sp, false); // for the Base Pin's borders
         }
     }
 
     @SubscribeEvent
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        com.kittytalents.talent.effect.TalentEngine.clearAll();
+        com.kittytalents.core.base.BaseDefense.clearAll();
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
+        NekoNightManager.clearAll();
+        com.kittytalents.cinematics.CinematicTriggers.clearAll();
+        com.kittytalents.core.living.CaptainSquadCombos.clearAll();
     }
 
     @SubscribeEvent
@@ -300,10 +336,15 @@ public class ForgeEvents {
         // tick, which is exactly what made the camera drift.) The body is invulnerable while twined, so it needs no AI.
         sp.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
 
-        // Keep the body within chunk-loading range of the cat. Relative X/Y rotation = "leave the client's angles alone".
-        if (sp.distanceToSqr(cat) > 1024.0D) { // > 32 blocks
-            net.minecraft.world.phys.Vec3 look = cat.getLookAngle();
-            sp.connection.teleport(cat.getX() - look.x * 2.0D, cat.getY(), cat.getZ() - look.z * 2.0D, 0.0F, 0.0F,
+        if (sp.tickCount % com.kittytalents.network.PacketTwinePosition.INTERVAL == 0) {
+            com.kittytalents.network.PacketHandler.sendTo(sp, new com.kittytalents.network.PacketTwinePosition(cat.getId(), cat.position()));
+        }
+
+        // The client only draws the chunks around the body, so it stays close enough for the cat to be inside them.
+        // Relative X/Y rotation = "leave the client's angles alone".
+        if (com.kittytalents.entity.TwineManager.bodyLeftBehind(sp, cat)) {
+            net.minecraft.world.phys.Vec3 at = com.kittytalents.entity.TwineManager.bodySpotNear(sp, cat);
+            sp.connection.teleport(at.x, at.y, at.z, 0.0F, 0.0F,
                     java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
         }
     }
@@ -330,14 +371,7 @@ public class ForgeEvents {
     public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
         if (event.getSource().getEntity() instanceof TalentedCat cat) {
             if (cat.getMutation() == com.kittytalents.entity.CatBreedingManager.MutationType.NEKOMATA) {
-                java.util.List<ItemEntity> extraDrops = new java.util.ArrayList<>();
-                for (ItemEntity drop : event.getDrops()) {
-                    ItemStack copy = drop.getItem().copy();
-                    ItemEntity dup = new ItemEntity(cat.level(), drop.getX(), drop.getY(), drop.getZ(), copy);
-                    dup.setDeltaMovement(drop.getDeltaMovement());
-                    extraDrops.add(dup);
-                }
-                event.getDrops().addAll(extraDrops);
+                com.kittytalents.talent.effect.BonusDrops.add(event.getEntity(), event.getDrops());
             }
         }
     }
@@ -370,6 +404,14 @@ public class ForgeEvents {
         ServerLevel toLevel = server.getLevel(event.getTo());
         if (fromLevel == null || toLevel == null) return;
         bringFollowers(player, fromLevel, toLevel);
+    }
+
+    /** Leaving the End through the exit portal is a respawn, not a dimension change. */
+    @SubscribeEvent
+    public static void onPlayerRespawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        if (!event.isEndConquered() || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) || player.getServer() == null) return;
+        ServerLevel end = player.getServer().getLevel(Level.END);
+        if (end != null && end != player.serverLevel()) bringFollowers(player, end, player.serverLevel());
     }
 
     /**

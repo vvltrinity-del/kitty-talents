@@ -20,9 +20,9 @@ Seven tabs, in a wood-and-leather style. Switch tabs with the mouse, **Ctrl+Tab*
 
 | Tab | What it does |
 |---|---|
-| **Home** | Portrait with level, HP, XP, Energy and the bond bar. Personality, behaviour mode and job, Sit, Kitty Pack, Whistle, TWINE. Rename and co-owners. |
+| **Home** | Portrait with level, HP, XP, Energy and the bond bar. Personality, behaviour mode and job, Sit, ammo pouch (TaCZ), Whistle, TWINE. Rename and co-owners. |
 | **Talents** | Every talent with rank pips, its description, its mastery perk and the TRAIN button. Respec. |
-| **Gear** | Weapon, accessory, tool, four armor pieces, three cosmetics, with your inventory underneath. Drag items in and out, or shift-click to move one. |
+| **Gear** | Weapon, accessory, tool, four armor pieces, three cosmetics, with your inventory underneath. Drag items in and out, or shift-click to move one. Opens the Kitty Pack and the ammo pouch. |
 | **Style** | Collar colour, skin (built-in and from packs), and the breeding codex. |
 | **Stats** | Lifetime records: kills, damage, distance, food, blocks mined and more. Sneak + right-click with Coal to wipe them. |
 | **Combat** | Role, element, the four Twine ability slots and loadout presets. |
@@ -63,6 +63,8 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
 - **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
   or the **Smelter Upgrade** (auto-smelts raw ores into ingots), and supply 40 FE/t (shown on the Habitat energy bar)
   for double speed. Personality and bond affect output.
+- **Kittens take time:** about five minutes, bred or from the Kitten Incubator (`kittenSeconds`, `incubatorSeconds` in the config).
+- **Touchscreens:** the paw button in the inventory opens tap buttons for everything that needs a key.
 - **Nekomata:** feed Spirit Catnip to a parent before breeding for a guaranteed two-tailed Nekomata kitten with circling spirit fire.
 
 ## Living cats
@@ -130,6 +132,6 @@ own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.c
 
 ## Installing
 
-Put the compile-time jars listed in [libs/README.md](libs/README.md) into `libs/`, then build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.1.2.jar` in your `mods` folder with
+Put the compile-time jars listed in [libs/README.md](libs/README.md) into `libs/`, then build with `./gradlew build` (JDK 17) and put `build/libs/kittytalents-6.1.3.jar` in your `mods` folder with
 Forge 1.20.1 (47.x). Server and clients must run the same build. Worlds from earlier versions load as they are.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

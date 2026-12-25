@@ -18,7 +18,7 @@ import java.util.function.Function;
  */
 public class PacketHandler {
     /** 2: Phase 7 (PacketBase port; PacketTwineAction always sends type + data). */
-    private static final String PROTOCOL_VERSION = "5"; // 3: 4.0; 4: skins/tuning; 5: 6.0 merged cinematics + cat emotes
+    private static final String PROTOCOL_VERSION = "6"; // 3: 4.0; 4: skins/tuning; 5: 6.0 merged cinematics + cat emotes; 6: 6.1.3
     public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(KittyTalents.MODID, "main"),
             () -> PROTOCOL_VERSION,
@@ -63,6 +63,8 @@ public class PacketHandler {
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
         toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
         toServer(PacketCatEmote.class, PacketCatEmote::new);
+        toClient(PacketSyncAbilityCooldowns.class, PacketSyncAbilityCooldowns::new);
+        toClient(PacketTwinePosition.class, PacketTwinePosition::new);
     }
 
     private static <T extends PacketBase> void toServer(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
@@ -87,6 +89,10 @@ public class PacketHandler {
 
     public static <MSG> void sendToPlayer(MSG message, ServerPlayer player) {
         INSTANCE.sendTo(message, player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
+    }
+
+    public static void sendTo(ServerPlayer player, PacketBase message) {
+        sendToPlayer(message, player);
     }
 
     public static <MSG> void sendNear(Entity anchor, double radius, MSG message) {

@@ -117,6 +117,13 @@ minecraft {
             property 'kittytalents.screenShots', project.file('run-render/screens').absolutePath
             args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // The view through a Twined cat in a long tunnel at render distance 2; writes run-render/twine and quits.
+        twineShot {
+            parent runs.client
+            workingDirectory project.file('run-render')
+            property 'kittytalents.twineShot', project.file('run-render/twine').absolutePath
+            args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
 
         server {
             // Own folder so a dedicated-server check can run while a dev client holds run/ locks.

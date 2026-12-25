@@ -99,7 +99,7 @@ public class KittyNetworkGameTests {
             h.assertFalse(PacketEquipCatItem.apply(stranger, id, 0, true), "unequip weapon");
             h.assertFalse(PacketTrainTalent.apply(stranger, id, Talents.POUNCE.getId()), "train");
             h.assertFalse(PacketRespecTalents.apply(stranger, id), "respec");
-            h.assertFalse(PacketOpenCatPack.apply(stranger, id), "open pack");
+            h.assertFalse(PacketOpenCatPack.apply(stranger, id, false) || PacketOpenCatPack.apply(stranger, id, true), "open pack");
             h.assertFalse(PacketManageTrust.apply(stranger, id, PacketManageTrust.ADD, stranger.getGameProfile().getName()), "trust self");
             h.assertFalse(PacketManageTrust.apply(stranger, id, PacketManageTrust.REMOVE, owner.getUUID().toString()), "trust remove");
             h.assertFalse(PacketTwineAction.apply(stranger, id, PacketTwineAction.ActionType.TWINE_START, 0), "twine start");
@@ -261,7 +261,7 @@ public class KittyNetworkGameTests {
                 h.assertFalse(PacketRenameCat.apply(owner, id, "Pig"), "rename on " + id);
                 h.assertFalse(PacketEquipCatItem.apply(owner, id, 0, false), "equip on " + id);
                 h.assertFalse(PacketTrainTalent.apply(owner, id, Talents.POUNCE.getId()), "train on " + id);
-                h.assertFalse(PacketOpenCatPack.apply(owner, id), "pack on " + id);
+                h.assertFalse(PacketOpenCatPack.apply(owner, id, false) || PacketOpenCatPack.apply(owner, id, true), "pack on " + id);
                 h.assertFalse(PacketTwineAction.apply(owner, id, PacketTwineAction.ActionType.TWINE_START, 0), "twine on " + id);
                 h.assertFalse(PacketTwineAction.apply(owner, id, PacketTwineAction.ActionType.DODGE, 1), "dodge on " + id);
             }

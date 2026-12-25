@@ -1,0 +1,16 @@
+{
+  "type": "kittytalents:treat_baking",
+  "ingredients": [
+    {
+      "item": "kittytalents:catnip"
+    },
+    {
+      "item": "minecraft:diamond"
+    }
+  ],
+  "result": {
+    "item": "kittytalents:master_catnip_treat",
+    "count": 1
+  },
+  "cook_time": 120
+}

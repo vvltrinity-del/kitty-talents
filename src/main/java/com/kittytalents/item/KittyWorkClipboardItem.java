@@ -20,7 +20,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -137,30 +136,19 @@ public class KittyWorkClipboardItem extends Item {
                     }
                     return InteractionResult.SUCCESS;
                 }
-                TalentedCat activeCat = resolveSelectedCat(level, tag);
+                TalentedCat activeCat = resolveSelectedCat(level, player, tag);
                 if (activeCat != null) {
                     String catName = activeCat.getName().getString();
                     habitat.houseWorker(activeCat);
+                    clearSelection(tag); // the cat is in the Habitat now
+                    if (player != null) player.getCooldowns().addCooldown(this, 20); // a held button would let it out again
                     level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.5F);
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Housed " + catName + " inside Production Habitat! (Sneak-click with Clipboard to release)").withStyle(ChatFormatting.GREEN), true);
                     }
                     return InteractionResult.SUCCESS;
                 } else if (hasSelectedCat(tag)) {
-                    // Fallback metadata assignment if cat entity wasn't nearby
-                    UUID catUUID = tag.hasUUID("CatUUID") ? tag.getUUID("CatUUID") : UUID.fromString(tag.getString("CatUUID"));
-                    String catName = tag.getString("CatName");
-                    CatVariant variant = CatVariant.fromId(tag.getString("CatVariant"));
-                    ProductionTier tier = tag.contains("CatTier") ? ProductionTier.fromId(tag.getString("CatTier")) : ProductionTier.STANDARD;
-                    int catLvl = tag.getInt("CatLevel");
-                    boolean female = tag.getBoolean("CatFemale");
-                    String role = tag.getString("CatRole");
-                    String mutation = tag.contains("CatMutation") ? tag.getString("CatMutation") : "NONE";
-                    habitat.assignWorker(catUUID, catName, variant, tier, catLvl, female, role, mutation);
-                    level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.5F);
-                    if (player != null) {
-                        player.displayClientMessage(Component.literal("Worker " + catName + " assigned to Production Habitat").withStyle(ChatFormatting.GREEN), true);
-                    }
+                    if (player != null) player.displayClientMessage(Component.literal("The selected cat must be loaded nearby (32 blocks).").withStyle(ChatFormatting.RED), true);
                     return InteractionResult.SUCCESS;
                 } else if (player != null) {
                     player.displayClientMessage(Component.literal("No cat recorded on clipboard! Right-click an owned Talented Cat first.").withStyle(ChatFormatting.RED), true);
@@ -172,7 +160,7 @@ public class KittyWorkClipboardItem extends Item {
         // 2. Kitty Work Station: bind selected worker cat
         if (be instanceof KittyWorkStationBlockEntity station) {
             if (!level.isClientSide) {
-                TalentedCat activeCat = resolveSelectedCat(level, tag);
+                TalentedCat activeCat = resolveSelectedCat(level, player, tag);
                 if (activeCat != null) {
                     station.bindWorker(activeCat);
                     level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.get(), SoundSource.BLOCKS, 1.0F, 1.4F);
@@ -189,7 +177,7 @@ public class KittyWorkClipboardItem extends Item {
         // 3. Sneak + Right-click any container with ITEM_HANDLER: link as Input or Output
         if (player != null && player.isShiftKeyDown() && be != null && be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).isPresent()) {
             if (!level.isClientSide) {
-                TalentedCat activeCat = resolveSelectedCat(level, tag);
+                TalentedCat activeCat = resolveSelectedCat(level, player, tag);
                 if (activeCat != null) {
                     boolean outputMode = tag.getBoolean("LinkOutputMode");
                     boolean added = outputMode
@@ -209,15 +197,17 @@ public class KittyWorkClipboardItem extends Item {
         // 4. Right-click block: Set Work Area Corner A -> Corner B
         if (hasSelectedCat(tag)) {
             if (!level.isClientSide) {
-                TalentedCat activeCat = resolveSelectedCat(level, tag);
+                TalentedCat activeCat = resolveSelectedCat(level, player, tag);
                 if (activeCat == null) {
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Selected cat must be loaded nearby to set work area.").withStyle(ChatFormatting.RED), true);
                     }
                     return InteractionResult.SUCCESS;
                 }
-                if (!tag.contains("CornerA")) {
-                    tag.put("CornerA", NbtUtils.writeBlockPos(pos));
+                String dim = level.dimension().location().toString();
+                if (!tag.contains("CornerA") || !dim.equals(tag.getString("CornerDim"))) { // a corner from another dimension doesn't count
+                    tag.putString("CornerDim", dim);
+                    tag.put("CornerA", net.minecraft.nbt.NbtUtils.writeBlockPos(pos));
                     if (player != null) {
                         player.displayClientMessage(Component.literal("Work Area Corner A set to " + pos.toShortString() + ". Right-click second corner!").withStyle(ChatFormatting.AQUA), true);
                     }
@@ -248,14 +238,21 @@ public class KittyWorkClipboardItem extends Item {
         return tag != null && (tag.hasUUID("CatUUID") || tag.contains("CatUUID"));
     }
 
+    private static void clearSelection(CompoundTag tag) {
+        for (String key : List.of("CatUUID", "CatName", "CatVariant", "CatTier", "CatLevel", "CatFemale", "CatRole", "CatMutation", "CatJob", "CornerA", "CornerDim")) tag.remove(key);
+    }
+
+    /** The selected cat if it is loaded within 32 blocks and the player may still set its job (trust can be taken away). */
     @Nullable
-    private static TalentedCat resolveSelectedCat(Level level, @Nullable CompoundTag tag) {
-        if (!hasSelectedCat(tag) || !(level instanceof ServerLevel sl)) return null;
+    private static TalentedCat resolveSelectedCat(Level level, @Nullable Player player, @Nullable CompoundTag tag) {
+        if (!hasSelectedCat(tag) || !(level instanceof ServerLevel sl) || !(player instanceof net.minecraft.server.level.ServerPlayer sp)) return null;
         try {
             UUID id = tag.hasUUID("CatUUID") ? tag.getUUID("CatUUID") : UUID.fromString(tag.getString("CatUUID"));
-            Entity e = sl.getEntity(id);
-            if (e instanceof TalentedCat cat) return cat;
-        } catch (Exception ignored) {}
+            if (!(sl.getEntity(id) instanceof TalentedCat cat)) return null;
+            var access = com.kittytalents.core.perm.CatPermissions.check(sp, cat, com.kittytalents.core.perm.CatAction.SET_JOB);
+            if (access.denial() == com.kittytalents.core.perm.CatPermissions.Denial.NOT_ALLOWED) clearSelection(tag);
+            return access.allowed() ? cat : null;
+        } catch (IllegalArgumentException ignored) {}
         return null;
     }
 
