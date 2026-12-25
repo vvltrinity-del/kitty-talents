@@ -127,7 +127,7 @@ tasks.named('test', Test).configure {
 jar { from('LICENSE.txt') { rename { "${it}_${mod_id}" } } }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    doFirst { delete file("run-gametest/world") } // leftovers from earlier runs make tests flaky
+    doFirst { delete file("run-gametest/world"), file("run-gametest/config") } // leftovers from earlier runs make tests flaky
 }
 
 // The finished jar on a real Fabric server or client, as players run it: ./gradlew prodGameTest (or prodMatrix,

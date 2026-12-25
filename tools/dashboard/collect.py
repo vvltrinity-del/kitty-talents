@@ -23,7 +23,7 @@ PRISM = Path(os.environ.get("APPDATA", "")) / "PrismLauncher" / "instances"
 # name, folder, kind, description
 PROJECTS = [
     ("Kitty Talents", "KittyTalents", "main mod", "The core mod (Forge 1.20.1)"),
-    ("Kitty Talents 26.3 port", "KittyTalents-26.3", "port", "mc-26.3 branch: the port to Minecraft 26.3"),
+    ("Kitty Talents 26.3 port", "KittyTalents-26.3-neoforge", "port", "mc-26.3-neoforge branch: the port to Minecraft 26.3"),
     ("Kitty Talents Compat", "KittyTalentsCompat", "add-on", "Integrations: Apotheosis, TaCZ, Curios, FTB and 20+ more"),
     ("Kitty Talents Cinematics", "KittyTalentsCinematics", "add-on (merged)", "Standalone cinematics mod, merged into 6.0.0"),
     ("Dragon Mine Kitties", "KittyTalentsDMZ", "add-on", "DragonMineZ crossover add-on"),
@@ -128,7 +128,7 @@ def commits():
     if is_git(main):
         run(["git", "fetch", "--quiet", "origin"], cwd=main)
         refs = [("main", "main", "Kitty Talents")]
-        refs.append(("main..mc-26.3", "mc-26.3", "Kitty Talents 26.3 port"))
+        refs.append(("main..mc-26.3-neoforge", "mc-26.3-neoforge", "Kitty Talents 26.3 port"))
         for ref in run(["git", "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/"], cwd=main).split():
             if ref not in ("origin/main", "origin/HEAD", "origin") and not ref.endswith("/HEAD"):
                 refs.append((f"main..{ref}", ref.replace("origin/", ""), "Kitty Talents"))
@@ -273,7 +273,7 @@ def main():
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     sets = {
         "projects": (projects, "Git status, versions and Java size of each folder"),
-        "commits": (commits, "git log --numstat of every branch (main, mc-26.3, origin/*) and side repo"),
+        "commits": (commits, "git log --numstat of every branch (main, mc-26.3-neoforge, origin/*) and side repo"),
         "pull_requests": (pull_requests, "gh pr list --state all for each GitHub repo"),
         "playtests": (playtests, "Prism Launcher instances: instance.cfg, mods/ jar names, crash-reports/"),
         "test_runs": (test_runs, "run-gametest/*.log summary lines"),
