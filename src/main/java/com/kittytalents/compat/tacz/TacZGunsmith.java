@@ -2,7 +2,6 @@ package com.kittytalents.compat.tacz;
 
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.work.WorkInventoryHelper;
-import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IAttachment;
@@ -17,7 +16,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Handles Gunsmith job recipe discovery and crafting for TacZ.
@@ -43,10 +41,21 @@ public class TacZGunsmith {
         return false;
     }
 
-    public static List<ResourceLocation> getAvailableRecipes(int catLevel) {
+    /** From the game's own recipes: TimelessAPI.getAllRecipes() is an empty list by now, so a Gunsmith never made anything. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Map<ResourceLocation, GunSmithTableRecipe> allRecipes(net.minecraft.world.level.Level level) {
+        Map<ResourceLocation, GunSmithTableRecipe> out = new java.util.TreeMap<>();
+        var type = net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE.get(new ResourceLocation("tacz", "gun_smith_table_crafting"));
+        if (type == null) return out;
+        for (Object o : level.getRecipeManager().getAllRecipesFor((net.minecraft.world.item.crafting.RecipeType) type)) {
+            if (o instanceof GunSmithTableRecipe recipe) out.put(recipe.getId(), recipe);
+        }
+        return out;
+    }
+
+    public static List<ResourceLocation> getAvailableRecipes(net.minecraft.world.level.Level level, int catLevel) {
         List<ResourceLocation> result = new ArrayList<>();
-        Map<ResourceLocation, GunSmithTableRecipe> all = TimelessAPI.getAllRecipes();
-        if (all == null) return result;
+        Map<ResourceLocation, GunSmithTableRecipe> all = allRecipes(level);
         for (Map.Entry<ResourceLocation, GunSmithTableRecipe> entry : all.entrySet()) {
             GunSmithTableRecipe recipe = entry.getValue();
             if (recipe != null && isAllowedGunsmithOutput(recipe.getOutput(), catLevel)) {
@@ -58,51 +67,46 @@ public class TacZGunsmith {
 
     public static GunSmithTableRecipe resolveRecipeForCat(TalentedCat cat) {
         int level = cat.getCatLevel();
+        Map<ResourceLocation, GunSmithTableRecipe> all = allRecipes(cat.level());
+        if (all.isEmpty()) return null;
         String selectedId = cat.getJobData().getSelectedRecipeId();
         if (selectedId != null && !selectedId.isEmpty()) {
-            ResourceLocation rl = ResourceLocation.tryParse(selectedId);
-            if (rl != null) {
-                Optional<GunSmithTableRecipe> opt = TimelessAPI.getRecipe(rl);
-                if (opt.isPresent() && isAllowedGunsmithOutput(opt.get().getOutput(), level)) {
-                    return opt.get();
-                }
-            }
+            GunSmithTableRecipe selected = all.get(ResourceLocation.tryParse(selectedId));
+            if (selected != null && isAllowedGunsmithOutput(selected.getOutput(), level)) return selected;
         }
         // Auto-select: if the cat has an equipped gun, prefer crafting matching ammo for it
         ItemStack gun = cat.getEquippedWeapon();
-        Map<ResourceLocation, GunSmithTableRecipe> all = TimelessAPI.getAllRecipes();
-        if (all == null || all.isEmpty()) return null;
 
         if (!gun.isEmpty() && IGun.getIGunOrNull(gun) != null) {
             for (GunSmithTableRecipe recipe : all.values()) {
                 ItemStack out = recipe.getOutput();
                 if (isAllowedGunsmithOutput(out, level) && TacZCompat.isMatchingAmmo(gun, out)) {
-                    if (hasIngredientsAvailable(cat, recipe)) {
+                    if (belowTarget(cat, recipe) && hasIngredientsAvailable(cat, recipe)) {
                         return recipe;
                     }
                 }
             }
         }
 
-        // Otherwise pick the first allowed recipe whose ingredients are available
-        for (GunSmithTableRecipe recipe : all.values()) {
-            if (isAllowedGunsmithOutput(recipe.getOutput(), level) && hasIngredientsAvailable(cat, recipe)) {
-                return recipe;
-            }
+        // Something it makes already lies in the station, the pack or a linked output: it makes more of that. So a sample
+        // tells it what to make, and it doesn't turn all material into every kind of ammo.
+        List<GunSmithTableRecipe> allowed = new ArrayList<>();
+        for (GunSmithTableRecipe recipe : all.values()) if (isAllowedGunsmithOutput(recipe.getOutput(), level)) allowed.add(recipe);
+        List<GunSmithTableRecipe> sampled = allowed.stream().filter(r -> stockOf(cat, r.getOutput()) > 0).toList();
+        for (GunSmithTableRecipe recipe : sampled.isEmpty() ? allowed : sampled) {
+            if (belowTarget(cat, recipe) && hasIngredientsAvailable(cat, recipe)) return recipe;
         }
         return null;
     }
 
+    private static boolean belowTarget(TalentedCat cat, GunSmithTableRecipe recipe) {
+        int target = cat.getJobData().getStockTarget();
+        return target <= 0 || stockOf(cat, recipe.getOutput()) < target;
+    }
+
     public static boolean canCraftSelectedRecipe(TalentedCat cat) {
         GunSmithTableRecipe recipe = resolveRecipeForCat(cat);
-        if (recipe == null) return false;
-
-        // Check stock target
-        int target = cat.getJobData().getStockTarget();
-        if (target > 0 && countOutputInPack(cat, recipe.getOutput()) >= target) {
-            return false;
-        }
-        return hasIngredientsAvailable(cat, recipe);
+        return recipe != null && belowTarget(cat, recipe) && hasIngredientsAvailable(cat, recipe);
     }
 
     public static boolean craftSelectedRecipe(TalentedCat cat) {
@@ -156,19 +160,13 @@ public class TacZGunsmith {
         return true;
     }
 
+    /** Only looks: pulling here left bits of every recipe it tried in the cat's pack. */
     private static boolean hasIngredientsAvailable(TalentedCat cat, GunSmithTableRecipe recipe) {
         List<GunSmithTableIngredient> inputs = recipe.getInputs();
         if (inputs == null || inputs.isEmpty()) return false;
         for (GunSmithTableIngredient req : inputs) {
             Ingredient ing = req.getIngredient();
-            int needed = req.getCount();
-            int have = countMatchingInContainer(cat.getCatPack(), ing);
-            if (have < needed) {
-                // Try pulling from station / linked inputs into catPack
-                WorkInventoryHelper.pullToCatPack(cat, stack -> ing.test(stack), needed - have);
-                have = countMatchingInContainer(cat.getCatPack(), ing);
-                if (have < needed) return false;
-            }
+            if (WorkInventoryHelper.countSupply(cat, ing) < req.getCount()) return false;
         }
         return true;
     }
@@ -184,15 +182,8 @@ public class TacZGunsmith {
         return total;
     }
 
-    private static int countOutputInPack(TalentedCat cat, ItemStack target) {
-        int total = 0;
-        SimpleContainer pack = cat.getCatPack();
-        for (int i = 0; i < pack.getContainerSize(); i++) {
-            ItemStack s = pack.getItem(i);
-            if (!s.isEmpty() && ItemStack.isSameItemSameTags(s, target)) {
-                total += s.getCount();
-            }
-        }
-        return total;
+    /** What it made is in the station or a linked output by now, not in its pack. */
+    private static int stockOf(TalentedCat cat, ItemStack output) {
+        return WorkInventoryHelper.countEverywhere(cat, s -> ItemStack.isSameItemSameTags(s, output));
     }
 }

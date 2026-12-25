@@ -6,6 +6,8 @@ import com.kittytalents.loader.event.AddReloadListenerEvent;
 import com.kittytalents.loader.event.OnDatapackSyncEvent;
 import com.kittytalents.loader.event.RegisterCommandsEvent;
 import com.kittytalents.loader.event.entity.EntityLeaveLevelEvent;
+import com.kittytalents.loader.event.entity.player.PlayerEvent;
+import com.kittytalents.loader.event.entity.player.PlayerInteractEvent;
 import com.kittytalents.loader.event.level.BlockEvent;
 import com.kittytalents.loader.event.server.ServerStartedEvent;
 import com.kittytalents.loader.event.server.ServerStoppedEvent;
@@ -21,7 +23,13 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
 /** Passes Fabric's events on to {@link MinecraftForge#EVENT_BUS}. The ones Fabric doesn't have come from the mixins. */
@@ -55,8 +63,15 @@ public final class GameEvents {
             be.ktOnChunkUnloaded();
             be.ktInvalidateCaps();
         });
-        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) ->
-                !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)));
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, alive)));
+        UseItemCallback.EVENT.register((player, level, hand) -> MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(player))
+                ? InteractionResultHolder.fail(player.getItemInHand(hand)) : InteractionResultHolder.pass(player.getItemInHand(hand)));
+        UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+                MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player)) ? InteractionResult.FAIL : InteractionResult.PASS);
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) ->
+                MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.LeftClickBlock(player)) ? InteractionResult.FAIL : InteractionResult.PASS);
+        // AFTER: a claim mod may still refuse the break in BEFORE, and refused grass dropped catnip again and again.
+        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, be) -> MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)));
     }
 
     /** The blocks' inventories become Fabric item storages, so hoppers and other mods' pipes reach them, side by side. */

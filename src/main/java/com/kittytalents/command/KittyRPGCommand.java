@@ -22,7 +22,7 @@ public class KittyRPGCommand {
                         Player p = ctx.getSource().getPlayerOrException();
                         String r = StringArgumentType.getString(ctx, "role");
                         CatRole role;
-                        try { role = CatRole.valueOf(r.toUpperCase()); } catch (Exception e) {
+                        try { role = CatRole.valueOf(r.toUpperCase(java.util.Locale.ROOT)); } catch (Exception e) {
                             ctx.getSource().sendFailure(Component.literal("Invalid role!")); return 0;
                         }
                         List<TalentedCat> cats = p.level().getEntitiesOfClass(TalentedCat.class, p.getBoundingBox().inflate(5.0));
@@ -63,7 +63,7 @@ public class KittyRPGCommand {
                         String slot = StringArgumentType.getString(ctx, "slot");
                         String el = StringArgumentType.getString(ctx, "element");
                         FelineElement element;
-                        try { element = FelineElement.valueOf(el.toUpperCase()); } catch (Exception e) { return 0; }
+                        try { element = FelineElement.valueOf(el.toUpperCase(java.util.Locale.ROOT)); } catch (Exception e) { return 0; }
                         List<TalentedCat> cats = p.level().getEntitiesOfClass(TalentedCat.class, p.getBoundingBox().inflate(5.0));
                         for (TalentedCat cat : cats) {
                             if (cat.isOwnedBy(p)) {

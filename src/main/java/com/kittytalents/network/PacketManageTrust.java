@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import com.kittytalents.loader.common.util.FakePlayer;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -88,10 +89,16 @@ public class PacketManageTrust extends PacketBase {
             if (cat.isTwinedWith(target) && !CatPermissions.can(target, cat, CatAction.TWINE_CONTROL)) {
                 com.kittytalents.entity.TwineManager.endForPlayer(target, "Your role for this cat changed - untwined.");
             }
+            endRide(target, cat);
             target.sendSystemMessage(Component.translatable("message.kittytalents.trust_role_changed",
                     cat.getName().getString(), role.title()).withStyle(ChatFormatting.GOLD));
         }
         return true;
+    }
+
+    /** Someone who may no longer ride the cat gets off now, not whenever they like. */
+    private static void endRide(ServerPlayer player, TalentedCat cat) {
+        if (player.getVehicle() == cat && !CatPermissions.can(player, cat, CatAction.RIDE)) player.stopRiding();
     }
 
     private static boolean add(ServerPlayer sender, int entityId, String rawName) {
@@ -165,6 +172,9 @@ public class PacketManageTrust extends PacketBase {
         sender.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 0.8F);
         sender.sendSystemMessage(Component.translatable("message.kittytalents.trust_removed", removedName).withStyle(ChatFormatting.YELLOW));
         ServerPlayer removed = sender.server.getPlayerList().getPlayer(targetUuid);
+        for (net.minecraft.world.entity.Entity rider : List.copyOf(cat.getPassengers())) {
+            if (rider instanceof ServerPlayer p && p.getUUID().equals(targetUuid)) endRide(p, cat);
+        }
         if (removed != null && !selfRevoke) {
             removed.sendSystemMessage(Component.translatable("message.kittytalents.trust_revoked", cat.getName().getString()).withStyle(ChatFormatting.YELLOW));
         }

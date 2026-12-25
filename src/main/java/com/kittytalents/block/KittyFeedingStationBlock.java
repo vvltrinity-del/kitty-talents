@@ -91,8 +91,9 @@ public class KittyFeedingStationBlock extends BaseEntityBlock {
                     for (int i = 3; i >= 0; i--) {
                         ItemStack inSlot = station.getInventory().getStackInSlot(i);
                         if (!inSlot.isEmpty()) {
-                            player.addItem(inSlot.copy());
-                            station.getInventory().setStackInSlot(i, ItemStack.EMPTY);
+                            ItemStack left = inSlot.copy();
+                            player.addItem(left);
+                            station.getInventory().setStackInSlot(i, left); // what didn't fit stays
                             level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
                             break;
                         }
@@ -102,21 +103,11 @@ public class KittyFeedingStationBlock extends BaseEntityBlock {
             } else if (CatFoodHelper.isEdibleByCat(held, null)) {
                 // Insert into first available slot
                 if (!level.isClientSide) {
-                    for (int i = 0; i < 4; i++) {
-                        ItemStack inSlot = station.getInventory().getStackInSlot(i);
-                        if (inSlot.isEmpty() || (ItemStack.isSameItemSameTags(inSlot, held) && inSlot.getCount() < inSlot.getMaxStackSize())) {
-                            int toAdd = Math.min(held.getCount(), inSlot.isEmpty() ? 64 : inSlot.getMaxStackSize() - inSlot.getCount());
-                            if (inSlot.isEmpty()) {
-                                ItemStack inserted = held.copy();
-                                inserted.setCount(toAdd);
-                                station.getInventory().setStackInSlot(i, inserted);
-                            } else {
-                                inSlot.grow(toAdd);
-                            }
-                            if (!player.getAbilities().instabuild) held.shrink(toAdd);
-                            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
-                            break;
-                        }
+                    ItemStack left = held.copy();
+                    for (int i = 0; i < 4 && !left.isEmpty(); i++) left = station.getInventory().insertItem(i, left, false);
+                    if (left.getCount() != held.getCount()) {
+                        if (!player.getAbilities().instabuild) held.setCount(left.getCount());
+                        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);
                     }
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);

@@ -7,4 +7,10 @@ public final class FelineStatusProvider {
     private FelineStatusProvider() {}
 
     public static final Capability<IFelineStatusCapability> CAPABILITY = new Capability<>("feline_statuses");
+
+    /** The entity's statuses, or null if it has none. */
+    @javax.annotation.Nullable
+    public static IFelineStatusCapability existing(net.minecraft.world.entity.LivingEntity entity) {
+        return entity.ktCapability(CAPABILITY).orElse(null);
+    }
 }

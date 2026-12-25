@@ -98,21 +98,37 @@ public class KittenIncubatorBlock extends BaseEntityBlock {
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
 
-            // Insert into slot 0 or slot 1
-            if (!held.isEmpty()) {
-                if (incubator.getInventory().getStackInSlot(0).isEmpty()) {
-                    if (!level.isClientSide) {
-                        incubator.getInventory().setStackInSlot(0, held.split(1));
-                        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.0F);
-                    }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
-                } else if (incubator.getInventory().getStackInSlot(1).isEmpty()) {
-                    if (!level.isClientSide) {
-                        incubator.getInventory().setStackInSlot(1, held.split(1));
-                        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.0F);
-                    }
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+            var inv = incubator.getInventory();
+            // An empty hand asks how long it takes; sneaking (or when nothing is growing) it takes an ingredient back
+            if (held.isEmpty() && incubator.isWorking() && !player.isSecondaryUseActive()) {
+                if (!level.isClientSide) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("Kitten ready in "
+                            + com.kittytalents.util.TimeText.clock(incubator.secondsLeft()) + ". Sneak to take the food and catnip back."), true);
                 }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            if (held.isEmpty()) {
+                int slot = !inv.getStackInSlot(1).isEmpty() ? 1 : 0;
+                if (inv.getStackInSlot(slot).isEmpty()) return InteractionResult.PASS;
+                if (!level.isClientSide) {
+                    ItemStack taken = inv.getStackInSlot(slot).copy();
+                    inv.setStackInSlot(slot, ItemStack.EMPTY);
+                    if (!player.addItem(taken)) player.drop(taken, false);
+                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.2F);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            // Cat food goes in the first slot, catnip in the second
+            int slot = KittenIncubatorBlockEntity.isCatnip(held) ? 1 : KittenIncubatorBlockEntity.isFood(held) ? 0 : -1;
+            if (slot >= 0 && inv.getStackInSlot(slot).isEmpty()) {
+                if (!level.isClientSide) {
+                    inv.setStackInSlot(slot, held.split(1));
+                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.0F);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            if (slot < 0 && !(held.getItem() instanceof net.minecraft.world.item.BlockItem)) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("The Incubator needs cat food and catnip."), true);
             }
         }
         return InteractionResult.PASS;

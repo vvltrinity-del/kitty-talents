@@ -55,29 +55,43 @@ public class TacZImpl {
         return false;
     }
 
+    private static com.tacz.guns.resource.pojo.data.gun.GunData dataOf(ItemStack gun) {
+        IGun iGun = IGun.getIGunOrNull(gun);
+        return iGun == null ? null : TimelessAPI.getCommonGunIndex(iGun.getGunId(gun)).map(CommonGunIndex::getGunData).orElse(null);
+    }
+
+    /** An open-bolt gun (Uzi, M249) never fires from its chamber, so nothing may be counted or put there. */
+    private static boolean hasChamber(ItemStack gun) {
+        var data = dataOf(gun);
+        return data == null || data.getBolt() != com.tacz.guns.resource.pojo.data.gun.Bolt.OPEN_BOLT;
+    }
+
+    /** Fires straight from the pouch and pack (Minigun): there is no magazine to load. */
+    public static boolean firesFromInventory(ItemStack gun) {
+        IGun iGun = IGun.getIGunOrNull(gun);
+        return iGun != null && iGun.useInventoryAmmo(gun);
+    }
+
+    /** Rounds in the gun, the one in the chamber included. */
     public static int getAmmoCount(ItemStack gun) {
         IGun iGun = IGun.getIGunOrNull(gun);
-        if (iGun == null) return 0;
-        return iGun.getCurrentAmmoCount(gun) + (iGun.hasBulletInBarrel(gun) ? 1 : 0);
+        if (iGun == null || firesFromInventory(gun)) return 0;
+        return iGun.getCurrentAmmoCount(gun) + (hasChamber(gun) && iGun.hasBulletInBarrel(gun) ? 1 : 0);
     }
 
     public static void setAmmoCount(ItemStack gun, int count) {
         IGun iGun = IGun.getIGunOrNull(gun);
-        if (iGun != null) {
-            iGun.setCurrentAmmoCount(gun, Math.max(0, count));
-            iGun.setBulletInBarrel(gun, count > 0);
-        }
+        if (iGun == null || firesFromInventory(gun)) return;
+        boolean chambered = count > 0 && hasChamber(gun);
+        iGun.setCurrentAmmoCount(gun, Math.max(0, chambered ? count - 1 : count));
+        iGun.setBulletInBarrel(gun, chambered);
     }
 
+    /** The magazine size with its attachment (0 for a gun without one). */
     public static int getMaxAmmoCount(ItemStack gun) {
-        IGun iGun = IGun.getIGunOrNull(gun);
-        if (iGun == null) return 30;
-        ResourceLocation gunId = iGun.getGunId(gun);
-        Optional<CommonGunIndex> opt = TimelessAPI.getCommonGunIndex(gunId);
-        if (opt.isPresent() && opt.get().getGunData() != null) {
-            return Math.max(1, opt.get().getGunData().getAmmoAmount());
-        }
-        return 30;
+        if (firesFromInventory(gun)) return 0;
+        var data = dataOf(gun);
+        return data == null ? 30 : Math.max(1, com.tacz.guns.util.AttachmentDataUtils.getAmmoCountWithAttachment(gun, data));
     }
 
     public static int getShootCooldownTicks(ItemStack gun) {
@@ -121,13 +135,15 @@ public class TacZImpl {
         ensureGunDrawn(cat);
         IGunOperator op = IGunOperator.fromLivingEntity(cat);
         if (isReloading(cat)) return true;
+        if (firesFromInventory(gun)) return hasAmmoInCatInventories(cat, gun);
+
+        // Quick Reload 3 is instant: TaCZ's own reload would keep the cat waiting with a full magazine.
+        if (cat.getTalentLevel(Talents.QUICK_RELOAD) >= 3 && TacZCompat.tryReloadFromPack(cat, gun)) return true;
 
         // Trigger native TacZ reload (which reads from cat's ForgeCapabilities.ITEM_HANDLER -> CatAmmoAndPackItemHandler)
         op.reload();
 
-        // Also support QUICK_RELOAD / instant fallback if native reload did not start
-        int quickReload = cat.getTalentLevel(Talents.QUICK_RELOAD);
-        if (!isReloading(cat) || quickReload >= 3) {
+        if (!isReloading(cat)) {
             return TacZCompat.tryReloadFromPack(cat, gun);
         }
         return true;
@@ -141,7 +157,7 @@ public class TacZImpl {
         IGunOperator op = IGunOperator.fromLivingEntity(cat);
         if (isReloading(cat)) return false;
 
-        if (getAmmoCount(gun) <= 0) {
+        if (getAmmoCount(gun) <= 0 && !(firesFromInventory(gun) && hasAmmoInCatInventories(cat, gun))) {
             if (!triggerReload(cat, gun)) {
                 if (cat.tickCount % 20 == 0) {
                     cat.playSound(SoundEvents.DISPENSER_FAIL, 0.8F, 1.6F);
@@ -190,7 +206,7 @@ public class TacZImpl {
         if (isReloading(cat)) return false;
 
         boolean isCreative = player.getAbilities().instabuild;
-        if (!isCreative && getAmmoCount(gun) <= 0) {
+        if (!isCreative && getAmmoCount(gun) <= 0 && !(firesFromInventory(gun) && hasAmmoInCatInventories(cat, gun))) {
             if (!triggerReload(cat, gun)) {
                 cat.playSound(SoundEvents.DISPENSER_FAIL, 0.8F, 1.6F);
             }

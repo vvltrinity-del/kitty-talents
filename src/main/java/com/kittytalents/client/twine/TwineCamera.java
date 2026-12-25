@@ -110,8 +110,10 @@ public final class TwineCamera {
         syncCatRotation(cat, yaw, pitch);
         resetPlayerMouseBaseline(mc);
 
-        event.setYaw(yaw);
-        event.setPitch(pitch);
+        // Asked after the camera is placed: seen from the front (F5 twice) it has already turned around to look back.
+        boolean front = mc.options.getCameraType().isMirrored();
+        event.setYaw(front ? yaw + 180.0F : yaw);
+        event.setPitch(front ? -pitch : pitch);
         event.setRoll(0.0F);
     }
 

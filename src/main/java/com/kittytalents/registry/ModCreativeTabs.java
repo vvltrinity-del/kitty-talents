@@ -30,6 +30,7 @@ public class ModCreativeTabs {
                         // Tools & Utility
                         output.accept(ModItems.KITTY_WHISTLE.get());
                         output.accept(ModItems.KITTY_TRACKER.get());
+                        output.accept(ModItems.PRODUCER_STICK.get());
                         output.accept(ModItems.KITTY_WORK_CLIPBOARD.get());
                         output.accept(ModItems.VARIANT_CHART.get());
                         output.accept(ModItems.CAT_CARRIER.get());

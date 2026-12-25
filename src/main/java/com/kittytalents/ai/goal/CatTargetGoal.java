@@ -9,8 +9,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -24,7 +22,6 @@ public class CatTargetGoal extends Goal {
     private UUID trackedTargetId;
     private double trackedDistSq = Double.MAX_VALUE;
     private int stalledBehindWallEvals = 0;
-    private final Map<UUID, Long> unreachableUntil = new HashMap<>();
 
     public CatTargetGoal(TalentedCat cat) {
         this.cat = cat;
@@ -51,9 +48,6 @@ public class CatTargetGoal extends Goal {
         evalCooldown = !playerNear ? 15 : (cat.getTarget() != null || cat.getCatMode().isCombatMode() ? 3 : 6);
 
         long now = cat.level().getGameTime();
-        if (!unreachableUntil.isEmpty()) {
-            unreachableUntil.entrySet().removeIf(entry -> now >= entry.getValue());
-        }
 
         // Drop targets the cat has been face-planting into a wall trying to reach with no LOS or progress.
         LivingEntity current = cat.getTarget();
@@ -71,7 +65,7 @@ public class CatTargetGoal extends Goal {
                     stalledBehindWallEvals = Math.max(0, stalledBehindWallEvals - 1);
                 }
                 if (stalledBehindWallEvals >= 10) {
-                    unreachableUntil.put(current.getUUID(), now + 120L);
+                    cat.unreachableTargets.add(current.getUUID(), now, 120);
                     cat.setTarget(null);
                     cat.getNavigation().stop();
                     trackedTargetId = null;
@@ -87,9 +81,7 @@ public class CatTargetGoal extends Goal {
         }
 
         // Skip blacklisted mobs inside the search, so one unreachable mob can't hide every other target.
-        pending = unreachableUntil.isEmpty()
-                ? CatTargeting.findBestTarget(cat)
-                : CatTargeting.findBestTarget(cat, e -> unreachableUntil.containsKey(e.getUUID()));
+        pending = CatTargeting.findBestTarget(cat, e -> cat.unreachableTargets.has(e.getUUID(), now));
         if (pending == null && cat.getTarget() != null && !isStillValid(cat.getTarget())) {
             cat.setTarget(null);
         }

@@ -53,7 +53,7 @@ public class CatPounceGoal extends Goal {
     private boolean blocked() {
         CatMode mode = cat.getCatMode();
         return cat.isTwined() || cat.isIncapacitated() || cat.isOrderedToSit() || cat.isSleeping() || cat.isVehicle()
-                || cat.isRetreating() || !mode.canAttack() || mode == CatMode.SUPPORT || cat.hasEquippedGun();
+                || cat.isRetreating() || !mode.canAttack() || mode == CatMode.SUPPORT || cat.canShoot();
     }
 
     @Override
@@ -69,7 +69,7 @@ public class CatPounceGoal extends Goal {
 
     /** Human-readable reason the pounce cannot start right now (null = it can). For debugging and audits. */
     public String whyNot() {
-        if (blocked()) return "blocked(mode=" + cat.getCatMode() + ",gun=" + cat.hasEquippedGun() + ",sleep=" + cat.isSleeping()
+        if (blocked()) return "blocked(mode=" + cat.getCatMode() + ",gun=" + cat.canShoot() + ",sleep=" + cat.isSleeping()
                 + ",vehicle=" + cat.isVehicle() + ",retreat=" + cat.isRetreating() + ")";
         if (cat.level().getGameTime() < readyAt) return "cooldown";
         if (!isGrounded(cat)) return "airborne";

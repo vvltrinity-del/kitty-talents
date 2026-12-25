@@ -97,6 +97,7 @@ public class KittyTalentsGameTests {
         helper.assertTrue(cat.isAlive() && !cat.isIncapacitated(), "First lethal hit should trigger the Nine Lives revive");
         helper.assertTrue(cat.getNineLivesReadyAt() > helper.getLevel().getGameTime(), "Nine Lives should now be recharging");
 
+        cat.invulnerableTime = 0; // past the hurt cooldown
         cat.hurt(dmg, 1000.0F);
         helper.assertTrue(cat.isIncapacitated(), "Second lethal hit during recharge should down the cat, not revive it");
         helper.succeed();

@@ -3,6 +3,7 @@ package com.kittytalents.loader.client;
 import com.kittytalents.loader.client.event.ClientPlayerNetworkEvent;
 import com.kittytalents.loader.client.event.RegisterClientCommandsEvent;
 import com.kittytalents.loader.client.event.RenderGuiEvent;
+import com.kittytalents.loader.client.event.ScreenEvent;
 import com.kittytalents.loader.common.MinecraftForge;
 import com.kittytalents.loader.event.TickEvent;
 import com.kittytalents.loader.event.entity.EntityLeaveLevelEvent;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
 /** The client half of {@link com.kittytalents.loader.GameEvents}, and of the packets. */
 public final class ClientEvents {
@@ -28,6 +30,7 @@ public final class ClientEvents {
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> MinecraftForge.EVENT_BUS.post(new EntityLeaveLevelEvent(entity, level)));
         ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> be.ktInvalidateCaps());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> MinecraftForge.EVENT_BUS.post(new RegisterClientCommandsEvent(dispatcher)));
+        ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> MinecraftForge.EVENT_BUS.post(new ScreenEvent.Init.Post(screen)));
         HudRenderCallback.EVENT.register((graphics, partialTick) -> MinecraftForge.EVENT_BUS.post(new RenderGuiEvent.Post(graphics, partialTick)));
 
         SimpleChannel channel = PacketHandler.INSTANCE;

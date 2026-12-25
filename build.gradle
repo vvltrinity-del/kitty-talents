@@ -46,6 +46,14 @@ loom {
             vmArg "-Dkittytalents.screenShots=${file("run-render/screens").absolutePath}"
             programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // The view through a Twined cat at render distance 2 in a long tunnel; writes run-render/twine and quits.
+        twineShot {
+            client()
+            name 'Twine Shot'
+            runDir "run-render"
+            vmArg "-Dkittytalents.twineShot=${file("run-render/twine").absolutePath}"
+            programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         // All game tests on a fresh server: ./gradlew runGameTestServer (report in run-gametest/gametest-report.xml).
         gameTestServer {
             server()

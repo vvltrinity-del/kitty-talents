@@ -108,6 +108,7 @@ public class CombatTab implements CatTab {
         int chipW = (w - 6) / 4;
         s.add(new KTButton(x, y + 18, chipW, 16, KTText.t("combat.auto", "Auto"), b -> {
             CatRoleEngine.autoUpdateRole(cat);
+            s.sendLoadout();
             s.rebuild();
         }).style(KTButton.Style.GOLD).tip(KTText.t("combat.auto.tip", "Pick the role that fits this cat's talents")));
         for (int i = 0; i < ROLES.length; i++) {
@@ -180,12 +181,9 @@ public class CombatTab implements CatTab {
     private static void cycle(TalentedCat cat, Card c) {
         List<CatAbility> list = c.ultimate() ? CatAbilities.getUltimates() : CatAbilities.getSkills();
         if (list.isEmpty()) return;
-        String cur = c.get().apply(cat);
-        int idx = -1;
-        if (cur != null && !cur.isEmpty()) {
-            for (int i = 0; i < list.size(); i++) if (list.get(i).getId().equalsIgnoreCase(cur)) { idx = i; break; }
-        }
-        c.set().accept(cat, list.get((idx + 1) % list.size()).getId());
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        for (Card other : CARDS) if (other != c && !other.ultimate()) taken.add(abilityId(cat, other));
+        c.set().accept(cat, com.kittytalents.core.component.CatLoadout.next(list.stream().map(CatAbility::getId).toList(), abilityId(cat, c), taken));
     }
 
     private static void paintCard(CatTalentScreen s, GuiGraphics g, Card c, int x, int y, int w, int h, boolean hover) {

@@ -97,15 +97,16 @@ public class BasePinItem extends Item {
         }
 
         // Corners: first click stores A, second makes (or resizes) the area.
-        if (!tag.contains("CornerA")) {
-            tag.put("CornerA", NbtUtils.writeBlockPos(pos));
+        String dim = level.dimension().location().toString();
+        if (!tag.contains("CornerA") || !dim.equals(tag.getString("CornerDim"))) { // a corner from another dimension doesn't count
+            tag.putString("CornerDim", dim);
+            tag.put("CornerA", net.minecraft.nbt.NbtUtils.writeBlockPos(pos));
             player.displayClientMessage(Component.translatable("message.kittytalents.base_pin.corner_a", pos.toShortString()).withStyle(ChatFormatting.AQUA), true);
             return InteractionResult.CONSUME;
         }
         BlockPos a = NbtUtils.readBlockPos(tag.getCompound("CornerA"));
         tag.remove("CornerA");
         BaseAreas bases = BaseAreas.get(sp.server);
-        String dim = level.dimension().location().toString();
         if (tag.contains("ResizeId")) {
             int id = tag.getInt("ResizeId");
             tag.remove("ResizeId");

@@ -33,6 +33,7 @@ public class TalentsTab implements CatTab {
 
     private static final int SORT_MODES = 3; // default, most trained, least trained
     private static final int SORT_H = 13;
+    private static final int ARROW_W = 17;
     /** Remembered while the game runs, so the list opens the way it was left. */
     private static int sortMode;
 
@@ -131,7 +132,15 @@ public class TalentsTab implements CatTab {
 
         // Sort toggle along the bottom of the list panel
         sort(cat);
-        s.add(new KTButton(x + 5, listY(s) + listH(s) - SORT_H - 5, LIST_W - 10, SORT_H,
+        int barY = listY(s) + listH(s) - SORT_H - 5;
+        boolean scrolls = maxScroll(s) > 0;
+        if (scrolls) {
+            s.add(new KTButton(x + LIST_W - 5 - 2 * ARROW_W - 2, barY, ARROW_W, SORT_H, Component.literal("▲"), b -> scrollTo(s, scroll - visibleRows(s)))
+                    .style(KTButton.Style.CHIP).enabled(scroll > 0));
+            s.add(new KTButton(x + LIST_W - 5 - ARROW_W, barY, ARROW_W, SORT_H, Component.literal("▼"), b -> scrollTo(s, scroll + visibleRows(s)))
+                    .style(KTButton.Style.CHIP).enabled(scroll < maxScroll(s)));
+        }
+        s.add(new KTButton(x + 5, barY, LIST_W - 10 - (scrolls ? 2 * ARROW_W + 4 : 0), SORT_H,
                 sortLabel(), b -> {
             sortMode = (sortMode + 1) % SORT_MODES;
             scroll = 0;
@@ -169,14 +178,45 @@ public class TalentsTab implements CatTab {
     @Override
     public boolean mouseScrolled(CatTalentScreen s, double mouseX, double mouseY, double delta) {
         if (mouseX >= s.cx() && mouseX < s.cx() + LIST_W && mouseY >= listY(s) && mouseY < listY(s) + listH(s)) {
-            int next = Math.max(0, Math.min(maxScroll(s), scroll - (int) Math.signum(delta)));
-            if (next != scroll) {
-                scroll = next;
-                s.rebuild();
-            }
+            scrollTo(s, scroll - (int) Math.signum(delta));
             return true;
         }
         return false;
+    }
+
+    private void scrollTo(CatTalentScreen s, int row) {
+        int next = Math.max(0, Math.min(maxScroll(s), row));
+        if (next == scroll) return;
+        scroll = next;
+        s.rebuild();
+    }
+
+    private final com.kittytalents.client.gui.theme.DragScroll drag = new com.kittytalents.client.gui.theme.DragScroll();
+    private boolean onBar, onList;
+
+    /** Dragging moves the list, or the scrollbar when it started there (a finger needs more room than the bar is wide). */
+    @Override
+    public boolean mouseClicked(CatTalentScreen s, double mouseX, double mouseY) {
+        int right = s.cx() + LIST_W, top = listY(s) + 5;
+        boolean rows = mouseY >= top && mouseY < top + trackH(s);
+        onBar = rows && maxScroll(s) > 0 && mouseX >= right - 10 && mouseX < right + 3;
+        onList = rows && !onBar && mouseX >= s.cx() && mouseX < right;
+        drag.reset();
+        if (onBar) toBar(s, mouseY);
+        return onBar;
+    }
+
+    @Override
+    public boolean mouseDragged(CatTalentScreen s, double mouseX, double mouseY, double dragY) {
+        if (onBar) toBar(s, mouseY);
+        else if (onList) scrollTo(s, scroll + drag.rows(dragY, ROW_H + ROW_GAP));
+        return onBar || onList;
+    }
+
+    private int trackH(CatTalentScreen s) { return listH(s) - 10 - SORT_H - 3; }
+
+    private void toBar(CatTalentScreen s, double mouseY) {
+        scrollTo(s, (int) Math.round((mouseY - listY(s) - 5) / trackH(s) * maxScroll(s)));
     }
 
     // ------------------------------------------------------------------ drawing

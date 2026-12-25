@@ -23,6 +23,7 @@ public final class KittyTalentsSettingsScreen extends Screen {
     private final Screen parent;
 
     private Button btnHud;
+    private Button btnTouch;
     private Button btnMaster;
     private Button btnCutscenes;
     private Button btnImpact;
@@ -55,7 +56,14 @@ public final class KittyTalentsSettingsScreen extends Screen {
             KittyTalentsClientConfig.SHOW_COMPANION_HUD.set(!KittyTalentsClientConfig.SHOW_COMPANION_HUD.get());
             KittyTalentsClientConfig.save();
             refreshLabels();
-        }).bounds(x1, top + 28, halfW, 20).build());
+        }).bounds(x1, top + 28, halfW / 2 + 16, 20).build());
+
+        btnTouch = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.set(!KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get());
+            KittyTalentsClientConfig.save();
+            refreshLabels();
+        }).bounds(x1 + halfW / 2 + 20, top + 28, halfW / 2 - 20, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Paw button in the inventory: tap buttons for everything that needs a key"))).build());
 
         btnMaster = addRenderableWidget(Button.builder(Component.empty(), b -> {
             boolean next = !KittyTalentsClientConfig.CINEMATICS_MASTER.get();
@@ -194,7 +202,8 @@ public final class KittyTalentsSettingsScreen extends Screen {
         boolean bars = KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.get();
         boolean sounds = KittyTalentsClientConfig.CINEMATICS_SOUND_CUES.get();
 
-        btnHud.setMessage(Component.literal("Companion HUD: ").append(onOff(hud)));
+        btnHud.setMessage(Component.literal("Cat HUD: ").append(onOff(hud)));
+        btnTouch.setMessage(Component.literal("Paw: ").append(onOff(KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get())));
         btnMaster.setMessage(Component.literal("Cinematics: ").append(onOff(master)));
         btnCutscenes.setMessage(Component.literal("Cutscenes: ").append(onOff(cutscenes)));
         btnImpact.setMessage(Component.literal("Impact Frames: ").append(onOff(impact)));

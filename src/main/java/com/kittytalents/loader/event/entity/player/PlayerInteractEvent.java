@@ -1,10 +1,12 @@
 package com.kittytalents.loader.event.entity.player;
 
 import com.kittytalents.loader.eventbus.api.Event;
+import com.kittytalents.loader.eventbus.api.Cancelable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 
 public class PlayerInteractEvent extends Event {
     private final Player entity;
@@ -15,7 +17,28 @@ public class PlayerInteractEvent extends Event {
 
     public Player getEntity() { return entity; }
 
+    public Level getLevel() { return entity.level(); }
+
+    /** A player using the item in its hand, on both sides. */
+    @Cancelable
+    public static class RightClickItem extends PlayerInteractEvent {
+        public RightClickItem(Player entity) { super(entity); }
+    }
+
+    /** A player using a block, on both sides. */
+    @Cancelable
+    public static class RightClickBlock extends PlayerInteractEvent {
+        public RightClickBlock(Player entity) { super(entity); }
+    }
+
+    /** A player starting to hit a block, on both sides. */
+    @Cancelable
+    public static class LeftClickBlock extends PlayerInteractEvent {
+        public LeftClickBlock(Player entity) { super(entity); }
+    }
+
     /** A player right-clicking an entity, on both sides. Canceled: the entity isn't used and the result is returned. */
+    @Cancelable
     public static class EntityInteract extends PlayerInteractEvent {
         private final InteractionHand hand;
         private final Entity target;

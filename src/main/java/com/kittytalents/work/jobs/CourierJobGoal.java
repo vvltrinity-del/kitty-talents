@@ -39,6 +39,32 @@ public class CourierJobGoal extends AbstractCatJobGoal {
         return 9.0D;
     }
 
+    @Override
+    protected boolean scansArea() {
+        return false;
+    }
+
+    @Override
+    protected boolean depositsWhenIdle() {
+        return false;
+    }
+
+    /** The first linked output that can take some of {@code stack}. */
+    @Nullable
+    private BlockPos destinationFor(ItemStack stack) {
+        for (BlockPos dest : getDestinations()) {
+            IItemHandler handler = isBlacklisted(dest) ? null : destination(dest);
+            if (handler != null && WorkInventoryHelper.insertIntoHandler(handler, stack, true).getCount() < stack.getCount()) return dest;
+        }
+        return null;
+    }
+
+    @Nullable
+    private IItemHandler destination(BlockPos dest) {
+        return cat.level().getBlockEntity(dest) instanceof com.kittytalents.block.KittyWorkStationBlockEntity
+                ? WorkInventoryHelper.depositHandler(cat.level(), dest) : WorkInventoryHelper.getHandlerAt(cat.level(), dest, Direction.UP);
+    }
+
     public int getCarryCapacity() {
         int rank = Math.max(1, cat.getTalentLevel(Talents.KITTY_PACK));
         return Math.max(16, 8 * rank);
@@ -65,33 +91,29 @@ public class CourierJobGoal extends AbstractCatJobGoal {
     protected BlockPos findNextTask(int scanBudget) {
         ItemFilter filter = cat.getJobData().getFilter();
 
-        // Check if cat already holds matching items to deliver
+        // Deliver what the cat already holds to a chest with room for it
         boolean hasCargo = false;
         for (int i = 0; i < cat.getCatPack().getContainerSize(); i++) {
             ItemStack s = cat.getCatPack().getItem(i);
-            if (!s.isEmpty() && filter.matches(s)) {
-                hasCargo = true;
-                break;
+            if (s.isEmpty() || !filter.matches(s)) continue;
+            hasCargo = true;
+            BlockPos dest = destinationFor(s);
+            if (dest != null) {
+                carryingToDestination = true;
+                return dest;
             }
         }
+        if (hasCargo) return null; // every output is full: don't pick up more
 
-        if (hasCargo) {
-            for (BlockPos dest : getDestinations()) {
-                IItemHandler handler = WorkInventoryHelper.getHandlerAt(cat.level(), dest, Direction.UP);
-                if (handler != null) {
-                    carryingToDestination = true;
-                    return dest;
-                }
-            }
-        }
-
-        // Otherwise find a source container with matching items
+        // Otherwise find a source container with matching items that has somewhere to go
+        List<BlockPos> destinations = getDestinations();
         for (BlockPos src : getSources()) {
+            if (isBlacklisted(src) || destinations.contains(src)) continue;
             IItemHandler handler = WorkInventoryHelper.getHandlerAt(cat.level(), src, Direction.DOWN);
             if (handler == null) continue;
             for (int i = 0; i < handler.getSlots(); i++) {
                 ItemStack inSlot = handler.getStackInSlot(i);
-                if (!inSlot.isEmpty() && filter.matches(inSlot) && !handler.extractItem(i, 1, true).isEmpty()) {
+                if (!inSlot.isEmpty() && filter.matches(inSlot) && !handler.extractItem(i, 1, true).isEmpty() && destinationFor(inSlot) != null) {
                     carryingToDestination = false;
                     return src;
                 }
@@ -116,7 +138,7 @@ public class CourierJobGoal extends AbstractCatJobGoal {
             boolean extractedAny = false;
             for (int i = 0; i < handler.getSlots() && remainingBudget > 0; i++) {
                 ItemStack inSlot = handler.getStackInSlot(i);
-                if (!inSlot.isEmpty() && filter.matches(inSlot)) {
+                if (!inSlot.isEmpty() && filter.matches(inSlot) && destinationFor(inSlot) != null) {
                     ItemStack sim = handler.extractItem(i, remainingBudget, true);
                     if (!sim.isEmpty() && WorkInventoryHelper.hasRoomInCatPack(cat, sim)) {
                         ItemStack ext = handler.extractItem(i, remainingBudget, false);
@@ -135,7 +157,7 @@ public class CourierJobGoal extends AbstractCatJobGoal {
             }
             return extractedAny;
         } else {
-            IItemHandler destHandler = WorkInventoryHelper.getHandlerAt(cat.level(), pos, Direction.UP);
+            IItemHandler destHandler = destination(pos);
             if (destHandler == null) return false;
             boolean insertedAny = false;
             for (int i = 0; i < cat.getCatPack().getContainerSize(); i++) {
