@@ -96,6 +96,7 @@ public final class TwineManager {
         cat.setStepHeight(1.0D);
 
         PacketHandler.sendTo(player, new PacketSyncTwine(cat.getId(), true));
+        com.kittytalents.network.PacketSyncAbilityCooldowns.send(player, cat);
         player.playNotifySound(ModSounds.TWINE_ENTER.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         com.kittytalents.core.KittyGuide.award(player, com.kittytalents.core.KittyGuide.TWINE);
         player.displayClientMessage(Component.literal("✦ Twined with " + cat.getName().getString() + "! Controlling companion. ✦").withStyle(ChatFormatting.GREEN), true);
@@ -121,6 +122,79 @@ public final class TwineManager {
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 0.9D, player.getZ(), 24, 0.25D, 0.45D, 0.25D, 0.08D);
         }
+    }
+
+    /**
+     * How far the cat may get from the body, in blocks. The game builds its chunk list around the player, not around the
+     * camera: with a render distance of 2 and the body 30 blocks away, the cat saw nothing but sky.
+     */
+    public static double bodyRange(int viewDistance) {
+        return Math.max(8, Math.min(32, (viewDistance - 2) * 16));
+    }
+
+    public static boolean bodyLeftBehind(ServerPlayer player, TalentedCat cat) {
+        double range = bodyRange(Math.min(player.server.getPlayerList().getViewDistance(), player.requestedViewDistance()));
+        double dx = player.getX() - cat.getX(), dz = player.getZ() - cat.getZ();
+        return dx * dx + dz * dz > range * range || player.distanceToSqr(cat) > 32.0D * 32.0D;
+    }
+
+    /**
+     * Moves the sleeping body to the cat without turning it.
+     * The Twine camera reads the client's angles as mouse movement, so they must not change. Vanilla sends "the angle given
+     * here minus the body's own", so this passes the body's own; passing 0 swung the view at every step (6.1.3 playtest).
+     */
+    public static void bringBody(ServerPlayer player, TalentedCat cat) {
+        moveBody(player, bodySpotNear(player, cat));
+    }
+
+    private static void moveBody(ServerPlayer player, Vec3 at) {
+        player.connection.teleport(at.x, at.y, at.z, player.getYRot(), player.getXRot(),
+                java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
+    }
+
+    /**
+     * Untwining on purpose: the player steps out next to the cat, if there is room. Otherwise they wake up where the body
+     * rests, which is never far (see {@link #bodyLeftBehind}).
+     */
+    public static void stepOut(ServerPlayer player) {
+        UUID id = SESSIONS.get(player.getUUID());
+        TalentedCat cat = id == null ? null : findCat(player, id);
+        if (cat == null || cat.level() != player.level() || cat.isIncapacitated() || !cat.isAlive()) return;
+        Vec3 at = stepOutSpot(player, cat);
+        if (at != null) moveBody(player, at);
+    }
+
+    /** Beside the cat (behind it first), in the open air a player fits in, in reach of it, on ground or in water; or null. */
+    @Nullable
+    public static Vec3 stepOutSpot(ServerPlayer player, TalentedCat cat) {
+        var level = cat.level();
+        for (float turn : new float[]{180.0F, 90.0F, -90.0F, 0.0F, 135.0F, -135.0F}) {
+            Vec3 side = cat.position().add(Vec3.directionFromRotation(0.0F, cat.getYRot() + turn).scale(1.2D));
+            for (double up : new double[]{0.0D, 1.0D, -1.0D}) {
+                Vec3 at = side.add(0.0D, up, 0.0D);
+                var box = player.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at);
+                var feet = net.minecraft.core.BlockPos.containing(at);
+                if (!level.noCollision(player, box)) continue;
+                if (level.noCollision(player, box.move(0.0D, -0.6D, 0.0D)) && !level.getFluidState(feet).is(net.minecraft.tags.FluidTags.WATER)) continue;
+                if (com.kittytalents.entity.ai.CatCliffSafetyHelper.isHazardous(level, feet)
+                        || com.kittytalents.entity.ai.CatCliffSafetyHelper.isHazardous(level, feet.below())) continue;
+                // Not through a wall the cat only looks past.
+                var clear = level.clip(new net.minecraft.world.level.ClipContext(cat.getEyePosition(), at.add(0.0D, 0.9D, 0.0D),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, cat));
+                if (clear.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return at;
+            }
+        }
+        return null;
+    }
+
+    /** Behind the cat where a player fits, or else the cat's own place: never inside a wall. */
+    public static Vec3 bodySpotNear(ServerPlayer player, TalentedCat cat) {
+        Vec3 look = Vec3.directionFromRotation(0.0F, cat.getYRot());
+        for (double back : new double[]{2.0D, 1.5D, 1.0D, 0.5D}) {
+            Vec3 at = cat.position().subtract(look.scale(back));
+            if (cat.level().noCollision(player, player.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at))) return at;
+        }
+        return cat.position();
     }
 
     /** Tells every client which bodies are dormant, so they are not drawn at all (invisibility still shows gear). */

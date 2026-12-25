@@ -73,36 +73,37 @@ public class CatBathBlockEntity extends BlockEntity {
             );
 
             if (!cats.isEmpty()) {
-                TalentedCat cat = cats.get(0);
-
                 if (bath.cleanCooldown <= 0) {
                     bath.cleanCooldown = 80;
+                    for (TalentedCat cat : cats) {
+                        // Cleanse harmful effects
+                        cat.removeEffect(MobEffects.POISON);
+                        cat.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                        cat.removeEffect(MobEffects.WEAKNESS);
+                        cat.removeEffect(MobEffects.WITHER);
 
-                    // Cleanse harmful effects
-                    cat.removeEffect(MobEffects.POISON);
-                    cat.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-                    cat.removeEffect(MobEffects.WEAKNESS);
-                    cat.removeEffect(MobEffects.WITHER);
+                        // Add happiness buff: Speed & Regeneration
+                        cat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2400, 1, false, false, true));
+                        cat.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1, false, false, true));
 
-                    // Add happiness buff: Speed & Regeneration
-                    cat.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2400, 1, false, false, true));
-                    cat.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1, false, false, true));
-
-                    cat.playSound(SoundEvents.GENERIC_SWIM, 0.7F, 1.2F);
-                    cat.playSound(SoundEvents.CAT_PURREOW, 0.8F, 1.3F);
-
+                        cat.playSound(SoundEvents.GENERIC_SWIM, 0.7F, 1.2F);
+                        cat.playSound(SoundEvents.CAT_PURREOW, 0.8F, 1.3F);
+                        if (level instanceof ServerLevel serverLevel) {
+                            serverLevel.sendParticles(ParticleTypes.HEART,
+                                    cat.getX(), cat.getY() + 0.6D, cat.getZ(),
+                                    2, 0.2D, 0.2D, 0.2D, 0.02D);
+                        }
+                    }
                     if (level instanceof ServerLevel serverLevel) {
                         serverLevel.sendParticles(ParticleTypes.SPLASH,
                                 pos.getX() + 0.5D, pos.getY() + 0.45D, pos.getZ() + 0.5D,
                                 12, 0.2D, 0.1D, 0.2D, 0.1D);
-                        serverLevel.sendParticles(ParticleTypes.HEART,
-                                cat.getX(), cat.getY() + 0.6D, cat.getZ(),
-                                2, 0.2D, 0.2D, 0.2D, 0.02D);
                     }
                 }
 
                 // Fisher Cat interaction: catch bonus fish
-                if (cat.getTalentLevel(Talents.FISHER_CAT) > 0 && bath.fishCooldown <= 0) {
+                TalentedCat cat = cats.stream().filter(c -> c.getTalentLevel(Talents.FISHER_CAT) > 0).findFirst().orElse(null);
+                if (cat != null && bath.fishCooldown <= 0) {
                     bath.fishCooldown = 300; // Every 15 seconds
                     ItemStack prize = switch (level.random.nextInt(6)) {
                         case 0 -> new ItemStack(Items.COD);

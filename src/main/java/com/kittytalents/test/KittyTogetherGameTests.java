@@ -86,7 +86,7 @@ public class KittyTogetherGameTests {
             h.assertFalse(PacketChangeCatMode.apply(friend, id, CatMode.GUARD.ordinal()), "a Rider changed the mode");
             h.assertFalse(PacketTwineAction.apply(friend, id, PacketTwineAction.ActionType.TWINE_START, 0), "a Rider Twined");
             h.assertFalse(PacketChangeCatSkin.apply(friend, id, "kittytalents:siamese"), "a Rider changed the skin");
-            h.assertFalse(PacketOpenCatPack.apply(friend, id), "a Rider opened the pack");
+            h.assertFalse(PacketOpenCatPack.apply(friend, id, false) || PacketOpenCatPack.apply(friend, id, true), "a Rider opened the pack");
             h.assertTrue(PacketWhistleCommand.apply(friend, WhistleCommand.FOLLOW.ordinal()) == 0, "a Rider's whistle reached the cat");
             friend.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BLUE_DYE));
             var collar = c.getCollarColor();

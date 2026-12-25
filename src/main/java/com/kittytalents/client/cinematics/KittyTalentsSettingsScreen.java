@@ -23,6 +23,8 @@ public final class KittyTalentsSettingsScreen extends Screen {
     private final Screen parent;
 
     private Button btnHud;
+    private Button btnTouch;
+    private Button btnTwine;
     private Button btnMaster;
     private Button btnCutscenes;
     private Button btnImpact;
@@ -55,7 +57,14 @@ public final class KittyTalentsSettingsScreen extends Screen {
             KittyTalentsClientConfig.SHOW_COMPANION_HUD.set(!KittyTalentsClientConfig.SHOW_COMPANION_HUD.get());
             KittyTalentsClientConfig.save();
             refreshLabels();
-        }).bounds(x1, top + 28, halfW, 20).build());
+        }).bounds(x1, top + 28, halfW / 2 + 16, 20).build());
+
+        btnTouch = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.set(!KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get());
+            KittyTalentsClientConfig.save();
+            refreshLabels();
+        }).bounds(x1 + halfW / 2 + 20, top + 28, halfW / 2 - 20, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Paw button in the inventory: tap buttons for everything that needs a key"))).build());
 
         btnMaster = addRenderableWidget(Button.builder(Component.empty(), b -> {
             boolean next = !KittyTalentsClientConfig.CINEMATICS_MASTER.get();
@@ -113,31 +122,38 @@ public final class KittyTalentsSettingsScreen extends Screen {
         }).bounds(x2, top + 106, halfW, 20).build());
 
         // Row 5: Camera Punch + Letterbox Bars + Sound Cues
-        int optThirdW = (fullW - 8) / 3;
+        int optW = (fullW - 12) / 4;
         int ox1 = x1;
-        int ox2 = ox1 + optThirdW + 4;
-        int ox3 = ox2 + optThirdW + 4;
+        int ox2 = ox1 + optW + 4;
+        int ox3 = ox2 + optW + 4;
 
         btnCamera = addRenderableWidget(Button.builder(Component.empty(), b -> {
             KittyTalentsClientConfig.CINEMATICS_CAMERA_EFFECTS.set(
                     !KittyTalentsClientConfig.CINEMATICS_CAMERA_EFFECTS.get());
             KittyTalentsClientConfig.save();
             refreshLabels();
-        }).bounds(ox1, top + 132, optThirdW, 20).build());
+        }).bounds(ox1, top + 132, optW, 20).build());
 
         btnLetterbox = addRenderableWidget(Button.builder(Component.empty(), b -> {
             KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.set(
                     !KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.get());
             KittyTalentsClientConfig.save();
             refreshLabels();
-        }).bounds(ox2, top + 132, optThirdW, 20).build());
+        }).bounds(ox2, top + 132, optW, 20).build());
 
         btnSounds = addRenderableWidget(Button.builder(Component.empty(), b -> {
             KittyTalentsClientConfig.CINEMATICS_SOUND_CUES.set(
                     !KittyTalentsClientConfig.CINEMATICS_SOUND_CUES.get());
             KittyTalentsClientConfig.save();
             refreshLabels();
-        }).bounds(ox3, top + 132, optThirdW, 20).build());
+        }).bounds(ox3, top + 132, optW, 20).build());
+
+        btnTwine = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            KittyTalentsClientConfig.TWINE_ANIMATION.set(!KittyTalentsClientConfig.TWINE_ANIMATION.get());
+            KittyTalentsClientConfig.save();
+            refreshLabels();
+        }).bounds(ox3 + optW + 4, top + 132, optW, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Twine animation: turn into light and stream into your cat, and burst out of it again"))).build());
 
         // Row 6 & 7: Instant Live Previews (active when in a world!)
         boolean inWorld = Minecraft.getInstance().level != null && Minecraft.getInstance().player != null;
@@ -194,7 +210,9 @@ public final class KittyTalentsSettingsScreen extends Screen {
         boolean bars = KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.get();
         boolean sounds = KittyTalentsClientConfig.CINEMATICS_SOUND_CUES.get();
 
-        btnHud.setMessage(Component.literal("Companion HUD: ").append(onOff(hud)));
+        btnHud.setMessage(Component.literal("Cat HUD: ").append(onOff(hud)));
+        btnTouch.setMessage(Component.literal("Paw: ").append(onOff(KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get())));
+        btnTwine.setMessage(Component.literal("Twine: ").append(onOff(KittyTalentsClientConfig.TWINE_ANIMATION.get())));
         btnMaster.setMessage(Component.literal("Cinematics: ").append(onOff(master)));
         btnCutscenes.setMessage(Component.literal("Cutscenes: ").append(onOff(cutscenes)));
         btnImpact.setMessage(Component.literal("Impact Frames: ").append(onOff(impact)));

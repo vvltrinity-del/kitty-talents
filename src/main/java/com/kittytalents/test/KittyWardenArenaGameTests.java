@@ -238,9 +238,18 @@ public class KittyWardenArenaGameTests {
                 c.getAttributeValue(Attributes.MOVEMENT_SPEED), FelineEnergyEngine.getMaxEnergy(c));
     }
 
+    /** What the cat is busy with, to tell a slow fight from a stuck cat. */
+    private static String doing(TalentedCat c) {
+        net.minecraft.world.entity.LivingEntity target = c.getTarget();
+        ItemStack weapon = c.getEquippedWeapon();
+        return "  target " + (target == null ? "none" : String.format("%.0f blocks%s%s", target.distanceTo(c), target.isAlive() ? "" : " dead", c.getSensing().hasLineOfSight(target) ? "" : " unseen"))
+                + ", mode " + c.getCatMode() + (TacZCompat.isGun(weapon) ? ", " + TacZCompat.getAmmoCount(weapon) + " rounds" + (TacZCompat.isReloading(c) ? " reloading" : "") : ", " + weapon)
+                + ", " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList();
+    }
+
     private static final class Tally {
         float dealt, taken, biggestHit;
-        int catKills, otherDeaths, hitsTaken, revives, ticks, downedAt = -1;
+        int catKills, otherDeaths, hitsTaken, revives, ticks, shots, rounds, downedAt = -1;
         float lowestHp = Float.MAX_VALUE;
         final List<String> timeline = new ArrayList<>();
     }
@@ -292,14 +301,17 @@ public class KittyWardenArenaGameTests {
             t.lowestHp = Math.min(t.lowestHp, hp);
             if (prevHp[0] < cat.getMaxHealth() * 0.25F && hp - prevHp[0] > cat.getMaxHealth() * 0.4F) t.revives++;
             prevHp[0] = hp;
+            int rounds = TacZCompat.getAmmoCount(cat.getEquippedWeapon());
+            if (rounds < t.rounds) t.shots += t.rounds - rounds;
+            t.rounds = rounds;
             if (t.ticks == 20) notes.add(stats(cat));
             if (t.ticks % 20 == 0) {
                 for (Warden w : wardens) if (w.isAlive()) { noDigging(w); w.increaseAngerAt(cat, 150, false); }
             }
             long alive = wardens.stream().filter(Warden::isAlive).count();
             if (t.ticks % 200 == 0) {
-                t.timeline.add(String.format("t=%3ds  wardens left %3d  cat HP %.1f/%.1f  dealt %.0f  taken %.0f",
-                        t.ticks / 20, alive, hp, cat.getMaxHealth(), t.dealt, t.taken));
+                t.timeline.add(String.format("t=%3ds  wardens left %3d  cat HP %.1f/%.1f  dealt %.0f  taken %.0f%s",
+                        t.ticks / 20, alive, hp, cat.getMaxHealth(), t.dealt, t.taken, "  shots " + t.shots + doing(cat)));
             }
             boolean downed = !cat.isAlive() || cat.isIncapacitated();
             if (downed && t.downedAt < 0) t.downedAt = t.ticks;

@@ -62,6 +62,11 @@ public class CelestialPurrUltimate extends CatAbility {
             FelineStatusEffects.removeStatus(ally, FelineStatusType.VULNERABLE);
             FelineStatusEffects.removeStatus(ally, FelineStatusType.MARKED);
 
+            for (MobEffectInstance effect : List.copyOf(ally.getActiveEffects())) { // Wither, Poison, Blindness...
+                if (effect.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) ally.removeEffect(effect.getEffect());
+            }
+            ally.clearFire();
+
             // Grant beneficial status effects
             FelineStatusEffects.applyStatus(ally, FelineStatusType.REGENERATION, 3, 200);
             FelineStatusEffects.applyStatus(ally, FelineStatusType.FORTIFIED, 2, 200);

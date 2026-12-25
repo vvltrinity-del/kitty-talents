@@ -49,8 +49,8 @@ public final class CaptainSquadCombos {
         NeoForge.EVENT_BUS.register(CaptainSquadCombos.class);
     }
 
-    /** Clears tracking maps (helpful for deterministic GameTests). */
-    public static void clearForTests() {
+    /** Forgets all marks and cooldowns: when the server stops (they must not leak into the next world), and in GameTests. */
+    public static void clearAll() {
         MARKED.clear();
         CAPTAIN_COOLDOWN.clear();
     }

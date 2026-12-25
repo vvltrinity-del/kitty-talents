@@ -41,7 +41,7 @@ public final class TwineMarkers {
         pose.pushPose();
         pose.translate(0.0F, height, 0.0F);
         pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-        pose.scale(-0.02F, -0.02F, 0.02F);
+        pose.scale(0.02F, -0.02F, 0.02F); // like 1.21's name tags; (-, -, +) was mirrored and culled
         Matrix4f m = pose.last().pose();
         float x = -font.width(text) / 2.0F;
         int bg = (int) (mc.options.getBackgroundOpacity(0.25F) * 255.0F) << 24;

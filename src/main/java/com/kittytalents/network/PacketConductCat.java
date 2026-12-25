@@ -206,7 +206,7 @@ public class PacketConductCat extends PacketBase {
         if (!(CatTeleport.moveTo(cat, here, to) instanceof TalentedCat moved)) {
             return fail(player, Result.TELEPORT_FAILED, "The teleport failed! (Code: ERR_TELEPORT)");
         }
-        settle(moved, false);
+        settle(moved, moved.isOrderedToSit()); // a cat told to sit stays seated at your side
         effects(here, safePos, 1.2F);
         player.sendSystemMessage(Component.literal("§d" + P + "Conducted §f" + moved.getName().getString() + "§d to your side! (Code: OK)"));
         CatDirectory.get(here).updateCat(moved);
@@ -246,7 +246,7 @@ public class PacketConductCat extends PacketBase {
         cat.moveTo(safePos.getX() + 0.5D, safePos.getY(), safePos.getZ() + 0.5D, cat.getYRot(), 0.0F);
         cat.setDeltaMovement(Vec3.ZERO);
         cat.clearFire();
-        settle(cat, false);
+        settle(cat, cat.isOrderedToSit());
 
         // Raise the generation first so the join check sees the new cat as current; undo it if the add fails.
         long previous = entry.generation;
@@ -279,6 +279,7 @@ public class PacketConductCat extends PacketBase {
         cat.setTarget(null);
         cat.getNavigation().stop();
         cat.resetFallDistance();
+        cat.holdThisPlace();
     }
 
     private static void effects(ServerLevel level, BlockPos at, float pitch) {
@@ -307,7 +308,15 @@ public class PacketConductCat extends PacketBase {
         return id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }
 
-    private static BlockPos findSafeSpotAround(ServerLevel level, BlockPos origin) {
+    /** Harm in or under a landing spot: fluids of any kind, and blocks that hurt whoever stands in or on them. */
+    private static boolean hurts(BlockState s) {
+        return !s.getFluidState().isEmpty() || s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES) || s.is(Blocks.CACTUS)
+                || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.WITHER_ROSE);
+    }
+
+    /** The free spot with a floor nearest to {@code origin} (9x3x9), or null. */
+    @Nullable
+    public static BlockPos findSafeSpotAround(ServerLevel level, BlockPos origin) {
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
 
@@ -320,7 +329,7 @@ public class PacketConductCat extends PacketBase {
                     BlockState feet = level.getBlockState(p);
                     BlockState head = level.getBlockState(p.above());
 
-                    if (ground.isSolid() && !ground.is(Blocks.LAVA) && !ground.is(Blocks.FIRE) && !ground.is(Blocks.CACTUS)) {
+                    if (ground.isSolid() && !hurts(ground) && !hurts(feet) && !hurts(head)) {
                         if ((feet.isAir() || feet.canBeReplaced()) && (head.isAir() || head.canBeReplaced())) {
                             double dist = origin.distSqr(p);
                             if (dist < bestDist) {

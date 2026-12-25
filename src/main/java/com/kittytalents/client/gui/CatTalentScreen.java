@@ -112,7 +112,17 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
 
     // ------------------------------------------------------------------ refresh hooks (ClientPacketHandlers)
 
-    public void refreshTrustUi() { if (currentTab == HOME) rebuild(); }
+    public void refreshTrustUi() {
+        if (currentTab != HOME) return;
+        boolean naming = nameEditBox != null && nameEditBox.isFocused(), trusting = trustEditBox != null && trustEditBox.isFocused();
+        String typed = naming ? nameEditBox.getValue() : trusting ? trustEditBox.getValue() : "";
+        rebuild();
+        var box = naming ? nameEditBox : trusting ? trustEditBox : null;
+        if (box != null) { // what the player is typing stays
+            box.setValue(typed);
+            setFocused(box);
+        }
+    }
     public void refreshEquipmentUi() { if (currentTab == GEAR) rebuild(); }
     public void refreshCombatUi() { if (currentTab == COMBAT) rebuild(); }
     public void refreshTalentUi() { if (currentTab == TALENTS) rebuild(); }
@@ -223,10 +233,17 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
                 }
             }
         }
+        if (cat != null && button == 0 && tabs[currentTab].mouseClicked(this, mouseX, mouseY)) return true;
         boolean handled = super.mouseClicked(mouseX, mouseY, button);
         if (nameEditBox != null && !nameEditBox.isMouseOver(mouseX, mouseY)) nameEditBox.setFocused(false);
         if (trustEditBox != null && !trustEditBox.isMouseOver(mouseX, mouseY)) trustEditBox.setFocused(false);
         return handled;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (cat != null && button == 0 && tabs[currentTab].mouseDragged(this, mouseX, mouseY, dragY)) return true;
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override

@@ -40,6 +40,16 @@ public class SorterJobGoal extends AbstractCatJobGoal {
         return 9.0D;
     }
 
+    @Override
+    protected boolean scansArea() {
+        return false;
+    }
+
+    @Override
+    protected boolean depositsWhenIdle() {
+        return false;
+    }
+
     private List<BlockPos> getSources() {
         JobData data = cat.getJobData();
         List<BlockPos> sources = new ArrayList<>(data.getLinkedInputs());
@@ -60,17 +70,18 @@ public class SorterJobGoal extends AbstractCatJobGoal {
             ItemStack held = cat.getCatPack().getItem(i);
             if (!held.isEmpty()) {
                 BlockPos dest = findMatchingDestination(held);
-                if (dest != null) return dest;
+                if (dest != null && !isBlacklisted(dest)) return dest;
             }
         }
 
         // Otherwise pull from a source container
         for (BlockPos src : getSources()) {
+            if (isBlacklisted(src) || data.getLinkedOutputs().contains(src)) continue;
             IItemHandler handler = WorkInventoryHelper.getHandlerAt(cat.level(), src, Direction.DOWN);
             if (handler == null) continue;
             for (int i = 0; i < handler.getSlots(); i++) {
                 ItemStack s = handler.getStackInSlot(i);
-                if (!s.isEmpty() && data.getFilter().matches(s) && findMatchingDestination(s) != null) {
+                if (!s.isEmpty() && data.getFilter().matches(s) && !handler.extractItem(i, 1, true).isEmpty() && findMatchingDestination(s) != null) {
                     return src;
                 }
             }

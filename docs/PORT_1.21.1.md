@@ -3,13 +3,13 @@
 > **Minecraft 1.21.1 · NeoForge 21.1 · Java 21.** Branch `main` (since 6.1.2). The 1.20.1 version ended at release `v6.1.1`;
 > its last code is commit `7761944`.
 
-**Kitty Talents 6.1.2**, ported from Forge 1.20.1. Talents, jobs, combat, Twine, breeding, blocks, screens,
+**Kitty Talents 6.1.3**, ported from Forge 1.20.1. Talents, jobs, combat, Twine, breeding, blocks, screens,
 cinematics and the Producer Stick are the same; the code underneath uses the NeoForge 1.21.1 APIs.
 
 ## Build and run
 
 ```
-JAVA_HOME=<JDK 21> ./gradlew build        # build/libs/kittytalents-neoforge-1.21.1-6.1.2.jar
+JAVA_HOME=<JDK 21> ./gradlew build        # build/libs/kittytalents-neoforge-1.21.1-6.1.3.jar
 tools/run_gametests.sh                    # GameTests; -PwithCompat also loads the optional mods
 ./gradlew runClient                       # dev client
 ./gradlew runRenderMatrix -PrenderMods    # pictures of the cat looks (needs a save run-render/saves/render_world)

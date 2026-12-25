@@ -16,8 +16,8 @@ Each .html file in this folder is the content of one page. Google Sites shows it
   08-jobs.html  ->  page "Jobs and Production"  (11 KB)
   09-breeding-and-gear.html  ->  page "Breeding and Gear"  (9 KB)
   10-multiplayer.html  ->  page "Playing Together"  (9 KB)
-  11-items.html  ->  page "Items and Blocks"  (34 KB)
-  12-servers-and-faq.html  ->  page "Servers and FAQ"  (10 KB)
+  11-items.html  ->  page "Items and Blocks"  (33 KB)
+  12-servers-and-faq.html  ->  page "Servers and FAQ"  (11 KB)
 
    The first file goes on the Home page that Google Sites already created.
 

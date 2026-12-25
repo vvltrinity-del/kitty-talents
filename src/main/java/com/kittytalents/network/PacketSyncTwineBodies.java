@@ -35,9 +35,12 @@ public class PacketSyncTwineBodies extends PacketBase {
 
     @Override
     protected void handleClient() {
+        Map<UUID, UUID> before = new HashMap<>();
+        CLIENT_CAT_TO_PLAYER.forEach((cat, player) -> before.put(player, cat));
         CLIENT_HIDDEN.clear();
         CLIENT_HIDDEN.addAll(sessions.keySet());
         CLIENT_CAT_TO_PLAYER.clear();
         sessions.forEach((player, cat) -> CLIENT_CAT_TO_PLAYER.put(cat, player));
+        com.kittytalents.util.DistExecutor.unsafeRunWhenOn(net.neoforged.api.distmarker.Dist.CLIENT, () -> () -> com.kittytalents.client.twine.TwineMorph.sessionsChanged(before, sessions));
     }
 }

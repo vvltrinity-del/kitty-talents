@@ -52,6 +52,11 @@ public final class CinematicTriggers {
         NeoForge.EVENT_BUS.register(CinematicTriggers.class);
     }
 
+    /** Forgets every cat's last seen state, so it doesn't leak into the next world (singleplayer world switch). */
+    public static void clearAll() {
+        SNAPSHOTS.clear();
+    }
+
     /** Direct 6.0 Pillar 1 hook called from {@link CatAbility#tryCast} whenever an Ultimate fires. */
     public static void onUltimateCast(TalentedCat cat, CatAbility ability) {
         if (cat == null || ability == null || cat.level().isClientSide) return;
@@ -215,12 +220,13 @@ public final class CinematicTriggers {
         }
 
         // 4) Level-Up Milestones (10, 20, 30, 50, 100)
-        if (tame && level > prev.level && isMilestoneLevel(level)) {
+        int milestone = highestMilestone(prev.level, level);
+        if (tame && milestone > 0) {
             PacketHandler.sendNear(cat, 24.0D, new PacketCinematicEvent(
                     CinematicEventType.LEVEL_MILESTONE,
                     cat.getId(),
                     0xFF38BDF8,
-                    "LEVEL " + level,
+                    "LEVEL " + milestone,
                     cat.getDisplayName().getString(),
                     1.0F,
                     true
@@ -410,8 +416,11 @@ public final class CinematicTriggers {
         return entity.getMaxHealth() >= 100.0F;
     }
 
-    private static boolean isMilestoneLevel(int level) {
-        return level == 10 || level == 20 || level == 30 || level == 50 || level == 100;
+    /** The highest milestone passed on the way from one level to another (a boss can give several at once), or 0. */
+    public static int highestMilestone(int from, int to) {
+        int best = 0;
+        for (int m : new int[]{10, 20, 30, 50, 100}) if (from < m && m <= to) best = m;
+        return best;
     }
 
     private static TalentedCat resolveAttackerCat(Entity attacker, Entity direct) {

@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.function.Predicate;
 
 public class MinerJobGoal extends AbstractCatJobGoal {
     public MinerJobGoal(TalentedCat cat) {
@@ -47,8 +46,8 @@ public class MinerJobGoal extends AbstractCatJobGoal {
     }
 
     @Override
-    protected Predicate<ItemStack> getKeepInPackPredicate() {
-        return s -> s.is(Items.TORCH);
+    protected int keepInPack(ItemStack s) {
+        return s.is(Items.TORCH) ? 64 : 0;
     }
 
     @Override
@@ -124,11 +123,7 @@ public class MinerJobGoal extends AbstractCatJobGoal {
         List<ItemStack> drops = WorkerFakePlayer.breakBlockAndCollectDrops(sl, pos, cat.getOwnerUUID(), pick);
         if (drops.isEmpty()) return false;
 
-        for (ItemStack d : drops) {
-            if (cat.getJobData().getFilter().matches(d)) {
-                WorkInventoryHelper.storeProducedItem(cat, d);
-            }
-        }
+        for (ItemStack d : drops) collect(sl, pos, d);
         cat.incrementBlocksMined();
         cat.playSound(SoundEvents.STONE_BREAK, 0.85F, 1.0F);
 

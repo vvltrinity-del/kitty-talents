@@ -96,6 +96,47 @@ public final class KittyJeiCategories {
         }
     }
 
+    // ---------------------------------------------------------------- Treat Oven
+
+    public static final RecipeType<com.kittytalents.recipe.TreatBakingRecipe> BAKING =
+            RecipeType.create(KittyTalents.MODID, "treat_baking", com.kittytalents.recipe.TreatBakingRecipe.class);
+
+    public static List<com.kittytalents.recipe.TreatBakingRecipe> bakingEntries() {
+        var level = Minecraft.getInstance().level;
+        return level == null ? List.of() : level.getRecipeManager().getAllRecipesFor(com.kittytalents.registry.ModRecipes.TREAT_BAKING_TYPE.get())
+                .stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).toList();
+    }
+
+    public static final class BakingCategory implements IRecipeCategory<com.kittytalents.recipe.TreatBakingRecipe> {
+        private final IDrawable background, icon;
+
+        public BakingCategory(IGuiHelper gui) {
+            background = gui.createBlankDrawable(130, 24);
+            icon = gui.createDrawableItemStack(new ItemStack(ModItems.TREAT_OVEN.get()));
+        }
+
+        @Override public RecipeType<com.kittytalents.recipe.TreatBakingRecipe> getRecipeType() { return BAKING; }
+        @Override public Component getTitle() { return Component.translatable("block.kittytalents.treat_oven"); }
+        @SuppressWarnings("removal") @Override public IDrawable getBackground() { return background; }
+        @Override public IDrawable getIcon() { return icon; }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder b, com.kittytalents.recipe.TreatBakingRecipe r, IFocusGroup focuses) {
+            int x = 2;
+            for (Ingredient i : r.getIngredients()) {
+                b.addSlot(RecipeIngredientRole.INPUT, x, 4).addIngredients(i);
+                x += 20;
+            }
+            b.addSlot(RecipeIngredientRole.OUTPUT, 110, 4).addItemStack(r.getResult());
+        }
+
+        @Override
+        public void draw(com.kittytalents.recipe.TreatBakingRecipe r, IRecipeSlotsView slots, GuiGraphics g, double mouseX, double mouseY) {
+            Font font = Minecraft.getInstance().font;
+            g.drawString(font, "→ " + r.getCookTime() / 20 + "s", 66, 8, 0xFF404040, false);
+        }
+    }
+
     // ---------------------------------------------------------------- Breeding
 
     /** Parents (tier or breed names) and the kitten, with an item standing for each. */

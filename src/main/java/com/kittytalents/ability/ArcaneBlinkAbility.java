@@ -47,7 +47,7 @@ public class ArcaneBlinkAbility extends CatAbility {
         cat.getLookControl().setLookAt(t);
         cat.playSound(SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.6F);
         cat.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.4F);
-        t.hurt(cat.damageSources().indirectMagic(cat, cat), (float) cat.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE.f());
+        t.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC), (float) cat.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE.f());
         FelineStatusEffects.applyStatus(t, FelineStatusType.MARKED, 1, MARK.i());
         if (cat.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.END_ROD, t.getX(), t.getY() + t.getBbHeight() * 0.6, t.getZ(), 16, 0.3, 0.4, 0.3, 0.05);

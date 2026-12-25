@@ -13,6 +13,8 @@ public class FelineStatusHolder implements IFelineStatusCapability {
     public static class StatusEntry {
         public int ticks;
         public int power;
+        /** Who caused it, for the kill credit; may be null. */
+        public java.util.UUID by;
 
         public StatusEntry(int ticks, int power) {
             this.ticks = ticks;
@@ -23,11 +25,19 @@ public class FelineStatusHolder implements IFelineStatusCapability {
     private final Map<FelineStatusType, StatusEntry> active = new EnumMap<>(FelineStatusType.class);
 
     @Override
-    public void apply(FelineStatusType status, int power, int durationTicks) {
+    public void apply(FelineStatusType status, int power, int durationTicks, @javax.annotation.Nullable java.util.UUID by) {
         if (status == null) return;
         int cappedDuration = Math.min(status.getMaxDurationTicks(), Math.max(20, durationTicks));
         int cappedPower = Math.min(status.getMaxPower(), Math.max(1, power));
-        active.put(status, new StatusEntry(cappedDuration, cappedPower));
+        StatusEntry entry = new StatusEntry(cappedDuration, cappedPower);
+        entry.by = by;
+        active.put(status, entry);
+    }
+
+    @Override
+    public java.util.UUID getSource(FelineStatusType status) {
+        StatusEntry entry = active.get(status);
+        return entry == null ? null : entry.by;
     }
 
     @Override
@@ -70,6 +80,7 @@ public class FelineStatusHolder implements IFelineStatusCapability {
                 CompoundTag sub = new CompoundTag();
                 sub.putInt("Ticks", e.getValue().ticks);
                 sub.putInt("Power", e.getValue().power);
+                if (e.getValue().by != null) sub.putString("By", e.getValue().by.toString());
                 tag.put(e.getKey().name(), sub);
             }
         }
@@ -113,7 +124,11 @@ public class FelineStatusHolder implements IFelineStatusCapability {
                 int ticks = sub.getInt("Ticks");
                 int power = Math.max(1, sub.getInt("Power"));
                 if (ticks > 0) {
-                    active.put(type, new StatusEntry(ticks, power));
+                    StatusEntry entry = new StatusEntry(ticks, power);
+                    try {
+                        if (sub.contains("By")) entry.by = java.util.UUID.fromString(sub.getString("By"));
+                    } catch (IllegalArgumentException ignored) {} // edited save: no credit
+                    active.put(type, entry);
                 }
             }
         }

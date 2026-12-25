@@ -82,20 +82,26 @@ public class HomeTab implements CatTab {
                 clockedIn ? KTText.t("home.clocked_in", "Clocked In") : KTText.t("home.clocked_out", "Clocked Out"),
                 b -> PacketHandler.sendToServer(new PacketSetCatJob(cat.getId(), cat.getCatJob(), !cat.isClockedIn()))).style(KTButton.Style.CHIP).selected(clockedIn).color(clockedIn ? 0xFF6EE7A0 : 0xFFF87171));
 
-        // Actions: Sit/Stand, Pack, Whistle, TWINE
+        // Actions: Sit/Stand, the ammo pouch (with TaCZ), Whistle, TWINE. The Kitty Pack is in the Gear tab.
         y += 22;
-        int bw = (w - 6) / 4;
-        boolean sitting = cat.isOrderedToSit();
-        s.add(new KTButton(x, y, bw, 18, sitting ? KTText.t("home.stand", "Stand") : KTText.t("home.sit", "Sit"), b -> {
-            CatMode m = cat.isOrderedToSit() ? CatMode.FOLLOW : CatMode.DOCILE;
+        boolean guns = com.kittytalents.compat.tacz.TacZCompat.isLoaded();
+        int count = guns ? 4 : 3, bw = (w - 2 * (count - 1)) / count, next = x;
+        boolean sitting = cat.getCatMode() == CatMode.DOCILE; // the order to sit itself is not synced: this always said "Sit"
+        s.add(new KTButton(next, y, bw, 18, sitting ? KTText.t("home.stand", "Stand") : KTText.t("home.sit", "Sit"), b -> {
+            CatMode m = cat.getCatMode() == CatMode.DOCILE ? CatMode.FOLLOW : CatMode.DOCILE;
             PacketHandler.sendToServer(new PacketChangeCatMode(cat.getId(), m.ordinal()));
         }).icon(new ItemStack(Items.RED_BED)));
-        s.add(new KTButton(x + bw + 2, y, bw, 18, KTText.t("home.pack", "Pack"),
-                b -> PacketHandler.sendToServer(new PacketOpenCatPack(cat.getId())))
-                .icon(new ItemStack(Items.BUNDLE)).tip(KTText.t("home.pack.tip", "Open the Kitty Pack")));
-        s.add(new KTButton(x + 2 * (bw + 2), y, bw, 18, KTText.t("home.whistle", "Whistle"), b -> ClientModEvents.openWhistleScreen())
+        next += bw + 2;
+        if (guns) {
+            s.add(new KTButton(next, y, bw, 18, KTText.t("home.pouch", "Ammo"),
+                    b -> PacketHandler.sendToServer(new PacketOpenCatPack(cat.getId(), true)))
+                    .icon(new ItemStack(Items.ARROW)).tip(KTText.t("home.pouch.tip", "Open the Ammo Pouch")));
+            next += bw + 2;
+        }
+        s.add(new KTButton(next, y, bw, 18, KTText.t("home.whistle", "Whistle"), b -> ClientModEvents.openWhistleScreen())
                 .icon(new ItemStack(ModItems.KITTY_WHISTLE.get())));
-        s.add(new KTButton(x + 3 * (bw + 2), y, w - 3 * (bw + 2), 18, KTText.t("home.twine", "TWINE"), b -> {
+        next += bw + 2;
+        s.add(new KTButton(next, y, x + w - next, 18, KTText.t("home.twine", "TWINE"), b -> {
             PacketHandler.sendToServer(new PacketTwineAction(cat.getId(), true));
             s.onClose();
         }).style(KTButton.Style.PURPLE).color(0xFFE9D5FF).tip(KTText.t("home.twine.tip", "Become your cat")));
@@ -283,7 +289,8 @@ public class HomeTab implements CatTab {
         int ih = infoH(s), step = compact(s) ? 11 : 13;
         KTTheme.inset(g, rx, y, rw, ih);
         int c1 = rx + 8, c2 = rx + rw / 2 + 4, ly = y + (compact(s) ? 5 : 7);
-        String owner = cat.getOwner() != null ? cat.getOwner().getName().getString() : (cat.isTame() ? "You" : "Untamed");
+        String other = com.kittytalents.client.hud.CompanionHud.otherOwner(cat);
+        String owner = other != null ? other : cat.isTame() ? "You" : "Untamed";
         info(g, font, c1, ly, KTText.s("home.owner", "Owner"), owner, KTTheme.TEXT, rw / 2 - 12);
         info(g, font, c2, ly, KTText.s("home.points", "Skill pts"), String.valueOf(cat.getSkillPoints()), KTTheme.TEXT_GOLD, rw / 2 - 12);
         ly += step;
@@ -291,7 +298,9 @@ public class HomeTab implements CatTab {
                 cat.getCatVariant().getRarity().getColor() | 0xFF000000, rw / 2 - 12);
         info(g, font, c2, ly, KTText.s("home.tier", "Tier"), cat.getProductionTier().getDisplayName(), tierColor, rw / 2 - 12);
         ly += step;
-        info(g, font, c1, ly, KTText.s("home.gender", "Gender"), cat.isFemale() ? "♀ Female" : "♂ Male",
+        info(g, font, c1, ly, KTText.s("home.gender", "Gender"), cat.isExpecting()
+                        ? KTText.s("home.kitten", "♀ kitten in %s", com.kittytalents.util.TimeText.clock(cat.getKittenSeconds()))
+                        : cat.isFemale() ? "♀ Female" : "♂ Male",
                 cat.isFemale() ? 0xFFF472B6 : 0xFF60A5FA, rw / 2 - 12);
         info(g, font, c2, ly, KTText.s("home.hunger", "Hunger"), cat.getHunger() + "/120", 0xFF6EE7A0, rw / 2 - 12);
 

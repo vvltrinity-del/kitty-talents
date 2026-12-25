@@ -37,7 +37,22 @@ public class CuriosCompat {
         }
     }
 
+    /** Client: the same request the Curios key sends. */
+    public static void openScreen() {
+        if (!isLoaded()) return;
+        try {
+            Internal.openScreen();
+        } catch (Throwable t) {
+            com.kittytalents.KittyTalents.LOGGER.warn("Could not open the Curios screen", t);
+        }
+    }
+
     private static class Internal {
+        static void openScreen() {
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new top.theillusivec4.curios.common.network.client.CPacketOpenCurios(ItemStack.EMPTY));
+        }
+
         static ItemStack findCurio(Player player, Item item) {
             Optional<SlotResult> res = CuriosApi.getCuriosHelper().findFirstCurio(player, item);
             return res.map(SlotResult::stack).orElse(ItemStack.EMPTY);

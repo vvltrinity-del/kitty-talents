@@ -70,7 +70,7 @@ Press **TWINE** to take direct control of your cat while your body sleeps safely
 Built in, all optional:
 - **TaCZ:** cats carry guns in their mouths, use an ammo pouch, work as Gunsmiths and get gun talents.
 - **Apotheosis:** crit, fire and cold damage, life steal and armor pierce work for cats.
-- **Curios:** the whistle, tracker, locator orb, treat bag and work clipboard work from Curios slots.
+- **Curios:** the whistle works from a Curios slot (set a key for "Open the Kitty Whistle" in Controls); the tracker, locator orb, treat bag and work clipboard can be worn, but are used from the hand.
 - **PlayerRevive:** your cats can revive you while you bleed out.
 - **JEI** (Habitat outputs and breeding outcomes), **Jade**, and **Farmer's Delight** foods.
 

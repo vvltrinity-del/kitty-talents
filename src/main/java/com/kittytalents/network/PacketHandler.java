@@ -51,6 +51,7 @@ public class PacketHandler {
         toServer(PacketChangeCollarColor.class, PacketChangeCollarColor::new);
         toServer(PacketTwineAction.class, PacketTwineAction::new);
         toClient(PacketSyncTwine.class, PacketSyncTwine::new);
+        toClient(PacketTwinePosition.class, PacketTwinePosition::new);
         toServer(PacketTwineInput.class, PacketTwineInput::new);
         toClient(PacketSyncTalents.class, PacketSyncTalents::new);
         toServer(PacketTeamCommand.class, PacketTeamCommand::new);
@@ -68,6 +69,7 @@ public class PacketHandler {
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
         toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
         toServer(PacketCatEmote.class, PacketCatEmote::new);
+        toClient(PacketSyncAbilityCooldowns.class, PacketSyncAbilityCooldowns::new);
         registrar = null;
     }
 

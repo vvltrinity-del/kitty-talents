@@ -27,7 +27,7 @@ PROJECTS = [
     ("Kitty Talents 1.21.1 Fabric", "KittyTalents-1.21.1-fabric", "port", "mc-1.21.1-fabric branch: Fabric for Minecraft 1.21.1"),
     ("Kitty Talents 1.20.1", "KittyTalents-1.20.1", "port", "mc-1.20.1 branch: Forge for Minecraft 1.20.1"),
     ("Kitty Talents 1.20.1 Fabric", "KittyTalents-1.20.1-fabric", "port", "mc-1.20.1-fabric branch: Fabric for Minecraft 1.20.1"),
-    ("Kitty Talents 26.3 port", "KittyTalents-26.3", "port", "mc-26.3 branch: Forge for Minecraft 26.3"),
+    ("Kitty Talents 26.3 NeoForge", "KittyTalents-26.3-neoforge", "port", "mc-26.3-neoforge branch: NeoForge for Minecraft 26.3"),
     ("Kitty Talents 26.3 Fabric", "KittyTalents-26.3-fabric", "port", "mc-26.3-fabric branch: Fabric for Minecraft 26.3"),
     ("Kitty Talents Compat", "KittyTalentsCompat", "add-on", "Integrations: Apotheosis, TaCZ, Curios, FTB and 20+ more"),
     ("Kitty Talents Compat 1.21.1", "KittyTalentsCompat-1.21.1", "port", "mc-1.21.1 branch: Compat for NeoForge 1.21.1"),

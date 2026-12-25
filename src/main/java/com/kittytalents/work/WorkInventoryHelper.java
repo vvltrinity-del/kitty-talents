@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -12,7 +13,10 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 public final class WorkInventoryHelper {
     private WorkInventoryHelper() {}
@@ -30,10 +34,17 @@ public final class WorkInventoryHelper {
         return ItemHandlerHelper.insertItemStacked(handler, stack, simulate);
     }
 
+    /** Where workers put things at {@code pos}. In a Work Station only the output slots: the supply slots feed the workers. */
+    @Nullable
+    public static IItemHandler depositHandler(Level level, @Nullable BlockPos pos) {
+        if (level != null && pos != null && level.isLoaded(pos)
+                && level.getBlockEntity(pos) instanceof com.kittytalents.block.KittyWorkStationBlockEntity station) return station.outputHandler();
+        return getHandlerAt(level, pos, null);
+    }
+
     public static ItemStack insertIntoPos(Level level, @Nullable BlockPos pos, ItemStack stack, boolean simulate) {
         if (stack.isEmpty() || pos == null) return stack;
-        // Try null side first (internal buffer access for Work Station), then UP/NORTH
-        IItemHandler handler = getHandlerAt(level, pos, null);
+        IItemHandler handler = depositHandler(level, pos);
         if (handler == null) handler = getHandlerAt(level, pos, Direction.UP);
         return insertIntoHandler(handler, stack, simulate);
     }
@@ -155,35 +166,107 @@ public final class WorkInventoryHelper {
         return ItemStack.EMPTY;
     }
 
+    /** True if the pack, the station or a linked input holds something that matches. */
+    public static boolean hasSupply(TalentedCat cat, Predicate<ItemStack> predicate) {
+        SimpleContainer pack = cat.getCatPack();
+        for (int i = 0; i < pack.getContainerSize(); i++) {
+            ItemStack s = pack.getItem(i);
+            if (!s.isEmpty() && predicate.test(s)) return true;
+        }
+        JobData data = cat.getJobData();
+        if (data.getStationPos() != null && holds(cat.level(), data.getStationPos(), predicate)) return true;
+        for (BlockPos in : data.getLinkedInputs()) if (holds(cat.level(), in, predicate)) return true;
+        return false;
+    }
+
+    private static boolean holds(Level level, BlockPos pos, Predicate<ItemStack> predicate) {
+        IItemHandler handler = getHandlerAt(level, pos, null);
+        if (handler == null) return false;
+        for (int i = 0; i < handler.getSlots(); i++) {
+            ItemStack s = handler.getStackInSlot(i);
+            if (!s.isEmpty() && predicate.test(s) && !handler.extractItem(i, 1, true).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** How many matching items the cat could use: its pack, the station and the linked inputs. */
+    public static int countSupply(TalentedCat cat, Predicate<ItemStack> predicate) {
+        JobData data = cat.getJobData();
+        int n = countInPack(cat, predicate) + countAt(cat.level(), data.getStationPos(), predicate, true);
+        for (BlockPos in : data.getLinkedInputs()) n += countAt(cat.level(), in, predicate, true);
+        return n;
+    }
+
+    /** How many matching items lie in its pack, the station (output slots too) and the linked outputs. */
+    public static int countEverywhere(TalentedCat cat, Predicate<ItemStack> predicate) {
+        JobData data = cat.getJobData();
+        int n = countInPack(cat, predicate) + countAt(cat.level(), data.getStationPos(), predicate, false);
+        for (BlockPos out : data.getLinkedOutputs()) n += countAt(cat.level(), out, predicate, false);
+        return n;
+    }
+
+    private static int countInPack(TalentedCat cat, Predicate<ItemStack> predicate) {
+        int n = 0;
+        for (int i = 0; i < cat.getCatPack().getContainerSize(); i++) {
+            ItemStack s = cat.getCatPack().getItem(i);
+            if (!s.isEmpty() && predicate.test(s)) n += s.getCount();
+        }
+        return n;
+    }
+
+    private static int countAt(Level level, @Nullable BlockPos pos, Predicate<ItemStack> predicate, boolean toTake) {
+        IItemHandler handler = getHandlerAt(level, pos, null);
+        int n = 0;
+        for (int i = 0; handler != null && i < handler.getSlots(); i++) {
+            ItemStack s = handler.getStackInSlot(i);
+            if (!s.isEmpty() && predicate.test(s) && (!toTake || !handler.extractItem(i, 1, true).isEmpty())) n += s.getCount();
+        }
+        return n;
+    }
+
+    /** True if the pack holds more of anything than the cat keeps for its work. */
+    public static boolean hasSurplus(TalentedCat cat, ToIntFunction<ItemStack> keep) {
+        SimpleContainer pack = cat.getCatPack();
+        Map<Item, Integer> kept = new HashMap<>();
+        for (int i = 0; i < pack.getContainerSize(); i++) {
+            ItemStack s = pack.getItem(i);
+            if (!s.isEmpty() && kept.merge(s.getItem(), s.getCount(), Integer::sum) > keep.applyAsInt(s)) return true;
+        }
+        return false;
+    }
+
     /**
-     * Deposits items from the cat's pack into the bound station buffer or linked outputs.
+     * Deposits items from the cat's pack into the bound station buffer or linked outputs, except the number of each item
+     * that {@code keep} names (null: keep nothing).
      * Returns true if at least one item was deposited or the pack had nothing to deposit.
      */
-    public static boolean depositPackToStationOrOutputs(TalentedCat cat, Predicate<ItemStack> keepInPack) {
+    public static boolean depositPackToStationOrOutputs(TalentedCat cat, @Nullable ToIntFunction<ItemStack> keep) {
         SimpleContainer pack = cat.getCatPack();
         JobData data = cat.getJobData();
+        Map<Item, Integer> kept = new HashMap<>();
         boolean hadItems = false;
         boolean movedAny = false;
 
         for (int i = 0; i < pack.getContainerSize(); i++) {
             ItemStack s = pack.getItem(i);
             if (s.isEmpty()) continue;
-            if (keepInPack != null && keepInPack.test(s)) continue;
+            int stay = keep == null ? 0 : Math.max(0, Math.min(s.getCount(), keep.applyAsInt(s) - kept.getOrDefault(s.getItem(), 0)));
+            if (stay > 0) kept.merge(s.getItem(), stay, Integer::sum);
+            int surplus = s.getCount() - stay;
+            if (surplus <= 0) continue;
 
             hadItems = true;
-            ItemStack rem = s.copy();
+            ItemStack rem = s.copyWithCount(surplus);
             if (data.getStationPos() != null) {
                 rem = insertIntoPos(cat.level(), data.getStationPos(), rem, false);
             }
-            if (!rem.isEmpty()) {
-                for (BlockPos out : data.getLinkedOutputs()) {
-                    rem = insertIntoPos(cat.level(), out, rem, false);
-                    if (rem.isEmpty()) break;
-                }
+            for (BlockPos out : data.getLinkedOutputs()) {
+                if (rem.isEmpty()) break;
+                rem = insertIntoPos(cat.level(), out, rem, false);
             }
-            if (rem.getCount() != s.getCount()) {
+            if (rem.getCount() != surplus) {
                 movedAny = true;
-                pack.setItem(i, rem);
+                pack.setItem(i, stay + rem.getCount() == 0 ? ItemStack.EMPTY : s.copyWithCount(stay + rem.getCount()));
             }
         }
         return !hadItems || movedAny;

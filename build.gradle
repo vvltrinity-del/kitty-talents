@@ -51,6 +51,20 @@ neoForge {
             systemProperty 'kittytalents.screenShots', project.file('run-render/screens').absolutePath
             programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // The view through a Twined cat far from the body at render distance 2; writes run-render/twine and quits.
+        twineShot {
+            client()
+            gameDirectory = project.file('run-render')
+            systemProperty 'kittytalents.twineShot', project.file('run-render/twine').absolutePath
+            programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
+        // Films the Twine animation tick by tick; writes run-render/morph and quits.
+        morphShot {
+            client()
+            gameDirectory = project.file('run-render')
+            systemProperty 'kittytalents.morphShot', project.file('run-render/morph').absolutePath
+            programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         server {
             server()
             gameDirectory = project.file('run-server')
@@ -136,5 +150,5 @@ tasks.named('test', Test).configure {
 }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky
+    doFirst { delete file('run-gametest/world'), file('run-gametest/config') } // leftovers from earlier runs make tests flaky
 }

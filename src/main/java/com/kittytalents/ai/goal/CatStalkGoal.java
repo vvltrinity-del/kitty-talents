@@ -36,7 +36,7 @@ public class CatStalkGoal extends Goal {
     private boolean allowed() {
         CatMode mode = cat.getCatMode();
         return !cat.isTwined() && !cat.isIncapacitated() && !cat.isOrderedToSit() && !cat.isRetreating()
-                && mode.canAttack() && mode != CatMode.SUPPORT && !cat.hasEquippedGun() && !cat.isVehicle();
+                && mode.canAttack() && mode != CatMode.SUPPORT && !cat.canShoot() && !cat.isVehicle();
     }
 
     /** The target hasn't noticed the cat (isn't hunting it). */
@@ -57,6 +57,8 @@ public class CatStalkGoal extends Goal {
         if (!allowed() || cat.tickCount < giveUpUntil) return false;
         LivingEntity t = cat.getTarget();
         if (t == null || !t.isAlive() || !unaware(t)) return false;
+        // Somebody is being attacked: no time to creep.
+        if (t instanceof Mob m && m.getTarget() != null && com.kittytalents.ai.CatTargeting.isFriendly(cat, m.getTarget())) return false;
         double d = cat.distanceTo(t);
         return d > CatPounceGoal.maxRange(cat) && d < MAX_STALK_DISTANCE;
     }

@@ -1,5 +1,7 @@
 package com.kittytalents.work;
 
+import com.kittytalents.block.KittyHabitatBlockEntity;
+import com.kittytalents.block.KittyWorkStationBlockEntity;
 import com.kittytalents.config.KittyTalentsConfig;
 import com.kittytalents.entity.CatMode;
 import com.kittytalents.entity.TalentedCat;
@@ -14,7 +16,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.function.Predicate;
 
 /**
  * Shared state machine for all CatJob worker goals:
@@ -33,7 +34,9 @@ public abstract class AbstractCatJobGoal extends Goal {
     protected int stateTimer = 0;
     protected int navCooldown = 0;
     protected int pathFailCount = 0;
-    protected int idleBackoffTicks = 0;
+    private boolean walking;
+    /** Nothing to do: the goal ends and looks again at this game time, so eating and wandering get their turn. */
+    private long idleUntil = 0;
     protected int taskDurationTicks = 20;
     protected final Map<BlockPos, Long> blacklistedPositions = new HashMap<>();
     @Nullable
@@ -61,6 +64,8 @@ public abstract class AbstractCatJobGoal extends Goal {
         // Kitty Tools (5.0): +5% work speed per rank while the cat holds a tool.
         int tools = cat.getEquippedTool().isEmpty() ? 0 : cat.getTalentLevel(Talents.KITTY_TOOLS);
         double mult = Math.max(0.35D, 1.0D - (0.08D * ethic) - (0.05D * tools));
+        KittyWorkStationBlockEntity station = station();
+        if (station != null) mult *= 1.0D - station.getSpeedBonus();
         return Math.max(4, (int) Math.round(base * mult));
     }
 
@@ -68,15 +73,67 @@ public abstract class AbstractCatJobGoal extends Goal {
         return 12.25D; // 3.5 blocks reach
     }
 
-    @Nullable
-    protected Predicate<ItemStack> getKeepInPackPredicate() {
-        return null;
+    /** How many of this item (over all stacks) the cat keeps for its work when it deposits. */
+    protected int keepInPack(ItemStack stack) {
+        return 0;
+    }
+
+    protected final boolean hasDepot() {
+        JobData data = cat.getJobData();
+        return data.getStationPos() != null || !data.getLinkedOutputs().isEmpty();
+    }
+
+    protected final boolean hasSurplus() {
+        return hasDepot() && WorkInventoryHelper.hasSurplus(cat, this::keepInPack);
     }
 
     protected boolean shouldDeposit() {
-        JobData data = cat.getJobData();
-        if (data.getStationPos() == null && data.getLinkedOutputs().isEmpty()) return false;
-        return WorkInventoryHelper.isCatPackNearlyFull(cat);
+        return (WorkInventoryHelper.isCatPackNearlyFull(cat) || tasksSinceDeposit >= 64) && hasSurplus();
+    }
+
+    /** False for jobs that carry cargo to a place of their own (Courier, Sorter) or hold ingredients (Gunsmith). */
+    protected boolean depositsWhenIdle() {
+        return true;
+    }
+
+    /** False for jobs that look at entities or containers: one look sees everything, so nothing found means idle. */
+    protected boolean scansArea() {
+        return true;
+    }
+
+    private int tasksSinceDeposit;
+    /** After a full depot: work on, and try again from this game time. */
+    private long depositRetryAt;
+
+    private boolean wantsDeposit() {
+        return shouldDeposit() && (cat.level().getGameTime() >= depositRetryAt || WorkInventoryHelper.isCatPackNearlyFull(cat));
+    }
+
+    @Nullable
+    protected KittyWorkStationBlockEntity station() {
+        BlockPos pos = cat.getJobData().getStationPos();
+        return pos != null && cat.level().isLoaded(pos) && cat.level().getBlockEntity(pos) instanceof KittyWorkStationBlockEntity s ? s : null;
+    }
+
+    /** Forgets a station that was broken, or that gave this cat's place to another while it was not loaded. */
+    private void checkStation() {
+        BlockPos pos = cat.getJobData().getStationPos();
+        if (pos == null || !cat.level().isLoaded(pos)) return;
+        KittyWorkStationBlockEntity station = station();
+        boolean gone = station == null ? WorkInventoryHelper.getHandlerAt(cat.level(), pos, null) == null
+                : !station.getBoundWorkers().contains(cat.getUUID());
+        if (gone) cat.getJobData().setStationPos(null);
+    }
+
+    /** Takes one harvested stack: into the cat's stores, or on the ground where it fell when the filter doesn't want it. */
+    protected void collect(net.minecraft.world.level.Level level, BlockPos pos, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        if (!cat.getJobData().getFilter().matches(stack)) {
+            net.minecraft.world.level.block.Block.popResource(level, pos, stack);
+            return;
+        }
+        KittyWorkStationBlockEntity station = station();
+        WorkInventoryHelper.storeProducedItem(cat, station != null && station.hasSmelter() ? KittyHabitatBlockEntity.smelted(level, stack) : stack);
     }
 
     @Nullable
@@ -193,16 +250,14 @@ public abstract class AbstractCatJobGoal extends Goal {
             cat.setWorkStatus("Unqualified for " + targetJob.getDisplayName());
             return false;
         }
-        if (cat.getHunger() <= 20) {
-            cat.setWorkStatus("Too Hungry (<20)");
+        if (cat.getHunger() <= 30) {
+            cat.setWorkStatus("Too Hungry (<30)");
             return false;
         } else if (cat.getWorkStatus().contains("Too Hungry")) {
             cat.setWorkStatus("Idle");
         }
-        if (idleBackoffTicks > 0) {
-            idleBackoffTicks--;
-            return false;
-        }
+        if (cat.level().getGameTime() < idleUntil) return false;
+        checkStation();
         return true;
     }
 
@@ -212,7 +267,8 @@ public abstract class AbstractCatJobGoal extends Goal {
         if (cat.isTwined() || cat.isIncapacitated() || cat.isOrderedToSit() || cat.isSleeping()) return false;
         if (cat.getCatMode() != CatMode.WORK) return false;
         JobData data = cat.getJobData();
-        return data.getJob() == targetJob && data.isClockedIn() && cat.getHunger() > 15;
+        return data.getJob() == targetJob && data.isClockedIn() && cat.getHunger() >= 30 // below that it goes and eats
+                && cat.level().getGameTime() >= idleUntil;
     }
 
     @Override
@@ -234,19 +290,14 @@ public abstract class AbstractCatJobGoal extends Goal {
     public void tick() {
         JobData data = cat.getJobData();
 
-        if (cat.getHunger() < 30) {
-            state = WorkState.REST;
-            cat.setWorkStatus("Resting / Hungry");
-            idleBackoffTicks = 40;
-            return;
-        }
+        if (cat.tickCount % 40 == 0) checkStation();
 
         switch (state) {
             case IDLE, REST -> {
                 state = WorkState.FIND_TASK;
             }
             case FIND_TASK -> {
-                if (shouldDeposit()) {
+                if (wantsDeposit()) {
                     state = WorkState.DEPOSIT;
                     return;
                 }
@@ -256,11 +307,17 @@ public abstract class AbstractCatJobGoal extends Goal {
                     currentTargetPos = found.immutable();
                     pathFailCount = 0;
                     navCooldown = 0;
+                    walking = false;
                     state = WorkState.PATHING;
                     cat.setWorkStatus("Moving to task (" + targetJob.getDisplayName() + ")");
-                } else if (getCursor().checkAndResetWrapped()) {
+                } else if (!scansArea() || getCursor().checkAndResetWrapped()) {
+                    long now = cat.level().getGameTime();
+                    if (depositsWhenIdle() && now >= depositRetryAt && hasSurplus()) { // no more work: bring in the haul
+                        state = WorkState.DEPOSIT;
+                        return;
+                    }
                     cat.setWorkStatus("Idle - No task found");
-                    idleBackoffTicks = 60;
+                    idleUntil = now + (scansArea() ? 60 : 20);
                     state = WorkState.IDLE;
                 } else {
                     cat.setWorkStatus("Scanning (" + targetJob.getDisplayName() + ")");
@@ -287,36 +344,24 @@ public abstract class AbstractCatJobGoal extends Goal {
                     return;
                 }
 
-                if (cat.getNavigation().isDone()) { // stopped without being able to work on it
-                    pathFailCount++;
-                    if (pathFailCount >= 3) {
-                        blacklistPosition(currentTargetPos, 600);
-                        currentTargetPos = null;
-                        state = WorkState.FIND_TASK;
-                        cat.setWorkStatus("Cannot reach target");
-                        return;
-                    }
-                }
-
-                if (--navCooldown <= 0) {
+                // One try every half second, and none in the air: a cat that just jumped or fell has no path yet.
+                if (--navCooldown <= 0 && (cat.onGround() || cat.isInWater())) {
                     navCooldown = 10;
+                    boolean stopped = walking && cat.getNavigation().isDone(); // got as far as it can, and that is not enough
                     BlockPos walkTo = walkTarget(currentTargetPos);
-                    boolean started = cat.getNavigation().moveTo(
+                    walking = cat.getNavigation().moveTo(
                             walkTo.getX() + 0.5D,
                             walkTo.getY(),
                             walkTo.getZ() + 0.5D,
                             1.15D
                     );
                     net.minecraft.world.level.pathfinder.Path p = cat.getNavigation().getPath();
-                    if (!started || (p != null && !p.canReach() && p.getDistToTarget() > 3.0F)) {
-                        pathFailCount++;
-                        if (pathFailCount >= 3) {
-                            blacklistPosition(currentTargetPos, 1200);
-                            currentTargetPos = null;
-                            state = WorkState.FIND_TASK;
-                            cat.setWorkStatus("Cannot reach target");
-                            return;
-                        }
+                    if ((stopped || !walking || (p != null && !p.canReach() && p.getDistToTarget() > 3.0F)) && ++pathFailCount >= 3) {
+                        blacklistPosition(currentTargetPos, needsClearReach() ? 200 : 1200); // a linked chest gets another chance sooner
+                        currentTargetPos = null;
+                        state = WorkState.FIND_TASK;
+                        cat.setWorkStatus("Cannot reach target");
+                        return;
                     }
                 }
             }
@@ -336,12 +381,13 @@ public abstract class AbstractCatJobGoal extends Goal {
                 if (stateTimer >= taskDurationTicks) {
                     boolean completed = executeTask(currentTargetPos);
                     if (completed) {
+                        tasksSinceDeposit++;
                         onTaskCompleted();
                     } else {
                         blacklistPosition(currentTargetPos, 400);
                     }
                     currentTargetPos = null;
-                    if (shouldDeposit()) {
+                    if (wantsDeposit()) {
                         state = WorkState.DEPOSIT;
                     } else {
                         state = WorkState.FIND_TASK;
@@ -371,9 +417,13 @@ public abstract class AbstractCatJobGoal extends Goal {
                     }
                 }
                 depositStuckTicks = 0;
-                boolean ok = WorkInventoryHelper.depositPackToStationOrOutputs(cat, getKeepInPackPredicate());
+                boolean ok = WorkInventoryHelper.depositPackToStationOrOutputs(cat, this::keepInPack);
                 if (ok) {
                     cat.setWorkStatus("Deposited items");
+                    tasksSinceDeposit = 0;
+                    state = WorkState.FIND_TASK;
+                } else if (!WorkInventoryHelper.isCatPackNearlyFull(cat)) { // the depot is full, but the pack isn't: work on
+                    depositRetryAt = cat.level().getGameTime() + 600;
                     state = WorkState.FIND_TASK;
                 } else {
                     cat.setWorkStatus("Stalled: Output Full");

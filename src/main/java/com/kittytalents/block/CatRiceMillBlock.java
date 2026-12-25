@@ -115,7 +115,8 @@ public class CatRiceMillBlock extends BaseEntityBlock {
             ItemStack output = mill.getInventory().getStackInSlot(1);
             if (!output.isEmpty() && held.isEmpty()) {
                 if (!level.isClientSide) {
-                    player.addItem(output.copy());
+                    ItemStack taken = output.copy();
+                    if (!player.addItem(taken)) player.drop(taken, false); // full inventory (the empty hand can be the off hand)
                     mill.getInventory().setStackInSlot(1, ItemStack.EMPTY);
                     level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1.2F);
                 }
@@ -133,7 +134,7 @@ public class CatRiceMillBlock extends BaseEntityBlock {
                             inserted.setCount(toAdd);
                             mill.getInventory().setStackInSlot(0, inserted);
                         } else {
-                            input.grow(toAdd);
+                            mill.getInventory().setStackInSlot(0, input.copyWithCount(input.getCount() + toAdd)); // set, so it is saved
                         }
                         if (!player.getAbilities().instabuild) held.shrink(toAdd);
                         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);

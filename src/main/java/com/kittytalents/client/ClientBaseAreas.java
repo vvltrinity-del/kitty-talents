@@ -19,6 +19,9 @@ public final class ClientBaseAreas {
 
     public static List<PacketSyncBaseAreas.Entry> entries() { return entries; }
 
+    /** Left the world: its bases aren't the next one's. */
+    public static void clear() { entries = List.of(); }
+
     public static void receive(List<PacketSyncBaseAreas.Entry> list, boolean open) {
         entries = List.copyOf(list);
         Minecraft mc = Minecraft.getInstance();
