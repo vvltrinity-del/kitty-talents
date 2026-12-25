@@ -259,6 +259,9 @@ public class ForgeEvents {
         com.kittytalents.talent.effect.TalentEngine.clearAll();
         com.kittytalents.core.base.BaseDefense.clearAll();
         com.kittytalents.entity.TwineManager.clearAll(); // static maps must not leak into the next world
+        NekoNightManager.clearAll();
+        com.kittytalents.cinematics.CinematicTriggers.clearAll();
+        com.kittytalents.core.living.CaptainSquadCombos.clearAll();
     }
 
     @SubscribeEvent
@@ -332,10 +335,15 @@ public class ForgeEvents {
         // tick, which is exactly what made the camera drift.) The body is invulnerable while twined, so it needs no AI.
         sp.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
 
-        // Keep the body within chunk-loading range of the cat. Relative X/Y rotation = "leave the client's angles alone".
-        if (sp.distanceToSqr(cat) > 1024.0D) { // > 32 blocks
-            net.minecraft.world.phys.Vec3 look = cat.getLookAngle();
-            sp.connection.teleport(cat.getX() - look.x * 2.0D, cat.getY(), cat.getZ() - look.z * 2.0D, 0.0F, 0.0F,
+        if (sp.tickCount % com.kittytalents.network.PacketTwinePosition.INTERVAL == 0) {
+            com.kittytalents.network.PacketHandler.sendTo(sp, new com.kittytalents.network.PacketTwinePosition(cat.getId(), cat.position()));
+        }
+
+        // The client only draws the chunks around the body, so it stays close enough for the cat to be inside them.
+        // Relative X/Y rotation = "leave the client's angles alone".
+        if (com.kittytalents.entity.TwineManager.bodyLeftBehind(sp, cat)) {
+            net.minecraft.world.phys.Vec3 at = com.kittytalents.entity.TwineManager.bodySpotNear(sp, cat);
+            sp.connection.teleport(at.x, at.y, at.z, 0.0F, 0.0F,
                     java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
         }
     }

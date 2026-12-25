@@ -124,6 +124,30 @@ public final class TwineManager {
         }
     }
 
+    /**
+     * How far the cat may get from the body, in blocks. The game builds its chunk list around the player, not around the
+     * camera: with a render distance of 2 and the body 30 blocks away, the cat saw nothing but sky.
+     */
+    public static double bodyRange(int viewDistance) {
+        return Math.max(8, Math.min(32, (viewDistance - 2) * 16));
+    }
+
+    public static boolean bodyLeftBehind(ServerPlayer player, TalentedCat cat) {
+        double range = bodyRange(Math.min(player.server.getPlayerList().getViewDistance(), player.requestedViewDistance()));
+        double dx = player.getX() - cat.getX(), dz = player.getZ() - cat.getZ();
+        return dx * dx + dz * dz > range * range || player.distanceToSqr(cat) > 32.0D * 32.0D;
+    }
+
+    /** Behind the cat where a player fits, or else the cat's own place: never inside a wall. */
+    public static Vec3 bodySpotNear(ServerPlayer player, TalentedCat cat) {
+        Vec3 look = Vec3.directionFromRotation(0.0F, cat.getYRot());
+        for (double back : new double[]{2.0D, 1.5D, 1.0D, 0.5D}) {
+            Vec3 at = cat.position().subtract(look.scale(back));
+            if (cat.level().noCollision(player, player.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at))) return at;
+        }
+        return cat.position();
+    }
+
     /** Tells every client which bodies are dormant, so they are not drawn at all (invisibility still shows gear). */
     public static void broadcastBodies(@javax.annotation.Nullable net.minecraft.server.MinecraftServer server) {
         if (server == null) return;

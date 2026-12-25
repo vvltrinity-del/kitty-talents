@@ -17,26 +17,38 @@ public class CatPackMenu extends AbstractContainerMenu {
     private final Container catContainer;
     private final int numRows;
     private final int packSlots;
+    /** The ammo pouch instead of the Kitty Pack. */
+    private final boolean pouch;
 
     public CatPackMenu(int containerId, Inventory playerInventory, FriendlyByteBuf extraData) {
-        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData), extraData.readByte());
+        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData), extraData.readByte(), extraData.readBoolean());
     }
 
     public CatPackMenu(int containerId, Inventory playerInventory, TalentedCat cat) {
-        this(containerId, playerInventory, cat, cat.getPackSlotCount());
+        this(containerId, playerInventory, cat, cat.getPackSlotCount(), false);
+    }
+
+    public static CatPackMenu pouch(int containerId, Inventory playerInventory, TalentedCat cat) {
+        return new CatPackMenu(containerId, playerInventory, cat, cat.getAmmoPouch().getContainerSize(), true);
     }
 
     /** The slot count comes from the server: the client may not have the cat (too far away) or its talents yet. */
-    private CatPackMenu(int containerId, Inventory playerInventory, @org.jetbrains.annotations.Nullable TalentedCat cat, int slots) {
+    private CatPackMenu(int containerId, Inventory playerInventory, @org.jetbrains.annotations.Nullable TalentedCat cat, int slots, boolean pouch) {
         super(ModMenus.CAT_PACK_MENU.get(), containerId);
         this.cat = cat;
+        this.pouch = pouch;
         this.packSlots = Math.max(1, Math.min(27, slots));
-        this.catContainer = cat != null ? cat.getCatPack() : new net.minecraft.world.SimpleContainer(27);
+        this.catContainer = cat != null ? (pouch ? cat.getAmmoPouch() : cat.getCatPack()) : new net.minecraft.world.SimpleContainer(27);
         this.numRows = (packSlots + 8) / 9;
 
         // Cat inventory slots
         for (int i = 0; i < packSlots; i++) {
-            this.addSlot(new Slot(this.catContainer, i, 12 + i % 9 * 18, 31 + i / 9 * 18));
+            this.addSlot(new Slot(this.catContainer, i, 12 + i % 9 * 18, 31 + i / 9 * 18) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return !pouch || com.kittytalents.compat.tacz.TacZCompat.isAmmo(stack);
+                }
+            });
         }
 
         // Player Inventory
@@ -95,7 +107,7 @@ public class CatPackMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (cat != null && cat.tryAutoEquip(slotStack, player)) {
+                if (cat != null && !pouch && cat.tryAutoEquip(slotStack, player)) {
                     if (slotStack.isEmpty()) {
                         slot.setByPlayer(ItemStack.EMPTY);
                     } else {

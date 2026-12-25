@@ -233,10 +233,17 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
                 }
             }
         }
+        if (cat != null && button == 0 && tabs[currentTab].mouseClicked(this, mouseX, mouseY)) return true;
         boolean handled = super.mouseClicked(mouseX, mouseY, button);
         if (nameEditBox != null && !nameEditBox.isMouseOver(mouseX, mouseY)) nameEditBox.setFocused(false);
         if (trustEditBox != null && !trustEditBox.isMouseOver(mouseX, mouseY)) trustEditBox.setFocused(false);
         return handled;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (cat != null && button == 0 && tabs[currentTab].mouseDragged(this, mouseX, mouseY, dragY)) return true;
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override

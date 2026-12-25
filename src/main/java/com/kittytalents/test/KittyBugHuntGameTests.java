@@ -214,6 +214,42 @@ public class KittyBugHuntGameTests {
         });
     }
 
+    /** Started by command during the day, it used to end within a second. It lasts until the next morning. */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "kt_neko_day")
+    public static void testNekoNightStartedByDayLastsUntilMorning(GameTestHelper h) {
+        var level = h.getLevel();
+        long before = level.getDayTime();
+        long day = before - before % 24000L + 24000L;
+        level.setDayTime(day + 1000L);
+        com.kittytalents.event.NekoNightManager.startNekoNight(level);
+        h.runAfterDelay(25, () -> {
+            boolean byDay = com.kittytalents.event.NekoNightManager.isNekoNight(level);
+            level.setDayTime(day + 18000L);
+            h.runAfterDelay(25, () -> {
+                boolean atMidnight = com.kittytalents.event.NekoNightManager.isNekoNight(level);
+                level.setDayTime(day + 23500L);
+                h.runAfterDelay(25, () -> {
+                    boolean atSunrise = com.kittytalents.event.NekoNightManager.isNekoNight(level);
+                    com.kittytalents.event.NekoNightManager.stopNekoNight(level);
+                    level.setDayTime(before);
+                    h.assertTrue(byDay, "still on a second after a start by day");
+                    h.assertTrue(atMidnight, "still on at midnight");
+                    h.assertTrue(!atSunrise, "over at sunrise");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    /** What the server forgets when it stops: a Neko Night used to go on in the next singleplayer world. */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "kt_neko_forget")
+    public static void testNekoNightIsForgottenWhenTheServerStops(GameTestHelper h) {
+        com.kittytalents.event.NekoNightManager.startNekoNight(h.getLevel());
+        com.kittytalents.event.NekoNightManager.clearAll();
+        h.assertTrue(!com.kittytalents.event.NekoNightManager.isNekoNight(h.getLevel()), "forgotten");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testTreatConversionKeepsAgeSitAndPoints(GameTestHelper h) {
         with(h, owner -> {
@@ -827,7 +863,7 @@ public class KittyBugHuntGameTests {
     }
 
     /** Any two things made a spawn egg: dirt and dirt, for example. */
-    @GameTest(template = "empty", timeoutTicks = 260)
+    @GameTest(template = "empty", timeoutTicks = 60)
     public static void testIncubatorWantsFoodAndCatnip(GameTestHelper h) {
         BlockPos other = new BlockPos(4, 2, 4);
         h.setBlock(AT, com.kittytalents.registry.ModBlocks.KITTEN_INCUBATOR.get());
@@ -838,7 +874,12 @@ public class KittyBugHuntGameTests {
         h.assertTrue(good.insertItem(0, new ItemStack(Items.COD), false).isEmpty() && good.insertItem(1, new ItemStack(ModItems.CATNIP.get()), false).isEmpty(), "cod and catnip go in");
         bad.setStackInSlot(0, new ItemStack(Items.DIRT));
         bad.setStackInSlot(1, new ItemStack(Items.DIRT));
-        h.runAfterDelay(230, () -> {
+        h.runAfterDelay(20, () -> { // skip the minutes of waiting, for both
+            for (BlockPos at : List.of(AT, other)) {
+                ((com.kittytalents.block.KittenIncubatorBlockEntity) h.getBlockEntity(at)).setProgress(com.kittytalents.block.KittenIncubatorBlockEntity.maxProgress() - 5);
+            }
+        });
+        h.runAfterDelay(40, () -> {
             h.assertTrue(good.getStackInSlot(2).is(ModItems.TALENTED_CAT_SPAWN_EGG.get()), "a kitten");
             h.assertTrue(bad.getStackInSlot(2).isEmpty() && bad.getStackInSlot(0).getCount() == 1, "dirt makes no kitten");
             h.succeed();

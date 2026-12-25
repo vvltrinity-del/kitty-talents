@@ -56,12 +56,25 @@ public final class TwineInput {
     private static int synergyCooldown = 0;
     private static int pounceCooldown = 0;
 
+    /** What the touch pad can press. The next client tick handles a tap like the key. */
+    public enum Tap { TWINE, UNTWINE, DODGE, SYNERGY, ABILITY_1, ABILITY_2, ABILITY_3, ULTIMATE, RELOAD }
+    private static final java.util.Set<Tap> TAPPED = java.util.EnumSet.noneOf(Tap.class);
+
+    public static void tap(Tap tap) {
+        TAPPED.add(tap);
+    }
+
+    private static boolean pressed(KeyMapping key, Tap tap) {
+        return TAPPED.remove(tap) | pressed(key);
+    }
+
     private TwineInput() {}
 
     static void reset() {
         dodgeCooldown = 0;
         synergyCooldown = 0;
         pounceCooldown = 0;
+        TAPPED.clear();
         // Keys pressed before the session would all fire at its start (an old Untwine even ended it).
         for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
             while (pressed(k)) { }
@@ -105,6 +118,12 @@ public final class TwineInput {
 
     private static KeyMapping key(String name, int glfw) {
         return new KeyMapping("key.kittytalents." + name, InputConstants.Type.KEYSYM, glfw, "key.categories.kittytalents");
+    }
+
+    /** The wheel of a whistle that is carried or worn, or a word about why not. */
+    public static void openWhistle(Minecraft mc) {
+        if (hasWhistle(mc.player)) com.kittytalents.client.ClientModEvents.openWhistleScreen();
+        else mc.player.displayClientMessage(Component.translatable("message.kittytalents.no_whistle").withStyle(ChatFormatting.YELLOW), true);
     }
 
     private static boolean hasWhistle(net.minecraft.world.entity.player.Player player) {
@@ -153,11 +172,10 @@ public final class TwineInput {
 
         if (!ClientTwineState.isTwined()) {
             if (mc.screen == null && pressed(KEY_WHISTLE)) {
-                if (hasWhistle(mc.player)) com.kittytalents.client.ClientModEvents.openWhistleScreen();
-                else mc.player.displayClientMessage(Component.translatable("message.kittytalents.no_whistle").withStyle(ChatFormatting.YELLOW), true);
+                openWhistle(mc);
                 return;
             }
-            if (pressed(KEY_TWINE)) {
+            if (pressed(KEY_TWINE, Tap.TWINE)) {
                 if (mc.crosshairPickEntity instanceof TalentedCat targetCat) {
                     PacketHandler.sendToServer(new PacketTwineAction(targetCat.getId(), PacketTwineAction.ActionType.TWINE_START, 0.0F));
                 } else {
@@ -169,12 +187,13 @@ public final class TwineInput {
 
         TalentedCat cat = ClientTwineState.validate(mc);
         if (cat == null) return;
+        ClientTwineState.recordPosition(cat);
         int catId = cat.getId();
 
         TwineCamera.bind(mc, cat);
         TwineCamera.syncCatRotation(cat, TwineCamera.yaw(), TwineCamera.pitch());
 
-        if (pressed(KEY_TWINE) || pressed(KEY_UNTWINE)) {
+        if (pressed(KEY_TWINE, Tap.TWINE) || pressed(KEY_UNTWINE, Tap.UNTWINE)) {
             ClientTwineState.requestUntwine();
             return;
         }
@@ -193,14 +212,17 @@ public final class TwineInput {
         boolean jump = mc.options.keyJump.isDown();
         boolean attack = mc.options.keyAttack.isDown();
         boolean pounce = mc.options.keyUse.isDown();
-        boolean ability1 = pressed(KEY_ABILITY_1);
-        boolean ability2 = pressed(KEY_ABILITY_2);
-        boolean ability3 = pressed(KEY_ABILITY_3);
+        boolean ability1 = pressed(KEY_ABILITY_1, Tap.ABILITY_1);
+        boolean ability2 = pressed(KEY_ABILITY_2, Tap.ABILITY_2);
+        boolean ability3 = pressed(KEY_ABILITY_3, Tap.ABILITY_3);
+        boolean tappedUltimate = TAPPED.remove(Tap.ULTIMATE), reload = TAPPED.remove(Tap.RELOAD);
         boolean ultimate = pressed(KEY_ULTIMATE);
 
         if (ability1) castPredicted(cat, cat.getAbilitySlot1(), PacketTeamCommand.CommandType.CAST_ABILITY_1);
         if (ability2) castPredicted(cat, cat.getAbilitySlot2(), PacketTeamCommand.CommandType.CAST_ABILITY_2);
         if (ability3) castPredicted(cat, cat.getAbilitySlot3(), PacketTeamCommand.CommandType.CAST_ABILITY_3);
+        if (tappedUltimate) castPredicted(cat, cat.getAbilityUltimate(), PacketTeamCommand.CommandType.CAST_ULTIMATE);
+        if (reload) PacketHandler.sendToServer(new PacketTwineAction(catId, PacketTwineAction.ActionType.RELOAD_GUN, 0.0F));
         if (ultimate) {
             // With a gun, R reloads when the magazine isn't full (Shift+R always casts the ultimate).
             if (cat.hasEquippedGun() && !mc.options.keyShift.isDown()
@@ -223,7 +245,7 @@ public final class TwineInput {
         predictPounce(cat, pounce);
         handleDodge(mc, cat, forward, strafe);
 
-        if (pressed(KEY_SYNERGY) && synergyCooldown <= 0) {
+        if (pressed(KEY_SYNERGY, Tap.SYNERGY) && synergyCooldown <= 0) {
             synergyCooldown = 30;
             PacketHandler.sendToServer(new PacketTwineAction(catId, PacketTwineAction.ActionType.TEAM_SYNERGY, 0.0F));
         }
@@ -266,7 +288,7 @@ public final class TwineInput {
 
     /** R1: 4-way dodge, predicted locally and confirmed by the server. */
     private static void handleDodge(Minecraft mc, TalentedCat cat, float forward, float strafe) {
-        if (!pressed(KEY_DODGE) || dodgeCooldown > 0) return;
+        if (!pressed(KEY_DODGE, Tap.DODGE) || dodgeCooldown > 0) return;
         int cost = com.kittytalents.entity.TwineMoves.dodgeCost(cat);
         if (cat.getEnergy() < cost) {
             mc.player.displayClientMessage(Component.literal("Not enough Energy to dodge! (Need " + cost + "⚡)").withStyle(ChatFormatting.RED), true);
@@ -336,6 +358,12 @@ public final class TwineInput {
             cat.setDeltaMovement(look.x * 1.45D, 0.25D, look.z * 1.45D);
             cat.hasImpulse = true;
         }
+    }
+
+    /** The sleeping body can rest inside a block or water; its view must not cover the cat's. */
+    @SubscribeEvent
+    public static void onBlockOverlay(net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent event) {
+        if (ClientTwineState.isTwined()) event.setCanceled(true);
     }
 
     /**

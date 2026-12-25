@@ -103,6 +103,10 @@ public class ClientPacketHandlers {
         ClientTwineState.handleSync(catEntityId, twined);
     }
 
+    public static void handleTwinePosition(int catEntityId, net.minecraft.world.phys.Vec3 position) {
+        ClientTwineState.handlePosition(catEntityId, position);
+    }
+
     public static void openVariantChartScreen() {
         Minecraft.getInstance().setScreen(new VariantChartScreen());
     }

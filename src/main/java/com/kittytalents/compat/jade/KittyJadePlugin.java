@@ -29,6 +29,7 @@ public class KittyJadePlugin implements IWailaPlugin {
     public void register(snownee.jade.api.IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(PROGRESS_DATA, KittyHabitatBlockEntity.class);
         registration.registerBlockDataProvider(PROGRESS_DATA, TreatOvenBlockEntity.class);
+        registration.registerBlockDataProvider(PROGRESS_DATA, KittenIncubatorBlockEntity.class);
     }
 
     private static final snownee.jade.api.IServerDataProvider<BlockAccessor> PROGRESS_DATA = new snownee.jade.api.IServerDataProvider<>() {
@@ -36,6 +37,7 @@ public class KittyJadePlugin implements IWailaPlugin {
         public void appendServerData(net.minecraft.nbt.CompoundTag data, BlockAccessor accessor) {
             if (accessor.getBlockEntity() instanceof KittyHabitatBlockEntity h) data.putInt(PERCENT, h.getProgress() * 100 / Math.max(1, h.getMaxProgress()));
             if (accessor.getBlockEntity() instanceof TreatOvenBlockEntity o) data.putInt(PERCENT, o.getCookProgress() * 100 / Math.max(1, o.getMaxCookProgress()));
+            if (accessor.getBlockEntity() instanceof KittenIncubatorBlockEntity i && i.isWorking()) data.putInt(SECONDS, i.secondsLeft());
         }
 
         @Override
@@ -44,6 +46,7 @@ public class KittyJadePlugin implements IWailaPlugin {
         }
     };
     private static final String PERCENT = "KittyPercent";
+    private static final String SECONDS = "KittySeconds";
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
@@ -52,6 +55,7 @@ public class KittyJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(blockProvider, KittyHabitatBlock.class);
         registration.registerBlockComponent(blockProvider, KittyWorkStationBlock.class);
         registration.registerBlockComponent(blockProvider, TreatOvenBlock.class);
+        registration.registerBlockComponent(blockProvider, KittenIncubatorBlock.class);
     }
 
     public static class CatInfoProvider implements IEntityComponentProvider {
@@ -65,6 +69,10 @@ public class KittyJadePlugin implements IWailaPlugin {
                 if (cat.getCatMode() == CatMode.WORK || cat.getCatJob() != com.kittytalents.work.CatJob.NONE) {
                     tooltip.add(Component.literal("Job: " + cat.getCatJob().getDisplayName() + " (" + cat.getWorkStatus() + ")")
                             .withStyle(cat.isClockedIn() ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+                }
+                if (cat.isExpecting()) {
+                    tooltip.add(Component.literal("Kitten in " + com.kittytalents.util.TimeText.clock(cat.getKittenSeconds()))
+                            .withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
                 ItemStack weapon = cat.getEquippedWeapon();
                 if (!weapon.isEmpty()) {
@@ -106,6 +114,10 @@ public class KittyJadePlugin implements IWailaPlugin {
                 for (String name : station.getBoundWorkerNames()) {
                     tooltip.add(Component.literal(" • " + name).withStyle(ChatFormatting.AQUA));
                 }
+            } else if (accessor.getBlockEntity() instanceof KittenIncubatorBlockEntity) {
+                boolean working = accessor.getServerData().contains(SECONDS);
+                tooltip.add(Component.literal(working ? "Kitten in " + com.kittytalents.util.TimeText.clock(accessor.getServerData().getInt(SECONDS))
+                        : "Needs cat food and catnip").withStyle(working ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY));
             } else if (accessor.getBlockEntity() instanceof TreatOvenBlockEntity oven) {
                 int pct = accessor.getServerData().getInt(PERCENT);
                 tooltip.add(Component.literal("Baking Progress: " + pct + "%").withStyle(ChatFormatting.GOLD));

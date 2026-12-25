@@ -111,7 +111,14 @@ public class KittenIncubatorBlock extends BaseEntityBlock {
             }
 
             var inv = incubator.getInventory();
-            // An empty hand takes an ingredient back
+            // An empty hand asks how long it takes; sneaking (or when nothing is growing) it takes an ingredient back
+            if (held.isEmpty() && incubator.isWorking() && !player.isSecondaryUseActive()) {
+                if (!level.isClientSide) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.literal("Kitten ready in "
+                            + com.kittytalents.util.TimeText.clock(incubator.secondsLeft()) + ". Sneak to take the food and catnip back."), true);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             if (held.isEmpty()) {
                 int slot = !inv.getStackInSlot(1).isEmpty() ? 1 : 0;
                 if (inv.getStackInSlot(slot).isEmpty()) return InteractionResult.PASS;

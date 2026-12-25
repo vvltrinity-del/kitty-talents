@@ -52,6 +52,11 @@ public final class CinematicTriggers {
         NeoForge.EVENT_BUS.register(CinematicTriggers.class);
     }
 
+    /** Forgets every cat's last seen state, so it doesn't leak into the next world (singleplayer world switch). */
+    public static void clearAll() {
+        SNAPSHOTS.clear();
+    }
+
     /** Direct 6.0 Pillar 1 hook called from {@link CatAbility#tryCast} whenever an Ultimate fires. */
     public static void onUltimateCast(TalentedCat cat, CatAbility ability) {
         if (cat == null || ability == null || cat.level().isClientSide) return;

@@ -21,6 +21,8 @@ public class KittyTalentsConfig {
         public final ModConfigSpec.IntValue whistleRadius;
         public final ModConfigSpec.BooleanValue friendlyFire;
         public final ModConfigSpec.BooleanValue immortalCats;
+        public final ModConfigSpec.IntValue kittenSeconds;
+        public final ModConfigSpec.IntValue incubatorSeconds;
 
         // Work & Automation Config (2.0)
         public final ModConfigSpec.BooleanValue allowWorkerBlockBreaking;
@@ -56,6 +58,10 @@ public class KittyTalentsConfig {
                     .define("friendlyFire", false);
             immortalCats = builder.comment("If true, lethal damage incapacitates cats instead of deleting them.")
                     .define("immortalCats", true);
+            kittenSeconds = builder.comment("Seconds between two cats breeding and the kitten being born (0 = at once). Counts only while the mother is loaded.")
+                    .defineInRange("kittenSeconds", 300, 0, 86400);
+            incubatorSeconds = builder.comment("Seconds the Kitten Incubator needs for one kitten.")
+                    .defineInRange("incubatorSeconds", 300, 1, 86400);
             builder.pop();
 
             builder.push("work");

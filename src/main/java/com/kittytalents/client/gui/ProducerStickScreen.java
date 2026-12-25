@@ -179,6 +179,16 @@ public class ProducerStickScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    private final com.kittytalents.client.gui.theme.DragScroll drag = new com.kittytalents.client.gui.theme.DragScroll();
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button != 0 || !(mouseY >= py + 74 && mouseY <= py + 74 + rows * ROW_HEIGHT)) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        int rows = drag.rows(dragY, ROW_HEIGHT);
+        for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         if (delta > 0 && scrollOffset > 0) {

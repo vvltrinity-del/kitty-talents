@@ -114,6 +114,16 @@ public class BasePinScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
+    private final com.kittytalents.client.gui.theme.DragScroll drag = new com.kittytalents.client.gui.theme.DragScroll();
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button != 0 || !(mouseY >= listTop())) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        int rows = drag.rows(dragY, ROW_H);
+        for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double delta) {
         int max = Math.max(0, ClientBaseAreas.entries().size() - visibleRows());

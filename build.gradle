@@ -51,6 +51,13 @@ neoForge {
             systemProperty 'kittytalents.screenShots', project.file('run-render/screens').absolutePath
             programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // The view through a Twined cat far from the body at render distance 2; writes run-render/twine and quits.
+        twineShot {
+            client()
+            gameDirectory = project.file('run-render')
+            systemProperty 'kittytalents.twineShot', project.file('run-render/twine').absolutePath
+            programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         server {
             server()
             gameDirectory = project.file('run-server')

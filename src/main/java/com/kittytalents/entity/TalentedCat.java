@@ -143,6 +143,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     /** 5.0 role promotion: the role this cat was promoted in ("" = none). */
     private static final EntityDataAccessor<String> DATA_PROMOTED =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.STRING);
+    /** 6.1.3: seconds until this cat's kitten is born (0 = none on the way). */
+    private static final EntityDataAccessor<Integer> DATA_KITTEN_SECONDS =
+            SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
 
     private boolean isDualStriking = false;
 
@@ -329,6 +332,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         builder.define(DATA_CAPTAIN, false);
         builder.define(DATA_WISPS, 0);
         builder.define(DATA_PROMOTED, "");
+        builder.define(DATA_KITTEN_SECONDS, 0);
     }
 
     @Override
@@ -2241,6 +2245,12 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (this.level().isClientSide) com.kittytalents.core.living.SpiritFire.clientTick(this);
         else com.kittytalents.core.living.SpiritFire.tick(this);
 
+        if (!this.level().isClientSide && kitten != null && !isIncapacitated()) {
+            kittenTicks--;
+            if (kittenTicks % 20 == 0) this.entityData.set(DATA_KITTEN_SECONDS, Math.max(1, kittenTicks / 20));
+            if (kittenTicks <= 0) giveBirth((net.minecraft.server.level.ServerLevel) this.level());
+        }
+
         // kittyTalentsCatDeath (5.0, off by default): a downed cat bleeds out after 60 s unless revived.
         if (!this.level().isClientSide && isIncapacitated()) {
             if (this.level().getGameRules().getBoolean(com.kittytalents.registry.ModGameRules.CAT_DEATH)) {
@@ -2441,6 +2451,20 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         ), buf -> {
             buf.writeInt(this.getId());
             buf.writeByte(getPackSlotCount());
+            buf.writeBoolean(false);
+        });
+    }
+
+    /** The nine slots its guns load from (TaCZ). */
+    public void openPouchScreen(ServerPlayer player) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) return;
+        player.openMenu(new SimpleMenuProvider(
+                (containerId, playerInventory, p) -> CatPackMenu.pouch(containerId, playerInventory, this),
+                Component.translatable("container.kittytalents.ammo_pouch", this.getName())
+        ), buf -> {
+            buf.writeInt(this.getId());
+            buf.writeByte(getAmmoPouch().getContainerSize());
+            buf.writeBoolean(true);
         });
     }
 
@@ -2484,6 +2508,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (spiritCatnipPrimed) tag.putBoolean(CatSchema.KEY_SPIRIT_PRIMED, true);
         tag.putBoolean("Incapacitated", isIncapacitated());
         tag.putInt("DownedTicks", downedTicks);
+        if (kitten != null) {
+            tag.put("Kitten", kitten.copy());
+            tag.putInt("KittenTicks", kittenTicks);
+        }
         tag.putString(com.kittytalents.core.persist.CatSchema.KEY_SKIN, getSkin());
         tag.putString("Trait", getTrait().id);
         tag.putBoolean("Captain", isCaptain());
@@ -2540,6 +2568,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.spiritCatnipPrimed = tag.getBoolean(CatSchema.KEY_SPIRIT_PRIMED);
         if (tag.contains("Incapacitated")) setIncapacitated(tag.getBoolean("Incapacitated"));
         downedTicks = tag.getInt("DownedTicks");
+        setKitten(tag.contains("Kitten") ? tag.getCompound("Kitten").copy() : null, tag.getInt("KittenTicks"));
         if (tag.contains(com.kittytalents.core.persist.CatSchema.KEY_SKIN)) setSkin(tag.getString(com.kittytalents.core.persist.CatSchema.KEY_SKIN));
         // 4.0 Phase 6: saves from before 4.0 have no trait: roll one now. Bond starts at 0.
         this.entityData.set(DATA_CAPTAIN, tag.getBoolean("Captain"));
@@ -2646,7 +2675,72 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (otherAnimal == this) return false;
         if (!(otherAnimal instanceof TalentedCat otherCat)) return false;
         if (!this.isInLove() || !otherCat.isInLove()) return false;
+        if (this.isExpecting() || otherCat.isExpecting()) return false;
         return !this.isOrderedToSit() && !otherCat.isOrderedToSit();
+    }
+
+    /** The kitten on the way, as saved entity data (rolled when the cats bred), and the ticks until its birth. */
+    @Nullable
+    private CompoundTag kitten;
+    private int kittenTicks;
+
+    public boolean isExpecting() { return getKittenSeconds() > 0; }
+
+    /** Seconds until the birth, on both sides; 0 when no kitten is on the way. */
+    public int getKittenSeconds() { return this.entityData.get(DATA_KITTEN_SECONDS); }
+
+    public void setKitten(@Nullable CompoundTag child, int ticks) {
+        this.kitten = child;
+        this.kittenTicks = child == null ? 0 : Math.max(1, ticks);
+        this.entityData.set(DATA_KITTEN_SECONDS, child == null ? 0 : (kittenTicks + 19) / 20);
+    }
+
+    /** As in vanilla, but the mother carries the kitten for a while ({@code kittenSeconds}) instead of dropping it at once. */
+    @Override
+    public void spawnChildFromBreeding(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.animal.Animal partner) {
+        int seconds = com.kittytalents.config.KittyTalentsConfig.COMMON.kittenSeconds.get();
+        if (seconds <= 0) {
+            super.spawnChildFromBreeding(level, partner);
+            return;
+        }
+        var event = new net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent(this, partner, getBreedOffspring(level, partner));
+        boolean cancelled = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+        var child = event.getChild();
+        if (cancelled) {
+            this.setAge(6000);
+            partner.setAge(6000);
+            this.resetLove();
+            partner.resetLove();
+            return;
+        }
+        if (child == null) return;
+        child.setBaby(true);
+        TalentedCat mother = !this.isFemale() && partner instanceof TalentedCat other && other.isFemale() ? other : this;
+        CompoundTag saved = new CompoundTag();
+        if (!child.save(saved)) return;
+        mother.setKitten(saved, seconds * 20);
+        this.finalizeSpawnChildFromBreeding(level, partner, child);
+        if (mother.getOwner() instanceof Player owner) {
+            owner.sendSystemMessage(Component.translatable("message.kittytalents.expecting", mother.getName(), com.kittytalents.util.TimeText.clock(seconds)));
+        }
+    }
+
+    private void giveBirth(net.minecraft.server.level.ServerLevel level) {
+        CompoundTag saved = this.kitten;
+        setKitten(null, 0);
+        if (saved == null) return;
+        saved.remove("UUID"); // a cat rebuilt from an older save must not bring the same kitten twice
+        net.minecraft.world.entity.Entity child = net.minecraft.world.entity.EntityType.loadEntityRecursive(saved, level, e -> {
+            e.moveTo(this.getX(), this.getY(), this.getZ(), 0.0F, 0.0F);
+            return e;
+        });
+        if (child == null) return;
+        level.addFreshEntityWithPassengers(child);
+        level.broadcastEntityEvent(this, (byte) 18); // hearts
+        this.playSound(net.minecraft.sounds.SoundEvents.CAT_PURREOW, 1.0F, 1.3F);
+        if (this.getOwner() instanceof Player owner) {
+            owner.sendSystemMessage(Component.translatable("message.kittytalents.kitten_born", this.getName()));
+        }
     }
 
     @Nullable
