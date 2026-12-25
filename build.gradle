@@ -267,5 +267,5 @@ tasks.named('test', Test).configure {
 }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky
+    doFirst { delete file('run-gametest/world'), file('run-gametest/config') } // leftovers from earlier runs make tests flaky
 }
