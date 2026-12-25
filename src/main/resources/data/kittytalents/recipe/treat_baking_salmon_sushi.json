@@ -1,0 +1,26 @@
+{
+  "type": "kittytalents:treat_baking",
+  "ingredients": [
+    [
+      {
+        "item": "minecraft:salmon"
+      },
+      {
+        "item": "minecraft:cooked_salmon"
+      }
+    ],
+    [
+      {
+        "item": "kittytalents:rice_grain"
+      },
+      {
+        "item": "kittytalents:rice_bowl"
+      }
+    ]
+  ],
+  "result": {
+    "id": "kittytalents:salmon_sushi",
+    "count": 2
+  },
+  "cook_time": 120
+}

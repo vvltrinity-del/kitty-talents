@@ -33,7 +33,8 @@ public final class ScreenShots {
     /** After the tab shots: one frame with the Twine HUD and companion cards drawn over the world. */
     private static final int HUD_STEP = GUI_SCALES.length * TABS;
     /** After the HUD: the other themed screens, each at both GUI scales. */
-    private static final String[] EXTRAS = { "habitat", "codex", "whistle", "pack", "bowl", "station", "oven", "blocks", "blocks_back", "items", "style_skins" };
+    private static final String[] EXTRAS = { "habitat", "codex", "whistle", "pack", "bowl", "station", "oven", "blocks", "blocks_back", "items", "style_skins",
+            "expecting", "talents_end", "pouch", "touch", "touch_twined", "inventory_creative", "inventory", "settings" };
     private static final int LAST_STEP = HUD_STEP + EXTRAS.length * GUI_SCALES.length;
 
     private static int ticksInWorld;
@@ -108,7 +109,14 @@ public final class ScreenShots {
                 mc.resizeDisplay();
             }
             mc.setScreen(extraScreen(mc, EXTRAS[e % EXTRAS.length]));
-            if (mc.screen instanceof CatTalentScreen screen) screen.showTab(3);
+            if (mc.screen instanceof CatTalentScreen screen) {
+                String extra = EXTRAS[e % EXTRAS.length];
+                screen.showTab(extra.equals("expecting") ? CatTalentScreen.HOME : extra.equals("talents_end") ? CatTalentScreen.TALENTS : CatTalentScreen.STYLE);
+                if (extra.equals("talents_end")) { // as a finger does it: press a row, move up
+                    screen.mouseClicked(screen.cx() + 40, screen.cy() + 120, 0);
+                    for (int i = 0; i < 120; i++) screen.mouseDragged(screen.cx() + 40, screen.cy() + 120 - i, 0, 0, -8);
+                }
+            }
             return;
         }
         if (step == HUD_STEP) {
@@ -192,6 +200,22 @@ public final class ScreenShots {
                 CatTalentMenu menu = new CatTalentMenu(0, inv, cat);
                 return new CatTalentScreen(menu, inv, Component.literal("Talented Cat"));
             }
+            case "expecting", "talents_end" -> {
+                cat.setFemale(true);
+                cat.setKitten(name.equals("expecting") ? new net.minecraft.nbt.CompoundTag() : null, 272 * 20);
+                return new CatTalentScreen(new CatTalentMenu(0, inv, cat), inv, Component.literal("Talented Cat"));
+            }
+            case "pouch" -> {
+                var menu = com.kittytalents.inventory.CatPackMenu.pouch(0, inv, cat);
+                return new com.kittytalents.client.gui.CatPackScreen(menu, inv, Component.literal("Mittens's Ammo Pouch"));
+            }
+            case "touch" -> { return new com.kittytalents.client.gui.TouchPadScreen(null); }
+            case "touch_twined" -> { return new com.kittytalents.client.gui.TouchPadScreen(cat); }
+            case "inventory", "inventory_creative" -> {
+                mc.gameMode.setLocalMode(name.equals("inventory") ? net.minecraft.world.level.GameType.SURVIVAL : net.minecraft.world.level.GameType.CREATIVE);
+                return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player);
+            }
+            case "settings" -> { return new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null); }
             case "whistle" -> { return new com.kittytalents.client.gui.KittyWhistleScreen(); }
             case "pack" -> {
                 cat.setTalentLevel(Talents.KITTY_PACK, 5);

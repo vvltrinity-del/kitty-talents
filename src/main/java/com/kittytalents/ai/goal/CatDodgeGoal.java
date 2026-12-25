@@ -77,10 +77,19 @@ public class CatDodgeGoal extends Goal {
         cat.setYBodyRot(yawToThreat);
         boolean projectile = !cat.level().getEntitiesOfClass(Entity.class, new net.minecraft.world.phys.AABB(threat, threat).inflate(0.5D),
                 e -> e instanceof Projectile).isEmpty();
-        DodgeDirection dir = projectile ? (cat.getRandom().nextBoolean() ? DodgeDirection.LEFT : DodgeDirection.RIGHT)
-                : DodgeDirection.BACKWARD;
-        if (FelineCombatEngine.performDodge(cat, dir)) {
-            readyAt = cat.level().getGameTime() + COOLDOWN_TICKS;
+        DodgeDirection side = cat.getRandom().nextBoolean() ? DodgeDirection.LEFT : DodgeDirection.RIGHT;
+        DodgeDirection other = side == DodgeDirection.LEFT ? DodgeDirection.RIGHT : DodgeDirection.LEFT;
+        for (DodgeDirection dir : projectile ? new DodgeDirection[]{side, other} : new DodgeDirection[]{DodgeDirection.BACKWARD, side, other}) {
+            if (!landsSafely(dir)) continue;
+            if (FelineCombatEngine.performDodge(cat, dir)) readyAt = cat.level().getGameTime() + COOLDOWN_TICKS;
+            return;
         }
+    }
+
+    /** No cliff or lava along the hop (it covers about 4 blocks). */
+    private boolean landsSafely(DodgeDirection dir) {
+        Vec3 way = Vec3.directionFromRotation(0, cat.getYRot() + dir.getYawOffset());
+        return com.kittytalents.entity.ai.CatCliffSafetyHelper.isSafeToLeap(cat, cat.position().add(way.scale(2)))
+                && com.kittytalents.entity.ai.CatCliffSafetyHelper.isSafeToLeap(cat, cat.position().add(way.scale(4)));
     }
 }

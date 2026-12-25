@@ -160,7 +160,7 @@ public final class TwineHud implements net.minecraft.client.gui.LayeredDraw.Laye
                     TacZCompat.getAmmoCount(gun), TacZCompat.getMaxAmmoCount(gun));
             color = reloading ? 0xFFF59E0B : 0xFF7DD3FC;
         } else {
-            text = KTText.s("hud.twine.controls", "[Alt] Dodge · [X] Synergy · [U] Untwine");
+            text = KTText.s("hud.twine.controls", "[Alt] Dodge · [N] Synergy · [U] Untwine");
             color = 0xCCC9C2B8;
         }
         g.drawString(font, text, X, y, color, true);

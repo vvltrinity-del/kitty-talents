@@ -45,13 +45,16 @@ public class TreatOvenBlockEntity extends BlockEntity {
     public static final int SLOT_OUTPUT = 4;
     public static final int TOTAL_SLOTS = 5;
 
+    /** Saves and syncs the slots. Shift-clicks change a stack in place, which the slots themselves don't notice. */
+    public void contentsChanged() {
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     private final ItemStackHandler inventory = new ItemStackHandler(TOTAL_SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
-            if (level != null && !level.isClientSide) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
+            contentsChanged();
         }
 
         @Override
@@ -118,8 +121,6 @@ public class TreatOvenBlockEntity extends BlockEntity {
         if (recipeOpt.isPresent()) {
             craftResult = recipeOpt.get().value().getResult().copy();
             recipeCookTime = recipeOpt.get().value().getCookTime();
-        } else {
-            craftResult = getFallbackBakingResult(recipeContainer);
         }
 
         if (!craftResult.isEmpty() && oven.canOutput(craftResult)) {
@@ -188,40 +189,6 @@ public class TreatOvenBlockEntity extends BlockEntity {
         if (out.isEmpty()) return true;
         if (!ItemStack.isSameItemSameComponents(out, result)) return false;
         return out.getCount() + result.getCount() <= out.getMaxStackSize();
-    }
-
-    public static ItemStack getFallbackBakingResult(SimpleContainer container) {
-        boolean hasCatnip = false;
-        boolean hasWheat = false;
-        boolean hasGold = false;
-        boolean hasDiamond = false;
-        boolean hasSalmon = false;
-        boolean hasRice = false;
-        int count = 0;
-        for (int i = 0; i < 3; i++) {
-            ItemStack s = container.getItem(i);
-            if (s.isEmpty()) continue;
-            count++;
-            if (s.is(ModItems.CATNIP.get())) hasCatnip = true;
-            else if (s.is(Items.WHEAT)) hasWheat = true;
-            else if (s.is(Items.GOLD_INGOT)) hasGold = true;
-            else if (s.is(Items.DIAMOND)) hasDiamond = true;
-            else if (s.is(Items.SALMON) || s.is(Items.COOKED_SALMON)) hasSalmon = true;
-            else if (s.is(ModItems.RICE_GRAIN.get()) || s.is(ModItems.RICE_BOWL.get())) hasRice = true;
-        }
-        if (count == 2 && hasCatnip && hasWheat) {
-            return new ItemStack(ModItems.CATNIP_TREAT.get(), 2);
-        }
-        if (count == 2 && hasCatnip && hasGold) {
-            return new ItemStack(ModItems.SUPER_CATNIP_TREAT.get(), 1);
-        }
-        if (count == 2 && hasCatnip && hasDiamond) {
-            return new ItemStack(ModItems.MASTER_CATNIP_TREAT.get(), 1);
-        }
-        if (count == 2 && hasSalmon && hasRice) {
-            return new ItemStack(ModItems.SALMON_SUSHI.get(), 2);
-        }
-        return ItemStack.EMPTY;
     }
 
     public void dropContents() {

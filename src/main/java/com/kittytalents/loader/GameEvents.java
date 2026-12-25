@@ -6,6 +6,8 @@ import com.kittytalents.loader.neoforge.event.AddReloadListenerEvent;
 import com.kittytalents.loader.neoforge.event.OnDatapackSyncEvent;
 import com.kittytalents.loader.neoforge.event.RegisterCommandsEvent;
 import com.kittytalents.loader.neoforge.event.entity.EntityLeaveLevelEvent;
+import com.kittytalents.loader.neoforge.event.entity.player.PlayerEvent;
+import com.kittytalents.loader.neoforge.event.entity.player.PlayerInteractEvent;
 import com.kittytalents.loader.neoforge.event.level.BlockEvent;
 import com.kittytalents.loader.neoforge.event.server.ServerStartedEvent;
 import com.kittytalents.loader.neoforge.event.server.ServerStoppedEvent;
@@ -18,7 +20,13 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 
 /** Passes Fabric's events on to {@link NeoForge#EVENT_BUS}. The ones Fabric doesn't have come from the mixins. */
 public final class GameEvents {
@@ -48,7 +56,14 @@ public final class GameEvents {
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(entity, level)));
         ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((be, level) -> { if (be instanceof LoadAware l) l.onLoad(); });
         ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((be, level) -> { if (be instanceof LoadAware l) l.onChunkUnloaded(); });
-        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) ->
-                !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled());
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, alive)));
+        UseItemCallback.EVENT.register((player, level, hand) -> NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(player)).isCanceled()
+                ? InteractionResultHolder.fail(player.getItemInHand(hand)) : InteractionResultHolder.pass(player.getItemInHand(hand)));
+        UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+                NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(player)).isCanceled() ? InteractionResult.FAIL : InteractionResult.PASS);
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) ->
+                NeoForge.EVENT_BUS.post(new PlayerInteractEvent.LeftClickBlock(player)).isCanceled() ? InteractionResult.FAIL : InteractionResult.PASS);
+        // AFTER: a claim mod may still refuse the break in BEFORE, and refused grass dropped catnip again and again.
+        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, be) -> NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)));
     }
 }

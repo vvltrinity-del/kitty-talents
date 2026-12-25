@@ -11,6 +11,8 @@ public final class ClientSubscribers {
         Subscribers.register(com.kittytalents.client.debug.PerfScene.class);
         Subscribers.register(com.kittytalents.client.debug.RenderMatrix.class);
         Subscribers.register(com.kittytalents.client.debug.ScreenShots.class);
+        Subscribers.register(com.kittytalents.client.debug.TwineShot.class);
+        Subscribers.register(com.kittytalents.client.gui.TouchButtons.class);
         Subscribers.register(com.kittytalents.client.twine.TwineBodyHider.class);
         Subscribers.register(com.kittytalents.client.twine.TwineCamera.class);
         Subscribers.register(com.kittytalents.client.twine.TwineInput.class);

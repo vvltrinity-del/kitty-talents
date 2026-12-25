@@ -68,7 +68,7 @@ ITEM_INFO = {
     "emerald_cat_treat": ("Production tiers", "Raises a Redstone cat to the Emerald tier."),
     "diamond_cat_treat": ("Production tiers", "Raises an Emerald cat to the Diamond tier."),
     "netherite_cat_treat": ("Production tiers", "Raises a Diamond cat to the Netherite tier."),
-    "breeding_catnip": ("Breeding", "Feed two Talented Cats to breed a talented kitten."),
+    "breeding_catnip": ("Breeding", "Feed two Talented Cats to breed. The mother has the kitten about five minutes later."),
     "spirit_catnip": ("Breeding", "Feed a parent before breeding: the kitten is always a two-tailed Nekomata."),
     "variant_chart": ("Breeding", "Shows all 34 variants, their breeding recipes and production yields."),
     "gender_ribbon": ("Breeding", "Switches a cat between male and female."),
@@ -108,9 +108,9 @@ BLOCK_INFO = {
     "kitty_habitat": "House a cat here and it produces its tier's resource over time.",
     "cat_tree": "Two blocks tall. Guard and Wander cats perch on top and mark nearby monsters with Glowing.",
     "feeding_station": "Feeds nearby working cats automatically.",
-    "kitten_incubator": "A wicker basket with a lamp for kittens.",
+    "kitten_incubator": "Right-click it with cat food and with catnip: a kitten hatches after about five minutes. Right-click with an empty hand to see the time left, sneak to take the ingredients back.",
     "kitty_work_station": "A worker cat's base: drops its haul into the station's buffer.",
-    "treat_oven": "Bakes treats.",
+    "treat_oven": "Bakes catnip into treats and cooks cat meals. JEI lists its recipes.",
 }
 
 
@@ -433,9 +433,9 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 <section id="screen"><h2>The cat screen</h2>
 <p>Seven tabs. Switch with the mouse, {kbd("Ctrl")} + {kbd("Tab")}, or the number keys {kbd("1")} to {kbd("7")}.</p>
 {simple_rows([
-    ["<b>Home</b>", "Portrait with level, health, XP, Energy and the bond bar. Personality, mode and job, Sit, Kitty Pack, Whistle, TWINE. Rename and co-owners."],
+    ["<b>Home</b>", "Portrait with level, health, XP, Energy and the bond bar. Personality, mode and job, Sit, ammo pouch (TaCZ), Whistle, TWINE. Rename and co-owners."],
     ["<b>Talents</b>", "Every talent with rank pips, its description and mastery perk, and the TRAIN button. Respec."],
-    ["<b>Gear</b>", "Weapon, four armor pieces, accessory, tool and three cosmetic slots, with your inventory below. Drag items in and out, or shift-click."],
+    ["<b>Gear</b>", "Weapon, four armor pieces, accessory, tool and three cosmetic slots, with your inventory below. Drag items in and out, or shift-click. Buttons open the Kitty Pack and, with TaCZ, the ammo pouch."],
     ["<b>Style</b>", "Collar colour, skin, and the breeding codex."],
     ["<b>Stats</b>", "Lifetime records: kills, damage, distance, food, blocks mined and more."],
     ["<b>Combat</b>", "Role, element, the four Twine ability slots and saved loadouts."],
@@ -504,7 +504,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 {element_grid()}
 <h3>Status effects</h3>
 {statuses_table()}
-<div class="note"><b>Neko Night.</b> Some nights the moon glows with feline spirit: monsters hit 30% harder and shrug off 20% of a cat&#39;s claw damage, cats get 10 Energy back per hit, and new Talented Cats can spawn at a higher production tier.</div>
+<div class="note"><b>Neko Night.</b> Some nights the moon glows with feline spirit until morning: monsters hit 30% harder and shrug off 20% of a cat&#39;s claw damage, cats get 10 Energy back per hit, and new Talented Cats can spawn at a higher production tier.</div>
 </section>
 
 <section id="abilities"><h2>Abilities</h2>
@@ -560,7 +560,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 
 <section id="breeding"><h2>Breeding</h2>
 <div class="cols">
-  <div class="card"><h4>Kittens</h4><p>Feed <b>Breeding Catnip</b> to two Talented Cats. The kitten is tamed, inherits a trait and a talent, and grows up over time.</p></div>
+  <div class="card"><h4>Kittens</h4><p>Feed <b>Breeding Catnip</b> to two Talented Cats. The mother has the kitten about five minutes later (the Home tab counts down). The kitten is tamed, inherits a trait and a talent, and grows up over time.</p></div>
   <div class="card"><h4>34 variants</h4><p>The <b>Feline Variant Codex</b> lists every variant, its breeding recipe and its production yield.</p></div>
   <div class="card"><h4>Nekomata</h4><p>Feed <b>Spirit Catnip</b> to a parent before breeding for a guaranteed two-tailed Nekomata. Nekomata strike twice and get extra drops.</p></div>
 </div>
@@ -603,7 +603,8 @@ A new cat starts with enough skill points to max out any one regular talent.</di
   <div class="card"><h4>Balance by datapack</h4><p>Put JSON in <code>data/&lt;pack&gt;/kittytalents/tuning/</code>. Changes apply on <code>/reload</code>, and tooltips show the new numbers.</p></div>
   <div class="card"><h4>Skin packs</h4><p>A skin is a JSON file in <code>data/&lt;pack&gt;/kittytalents/skins/</code> plus a texture in a resource pack.</p></div>
   <div class="card"><h4>Offline owners</h4><p>Cats don't get hungry while their owner is offline, including cats housed in Habitats, which keep producing.</p></div>
-  <div class="card"><h4>Server config</h4><p><code>kittytalents-common.toml</code>: max level, friendly fire, immortal cats, worker block breaking, worker chunk loading, Rancher culling, cat guns.</p></div>
+  <div class="card"><h4>Server config</h4><p><code>kittytalents-common.toml</code>: max level, friendly fire, immortal cats, worker block breaking, Rancher culling, cat guns (<code>armoryRankForGuns</code>), <code>kittenSeconds</code> and <code>incubatorSeconds</code>.</p></div>
+  <div class="card"><h4>Touchscreens</h4><p>The small paw button in your inventory opens tap buttons for everything that needs a key: Whistle, Emotes, Twine, Curios, and while Twined your cat's abilities, Dodge and Untwine. Lists scroll by dragging. Turn the paw off in the mod's settings.</p></div>
   <div class="card"><h4>Compatibility</h4><p>TacZ (guns, Gunsmith job), Apotheosis, Curios, Jade, JEI (Habitat output and breeding pages), Farmer's Delight (rice, slices and meals for cats; a cooking-pot Chicken and Rice). The KittyTalentsCompat addon adds Lootr, PlayerRevive and Sophisticated Backpacks.</p></div>
 </div>
 </section>

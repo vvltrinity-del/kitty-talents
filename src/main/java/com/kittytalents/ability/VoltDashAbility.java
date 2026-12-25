@@ -47,7 +47,7 @@ public class VoltDashAbility extends CatAbility {
                 e -> com.kittytalents.ai.CatTargeting.canHarm(cat, e))) {
             float dmg = (float) cat.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE.f();
             target.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.LIGHTNING_BOLT), dmg);
-            FelineStatusEffects.applyStatus(target, FelineStatusType.SHOCK, 1, 60);
+            FelineStatusEffects.applyStatus(target, FelineStatusType.SHOCK, 1, 60, cat);
         }
 
         if (cat.level() instanceof ServerLevel sl) {

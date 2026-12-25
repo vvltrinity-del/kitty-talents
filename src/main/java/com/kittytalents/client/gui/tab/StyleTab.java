@@ -126,7 +126,7 @@ public class StyleTab implements CatTab {
             }
         } else {
             s.add(new KTButton(px, pageY(s) + pageH(s) - 28, pw, 20, KTText.t("style.codex", "Open Breeding Codex"),
-                    b -> s.mc().setScreen(new VariantChartScreen()))
+                    b -> { com.kittytalents.client.ClientModEvents.leaveMenu(); net.minecraft.client.Minecraft.getInstance().setScreen(new VariantChartScreen()); })
                     .style(KTButton.Style.GOLD).icon(new ItemStack(Items.WRITABLE_BOOK)));
         }
     }

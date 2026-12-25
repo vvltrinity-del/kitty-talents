@@ -19,6 +19,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class CatnipTreatBagItem extends Item {
+    public static final int MAX_TREATS = 64 * 9;
+
     public CatnipTreatBagItem(Properties properties) {
         super(properties);
     }
@@ -31,11 +33,12 @@ public class CatnipTreatBagItem extends Item {
     }
 
     public void setStoredTreats(ItemStack stack, int count) {
-        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("StoredTreats", Math.max(0, Math.min(64 * 9, count))));
+        com.kittytalents.util.ItemNbt.edit(stack, t -> t.putInt("StoredTreats", Math.max(0, Math.min(MAX_TREATS, count))));
     }
 
     @Override
-    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+    public InteractionResult interactLivingEntity(ItemStack clicked, Player player, LivingEntity target, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand); // in creative the game passes a copy, and changes to it are lost
         if (target instanceof TalentedCat cat && cat.isOwnedBy(player) && !cat.isIncapacitated()) {
             int treats = getStoredTreats(stack);
             if (treats > 0 && cat.getHunger() < 120) {
@@ -54,12 +57,15 @@ public class CatnipTreatBagItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         // Deposit treats from inventory into bag
-        int count = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        int count = 0, room = MAX_TREATS - getStoredTreats(held);
+        for (int i = 0; i < player.getInventory().getContainerSize() && room > 0; i++) {
             ItemStack invStack = player.getInventory().getItem(i);
-            if (invStack.getItem() instanceof CatTreatItem) {
-                count += invStack.getCount();
-                invStack.setCount(0);
+            // Plain treats only: the bag is just a number, so Super, Master and Dire Treats would become plain ones.
+            if (invStack.is(com.kittytalents.registry.ModItems.CATNIP_TREAT.get())) {
+                int moved = Math.min(room, invStack.getCount());
+                invStack.shrink(moved);
+                count += moved;
+                room -= moved;
             }
         }
         if (count > 0) {
@@ -74,7 +80,7 @@ public class CatnipTreatBagItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         int treats = getStoredTreats(stack);
-        tooltip.add(Component.literal("Stored Treats: " + treats + " / " + (64 * 9)).withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.literal("Stored Treats: " + treats + " / " + MAX_TREATS).withStyle(ChatFormatting.YELLOW));
         tooltip.add(Component.literal("Right-Click air: Deposit treats from inventory").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Right-Click cat: Feed treat from bag").withStyle(ChatFormatting.AQUA));
     }

@@ -112,8 +112,10 @@ public class KittyHabitatBlock extends BaseEntityBlock {
                     for (int i = 4; i <= 7; i++) {
                         ItemStack output = habitat.getInventory().getStackInSlot(i);
                         if (!output.isEmpty()) {
-                            player.addItem(output.copy());
-                            habitat.getInventory().setStackInSlot(i, ItemStack.EMPTY);
+                            ItemStack left = output.copy();
+                            player.addItem(left);
+                            if (left.getCount() == output.getCount()) break; // inventory full
+                            habitat.getInventory().setStackInSlot(i, left);
                             extracted = true;
                         }
                     }

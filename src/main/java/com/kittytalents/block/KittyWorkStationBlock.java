@@ -98,6 +98,7 @@ public class KittyWorkStationBlock extends BaseEntityBlock {
     /** Any right-click, empty hand included. */
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof KittyWorkStationBlockEntity station) {
+            if (player.getItemInHand(hand).getItem() instanceof com.kittytalents.item.KittyWorkClipboardItem) return InteractionResult.PASS; // the clipboard binds its cat
             if (!level.isClientSide && player instanceof ServerPlayer sp) {
                 com.kittytalents.loader.Menus.open(sp, new SimpleMenuProvider(
                         (id, inv, p) -> new KittyWorkStationMenu(id, inv, station),
@@ -126,6 +127,7 @@ public class KittyWorkStationBlock extends BaseEntityBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             if (level.getBlockEntity(pos) instanceof KittyWorkStationBlockEntity station) {
+                station.unbindAllWorkers();
                 station.dropContents();
             }
             super.onRemove(state, level, pos, newState, isMoving);

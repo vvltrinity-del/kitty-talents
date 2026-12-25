@@ -45,6 +45,23 @@ public final class WorkerFakePlayer {
                 || state.getBlock().getClass().getSimpleName().contains("StemGrown");
     }
 
+    /**
+     * The "age" of a plant that is ripe at its highest age, or null. Stems, sugar cane, cactus, saplings and bamboo have an
+     * age too, but it only counts towards their next growth: harvesting them there just destroys them.
+     */
+    @Nullable
+    public static net.minecraft.world.level.block.state.properties.IntegerProperty cropAge(BlockState state) {
+        Block b = state.getBlock();
+        if (b instanceof net.minecraft.world.level.block.StemBlock || b instanceof net.minecraft.world.level.block.AttachedStemBlock
+                || b instanceof net.minecraft.world.level.block.SaplingBlock || b instanceof net.minecraft.world.level.block.SugarCaneBlock
+                || b instanceof net.minecraft.world.level.block.CactusBlock) return null;
+        if (!(b instanceof net.minecraft.world.level.block.BushBlock) && !state.is(net.minecraft.tags.BlockTags.CROPS)) return null;
+        for (net.minecraft.world.level.block.state.properties.Property<?> prop : state.getProperties()) {
+            if (prop.getName().equals("age") && prop instanceof net.minecraft.world.level.block.state.properties.IntegerProperty age) return age;
+        }
+        return null;
+    }
+
     public static boolean canBreakBlock(ServerLevel level, BlockPos pos, @Nullable UUID ownerUUID) {
         if (!KittyTalentsConfig.COMMON.allowWorkerBlockBreaking.get()) {
             return false;
@@ -65,12 +82,10 @@ public final class WorkerFakePlayer {
                 || state.getBlock() instanceof net.minecraft.world.level.block.CocoaBlock) {
             return true;
         }
-        for (net.minecraft.world.level.block.state.properties.Property<?> prop : state.getProperties()) {
-            if (prop.getName().toLowerCase().contains("age")) return true;
-        }
+        if (cropAge(state) != null) return true;
         FakePlayer fake = get(level, ownerUUID);
         fake.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
-        // Claim mods listen here; GameEvents passes it on to our own bus too.
+        // Claim mods listen here.
         return PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, fake, pos, state, level.getBlockEntity(pos));
     }
 

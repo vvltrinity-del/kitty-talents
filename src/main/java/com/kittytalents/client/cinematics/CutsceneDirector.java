@@ -237,7 +237,7 @@ public final class CutsceneDirector {
             case CAPTAIN_RALLY -> -6.0D;
             default -> -5.0D;
         };
-        event.setFOV(Math.max(35.0D, event.getFOV() + zoom * envelope));
+        event.setFOV(Math.min(event.getFOV(), Math.max(35.0D, event.getFOV() + zoom * envelope)));
     }
 
     @SubscribeEvent

@@ -143,6 +143,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     /** 5.0 role promotion: the role this cat was promoted in ("" = none). */
     private static final EntityDataAccessor<String> DATA_PROMOTED =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.STRING);
+    /** 6.1.3: seconds until this cat's kitten is born (0 = none on the way). */
+    private static final EntityDataAccessor<Integer> DATA_KITTEN_SECONDS =
+            SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
 
     private boolean isDualStriking = false;
 
@@ -329,6 +332,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         builder.define(DATA_CAPTAIN, false);
         builder.define(DATA_WISPS, 0);
         builder.define(DATA_PROMOTED, "");
+        builder.define(DATA_KITTEN_SECONDS, 0);
     }
 
     @Override
@@ -362,7 +366,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void setHunger(int hunger) {
         int clamped = Math.max(0, Math.min(120, hunger));
         this.entityData.set(DATA_HUNGER, clamped);
-        if (clamped > 20 && getWorkStatus().contains("Too Hungry")) {
+        if (clamped > 30 && getWorkStatus().contains("Too Hungry")) {
             setWorkStatus("Idle");
         }
     }
@@ -402,6 +406,29 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     /** Transient: maintained by CatPerchGoal so other goals know whether this cat is perched or claiming a tree. */
     public transient boolean perchedOnCatTree;
     @Nullable public transient BlockPos claimedCatTree;
+    /** Mobs this cat gave up on; its claws, its gun and the target search share the list. */
+    public final com.kittytalents.ai.SkipList<UUID> unreachableTargets = new com.kittytalents.ai.SkipList<>();
+
+    /**
+     * After the cat was carried or called somewhere: Stay and Guard hold the new place instead of walking back to the old
+     * one. A guard post or guarded base stays only if the cat is still at it.
+     */
+    public void holdThisPlace() {
+        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        BlockPos here = this.blockPosition();
+        if (guardPost != null && guardPost.distSqr(here) > 32 * 32) guardPost = null;
+        if (guardedBaseId >= 0) {
+            String dim = sl.dimension().location().toString();
+            var base = com.kittytalents.core.base.BaseAreas.get(sl.getServer()).byId(dim, guardedBaseId);
+            if (base == null || !base.contains(dim, here)) guardedBaseId = -1;
+        }
+        if (guardPost == null && guardedBaseId < 0) {
+            priorityCatTree = null;
+            clearBaseInvestigatePos();
+            if (getCatMode().usesAnchor()) modeAnchor = here;
+        }
+    }
+
     /** Transient: approximate position of an enemy detected inside the guarded base. */
     @Nullable private transient BlockPos baseInvestigatePos = null;
     private transient long baseInvestigateUntil = 0L;
@@ -478,6 +505,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         } else {
             this.setOrderedToSit(false);
         }
+        if (!this.level().isClientSide && (previous == CatMode.WORK) != (mode == CatMode.WORK)) updateAttributes(); // Express Delivery
     }
 
     public boolean isIncapacitated() {
@@ -519,7 +547,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     public void setIncapacitated(boolean value) {
         if (!value) downedTicks = 0;
+        boolean was = isIncapacitated();
         this.entityData.set(DATA_INCAPACITATED, value);
+        // Going down made it sit; a revived cat does what its mode says again.
+        if (was && !value && !this.level().isClientSide && getCatMode() != CatMode.DOCILE) this.setOrderedToSit(false);
         if (value) {
             this.setOrderedToSit(true);
             this.setHealth(1.0F);
@@ -1318,8 +1349,16 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         updateAttributes();
     }
 
+    /** Holds a gun and has a round for it. A cat that is out of ammo and can't stow the gun fights like any other. */
+    public boolean canShoot() {
+        if (!hasEquippedGun()) return false;
+        ItemStack gun = getEquippedWeapon();
+        return com.kittytalents.compat.tacz.TacZCompat.getAmmoCount(gun) > 0 || com.kittytalents.compat.tacz.TacZCompat.hasAmmoInPack(this, gun);
+    }
+
     public boolean hasEquippedGun() {
-        return com.kittytalents.compat.tacz.TacZCompat.isGun(getEquippedWeapon());
+        return com.kittytalents.compat.tacz.TacZCompat.isGun(getEquippedWeapon())
+                && com.kittytalents.config.KittyTalentsConfig.COMMON.catGunsEnabled.get(); // turned off: it fights with its claws
     }
 
     @Override
@@ -1460,6 +1499,17 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
     }
 
+    /** The same talent-rank gates as the Gear tab, for shift-clicks and right-clicks. Tells the player why not. */
+    private boolean gearAllowed(int slot, ItemStack stack, @Nullable Player player) {
+        net.minecraft.network.chat.Component why = com.kittytalents.core.gear.CatGearRules.refusal(this, slot, stack);
+        if (why != null && player != null && !this.level().isClientSide) player.displayClientMessage(why, true);
+        return why == null;
+    }
+
+    private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+        if (!player.getInventory().add(stack) || !stack.isEmpty()) player.drop(stack, false);
+    }
+
     public boolean tryAutoEquip(ItemStack stack, Player player) {
         if (stack.isEmpty()) return false;
 
@@ -1472,7 +1522,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 case BOOTS -> 4;
                 case BODY -> 0;
             };
-            if (slot > 0) {
+            if (slot > 0 && gearAllowed(slot, stack, player)) {
                 ItemStack current = getArmorSlotItem(slot);
                 if (current.isEmpty()) {
                     setArmorSlotItem(slot, stack.split(1));
@@ -1483,8 +1533,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 } else if (current.getItem() instanceof ArmorItem curArmor && armor.getDefense() > curArmor.getDefense()) {
                     ItemStack old = current.copy();
                     setArmorSlotItem(slot, stack.split(1));
-                    if (player != null) player.getInventory().add(old);
-                    else equipment.pack().addItem(old);
+                    // After the click: right now the clicked slot is empty and still being cleared, so the old piece
+                    // could land in it and be deleted.
+                    if (player instanceof ServerPlayer sp) sp.server.tell(new net.minecraft.server.TickTask(0, () -> giveOrDrop(sp, old)));
                     updateAttributes();
                     syncEquipment();
                     playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
@@ -1497,7 +1548,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (com.kittytalents.compat.tacz.TacZCompat.isGun(stack) ||
             stack.getItem() instanceof net.minecraft.world.item.SwordItem ||
             stack.getItem() instanceof net.minecraft.world.item.TridentItem) {
-            if (getEquippedWeapon().isEmpty()) {
+            if (getEquippedWeapon().isEmpty() && gearAllowed(com.kittytalents.core.gear.CatGearRules.WEAPON, stack, player)) {
                 setEquippedWeapon(stack.split(1));
                 playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
                 return true;
@@ -1645,7 +1696,26 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         return this.entityData.get(DATA_CLOCKED_IN);
     }
 
+    /** Cats of this owner that are at work now, in every dimension, without this one. */
+    private int otherWorkers() {
+        int n = 0;
+        if (getOwnerUUID() == null || !(this.level() instanceof net.minecraft.server.level.ServerLevel here)) return 0;
+        for (var l : here.getServer().getAllLevels()) {
+            n += l.getEntities(com.kittytalents.registry.ModEntities.TALENTED_CAT.get(), c -> c != this && getOwnerUUID().equals(c.getOwnerUUID())
+                    && c.getCatMode() == CatMode.WORK && c.isClockedIn() && c.getCatJob() != com.kittytalents.work.CatJob.NONE).size();
+        }
+        return n;
+    }
+
     public void setClockedIn(boolean clockedIn) {
+        if (clockedIn && !this.level().isClientSide && getCatJob() != com.kittytalents.work.CatJob.NONE
+                && otherWorkers() >= com.kittytalents.config.KittyTalentsConfig.COMMON.maxWorkersPerPlayer.get()) {
+            clockedIn = false;
+            if (this.getOwner() instanceof Player owner) {
+                owner.displayClientMessage(Component.literal("You already have " + com.kittytalents.config.KittyTalentsConfig.COMMON.maxWorkersPerPlayer.get()
+                        + " cats at work.").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            }
+        }
         this.jobData.setClockedIn(clockedIn);
         this.entityData.set(DATA_CLOCKED_IN, clockedIn);
         // Invariant: a clocked-in cat with a job is always in WORK mode, whichever caller clocked it in.
@@ -1682,6 +1752,31 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public int getPackSlotCount() {
         int packLevel = getTalentLevel(Talents.KITTY_PACK);
         return Math.min(27, packLevel * 6);
+    }
+
+    /** Puts a found item into the pack slots the owner can open (none without Kitty Pack); returns what didn't fit. */
+    public ItemStack addToOpenPack(ItemStack stack) {
+        ItemStack left = stack.copy();
+        int slots = getPackSlotCount();
+        for (int pass = 0; pass < 2 && !left.isEmpty(); pass++) { // existing stacks first, then empty slots
+            for (int i = 0; i < slots && !left.isEmpty(); i++) {
+                ItemStack there = equipment.pack().getItem(i);
+                if (there.isEmpty()) {
+                    if (pass == 1) {
+                        equipment.pack().setItem(i, left);
+                        return ItemStack.EMPTY;
+                    }
+                } else if (ItemStack.isSameItemSameComponents(there, left)) {
+                    int moved = Math.min(left.getCount(), there.getMaxStackSize() - there.getCount());
+                    if (moved > 0) {
+                        there.grow(moved);
+                        left.shrink(moved);
+                    }
+                }
+            }
+        }
+        equipment.pack().setChanged();
+        return left;
     }
 
     /**
@@ -1820,9 +1915,6 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         // Captain's Rally (5.0): +10% damage near the owner's Captain while it rallies from a Cat Tree.
         if (com.kittytalents.core.living.CaptainRally.boostsCat(this)) damage *= 1.0F + com.kittytalents.core.living.CaptainRally.DAMAGE_BONUS;
 
-        // Apotheosis attack modifiers (crit, elemental damage, life-steal, armor pierce)
-        damage = com.kittytalents.compat.apotheosis.ApotheosisCompat.applyAttackModifiers(this, entity, damage);
-
         boolean hurt = entity.hurt(this.damageSources().mobAttack(this), damage);
         if (hurt) {
             // Vanilla Mob#doHurtTarget does this: the target's Thorns and the weapon's post-hit enchantments (Fire Aspect, Bane of Arthropods).
@@ -1872,10 +1964,6 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             return false;
         }
 
-        if (com.kittytalents.compat.apotheosis.ApotheosisCompat.checkDodge(this, source)) {
-            return false;
-        }
-
         // Shy cats keep their distance and are harder to hit from range.
         if (getTrait() == com.kittytalents.core.living.CatTrait.SHY && source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
             amount *= com.kittytalents.core.living.CatTrait.SHY_PROJECTILE.f();
@@ -1889,8 +1977,17 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         // Talent defenses (Fireproof Paws, Guardian Cat, Feline Agility dodge, masteries...) - Phase 4 TalentEngine.
         amount = com.kittytalents.talent.effect.TalentEngine.modifyIncoming(this, source, amount);
         if (amount <= 0.0F) return false;
-        // Counted after talent dodges so dodged hits are not recorded as damage taken.
-        stats.addDamageTaken(amount);
+        return super.hurt(source, amount);
+    }
+
+    /** Only for hits that land: after dodges, immunities and the hurt cooldown. */
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        float before = this.getHealth() + this.getAbsorptionAmount();
+        super.actuallyHurt(source, amount);
+        float lost = before - this.getHealth() - this.getAbsorptionAmount();
+        if (lost <= 0.0F) return;
+        stats.addDamageTaken(lost);
         syncStats();
 
         // Damage armor durability
@@ -1907,36 +2004,38 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             }
         }
 
-        if (amount >= this.getHealth()) {
-            // Nine Lives instant totem revival
-            int nineLives = getTalentLevel(Talents.NINE_LIVES);
-            long now = this.level().getGameTime();
-            if (nineLives > 0 && !isIncapacitated() && now >= combat.getNineLivesReadyAt()) {
-                // Instant revive recharges after (10 min - 1 min per rank); otherwise the cat goes down instead.
-                boolean tenthLife = com.kittytalents.talent.effect.TalentEngine.isMastered(this, Talents.NINE_LIVES);
-                long recharge = Math.max(1200L, com.kittytalents.talent.TalentTuning.NINE_LIVES_RECHARGE.i() - (long) com.kittytalents.talent.TalentTuning.NINE_LIVES_RECHARGE_PER_RANK.i() * nineLives);
-                combat.setNineLivesReadyAt(now + (tenthLife ? recharge / 2 : recharge));
-                this.setHealth(tenthLife ? this.getMaxHealth() : Math.max(4.0F, this.getMaxHealth() * Math.min(1.0F, com.kittytalents.talent.TalentTuning.NINE_LIVES_HEAL_PER_RANK.f() * nineLives)));
-                if (tenthLife) this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 1));
-                this.level().broadcastEntityEvent(this, (byte) 35);
-                this.playSound(SoundEvents.TOTEM_USE, 1.0F, 1.0F);
-                this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
-                this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
-                com.kittytalents.cinematics.CinematicTriggers.onNineLivesRevive(this);
-                return false;
-            }
+    }
 
-            if (KittyTalentsConfig.COMMON.immortalCats.get() || nineLives > 0) {
-                this.setIncapacitated(true);
-                this.playSound(SoundEvents.CAT_DEATH, 0.8F, 1.2F);
-                if (this.getOwner() instanceof Player player) {
-                    player.sendSystemMessage(Component.translatable("message.kittytalents.cat_downed", this.getName()));
-                }
-                return false;
-            }
+    /** Nine Lives, or being downed (immortalCats): true if the cat doesn't die. Void and /kill always kill. */
+    private boolean surviveDeath(DamageSource source) {
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || isIncapacitated()) return false;
+        // Nine Lives instant totem revival
+        int nineLives = getTalentLevel(Talents.NINE_LIVES);
+        long now = this.level().getGameTime();
+        if (nineLives > 0 && !isIncapacitated() && now >= combat.getNineLivesReadyAt()) {
+            // Instant revive recharges after (10 min - 1 min per rank); otherwise the cat goes down instead.
+            boolean tenthLife = com.kittytalents.talent.effect.TalentEngine.isMastered(this, Talents.NINE_LIVES);
+            long recharge = Math.max(1200L, com.kittytalents.talent.TalentTuning.NINE_LIVES_RECHARGE.i() - (long) com.kittytalents.talent.TalentTuning.NINE_LIVES_RECHARGE_PER_RANK.i() * nineLives);
+            combat.setNineLivesReadyAt(now + (tenthLife ? recharge / 2 : recharge));
+            this.setHealth(tenthLife ? this.getMaxHealth() : Math.max(4.0F, this.getMaxHealth() * Math.min(1.0F, com.kittytalents.talent.TalentTuning.NINE_LIVES_HEAL_PER_RANK.f() * nineLives)));
+            if (tenthLife) this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 200, 1));
+            this.level().broadcastEntityEvent(this, (byte) 35);
+            this.playSound(SoundEvents.TOTEM_USE, 1.0F, 1.0F);
+            this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
+            this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200, 0));
+            com.kittytalents.cinematics.CinematicTriggers.onNineLivesRevive(this);
+            return true;
         }
 
-        return super.hurt(source, amount);
+        if (KittyTalentsConfig.COMMON.immortalCats.get()) {
+            this.setIncapacitated(true);
+            this.playSound(SoundEvents.CAT_DEATH, 0.8F, 1.2F);
+            if (this.getOwner() instanceof Player player) {
+                player.sendSystemMessage(Component.translatable("message.kittytalents.cat_downed", this.getName()));
+            }
+            return true;
+        }
+        return false;
     }
 
     @Nullable
@@ -2146,6 +2245,12 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (this.level().isClientSide) com.kittytalents.core.living.SpiritFire.clientTick(this);
         else com.kittytalents.core.living.SpiritFire.tick(this);
 
+        if (!this.level().isClientSide && kitten != null && !isIncapacitated()) {
+            kittenTicks--;
+            if (kittenTicks % 20 == 0) this.entityData.set(DATA_KITTEN_SECONDS, Math.max(1, kittenTicks / 20));
+            if (kittenTicks <= 0) giveBirth((net.minecraft.server.level.ServerLevel) this.level());
+        }
+
         // kittyTalentsCatDeath (5.0, off by default): a downed cat bleeds out after 60 s unless revived.
         if (!this.level().isClientSide && isIncapacitated()) {
             if (this.level().getGameRules().getBoolean(com.kittytalents.registry.ModGameRules.CAT_DEATH)) {
@@ -2343,7 +2448,24 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         com.kittytalents.loader.Menus.open(player, new SimpleMenuProvider(
                 (containerId, playerInventory, p) -> new CatPackMenu(containerId, playerInventory, this),
                 Component.translatable("container.kittytalents.pack", this.getName())
-        ), buf -> buf.writeInt(this.getId()));
+        ), buf -> {
+            buf.writeInt(this.getId());
+            buf.writeByte(getPackSlotCount());
+            buf.writeBoolean(false);
+        });
+    }
+
+    /** The nine slots its guns load from (TaCZ). */
+    public void openPouchScreen(ServerPlayer player) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) return;
+        com.kittytalents.loader.Menus.open(player, new SimpleMenuProvider(
+                (containerId, playerInventory, p) -> CatPackMenu.pouch(containerId, playerInventory, this),
+                Component.translatable("container.kittytalents.ammo_pouch", this.getName())
+        ), buf -> {
+            buf.writeInt(this.getId());
+            buf.writeByte(getAmmoPouch().getContainerSize());
+            buf.writeBoolean(true);
+        });
     }
 
     // Statistics getters & helpers
@@ -2386,6 +2508,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (spiritCatnipPrimed) tag.putBoolean(CatSchema.KEY_SPIRIT_PRIMED, true);
         tag.putBoolean("Incapacitated", isIncapacitated());
         tag.putInt("DownedTicks", downedTicks);
+        if (kitten != null) {
+            tag.put("Kitten", kitten.copy());
+            tag.putInt("KittenTicks", kittenTicks);
+        }
         tag.putString(com.kittytalents.core.persist.CatSchema.KEY_SKIN, getSkin());
         tag.putString("Trait", getTrait().id);
         tag.putBoolean("Captain", isCaptain());
@@ -2421,6 +2547,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        boolean sitting = this.isOrderedToSit(); // setCatMode below makes the cat stand up
         // Forge kept addon data under "ForgeData"; NeoForge loads "NeoForgeData" only, so carry the old tag over.
         if (tag.contains("ForgeData")) com.kittytalents.loader.Attachments.persistentData(this).merge(tag.getCompound("ForgeData"));
         // Upgrade old saves in place before reading any field (NeoForgeData is already loaded into com.kittytalents.loader.Attachments.persistentData(this)).
@@ -2441,6 +2568,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.spiritCatnipPrimed = tag.getBoolean(CatSchema.KEY_SPIRIT_PRIMED);
         if (tag.contains("Incapacitated")) setIncapacitated(tag.getBoolean("Incapacitated"));
         downedTicks = tag.getInt("DownedTicks");
+        setKitten(tag.contains("Kitten") ? tag.getCompound("Kitten").copy() : null, tag.getInt("KittenTicks"));
         if (tag.contains(com.kittytalents.core.persist.CatSchema.KEY_SKIN)) setSkin(tag.getString(com.kittytalents.core.persist.CatSchema.KEY_SKIN));
         // 4.0 Phase 6: saves from before 4.0 have no trait: roll one now. Bond starts at 0.
         this.entityData.set(DATA_CAPTAIN, tag.getBoolean("Captain"));
@@ -2491,6 +2619,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             this.entityData.set(DATA_CLOCKED_IN, jobData.isClockedIn());
             this.entityData.set(DATA_WORK_STATUS, jobData.getStatusMessage());
         }
+        if (sitting) {
+            this.setOrderedToSit(true);
+            this.setInSittingPose(true);
+        }
         updateAttributes();
         this.refreshDimensions();
         // Cats tamed before the starting pool existed get it once (the flag is saved afterwards).
@@ -2500,8 +2632,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Override
     public void die(DamageSource cause) {
         if (!this.level().isClientSide) {
+            if (surviveDeath(cause)) return;
             if (isTwined()) TwineManager.endForCat(this, "Your cat has fallen - untwined.");
-            dropAllGear(false);
+            dropAllGear(true); // emptied, or vanilla's own equipment drops could drop a piece a second time
         }
         super.die(cause);
     }
@@ -2542,7 +2675,63 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (otherAnimal == this) return false;
         if (!(otherAnimal instanceof TalentedCat otherCat)) return false;
         if (!this.isInLove() || !otherCat.isInLove()) return false;
+        if (this.isExpecting() || otherCat.isExpecting()) return false;
         return !this.isOrderedToSit() && !otherCat.isOrderedToSit();
+    }
+
+    /** The kitten on the way, as saved entity data (rolled when the cats bred), and the ticks until its birth. */
+    @Nullable
+    private CompoundTag kitten;
+    private int kittenTicks;
+
+    public boolean isExpecting() { return getKittenSeconds() > 0; }
+
+    /** Seconds until the birth, on both sides; 0 when no kitten is on the way. */
+    public int getKittenSeconds() { return this.entityData.get(DATA_KITTEN_SECONDS); }
+
+    public void setKitten(@Nullable CompoundTag child, int ticks) {
+        this.kitten = child;
+        this.kittenTicks = child == null ? 0 : Math.max(1, ticks);
+        this.entityData.set(DATA_KITTEN_SECONDS, child == null ? 0 : (kittenTicks + 19) / 20);
+    }
+
+    /** As in vanilla, but the mother carries the kitten for a while ({@code kittenSeconds}) instead of dropping it at once. */
+    @Override
+    public void spawnChildFromBreeding(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.animal.Animal partner) {
+        int seconds = com.kittytalents.config.KittyTalentsConfig.COMMON.kittenSeconds.get();
+        if (seconds <= 0) {
+            super.spawnChildFromBreeding(level, partner);
+            return;
+        }
+        var child = getBreedOffspring(level, partner);
+        if (child == null) return;
+        child.setBaby(true);
+        TalentedCat mother = !this.isFemale() && partner instanceof TalentedCat other && other.isFemale() ? other : this;
+        CompoundTag saved = new CompoundTag();
+        if (!child.save(saved)) return;
+        mother.setKitten(saved, seconds * 20);
+        this.finalizeSpawnChildFromBreeding(level, partner, child);
+        if (mother.getOwner() instanceof Player owner) {
+            owner.sendSystemMessage(Component.translatable("message.kittytalents.expecting", mother.getName(), com.kittytalents.util.TimeText.clock(seconds)));
+        }
+    }
+
+    private void giveBirth(net.minecraft.server.level.ServerLevel level) {
+        CompoundTag saved = this.kitten;
+        setKitten(null, 0);
+        if (saved == null) return;
+        saved.remove("UUID"); // a cat rebuilt from an older save must not bring the same kitten twice
+        net.minecraft.world.entity.Entity child = net.minecraft.world.entity.EntityType.loadEntityRecursive(saved, level, e -> {
+            e.moveTo(this.getX(), this.getY(), this.getZ(), 0.0F, 0.0F);
+            return e;
+        });
+        if (child == null) return;
+        level.addFreshEntityWithPassengers(child);
+        level.broadcastEntityEvent(this, (byte) 18); // hearts
+        this.playSound(net.minecraft.sounds.SoundEvents.CAT_PURREOW, 1.0F, 1.3F);
+        if (this.getOwner() instanceof Player owner) {
+            owner.sendSystemMessage(Component.translatable("message.kittytalents.kitten_born", this.getName()));
+        }
     }
 
     @Nullable
@@ -2554,6 +2743,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             if (owner != null) {
                 child.setOwnerUUID(owner);
                 child.setTame(true, true);
+                child.grantStartingPoints(); // tame(player) does this for other cats
             }
             boolean spiritUsed = this.isSpiritCatnipPrimed() ||
                     (otherParent instanceof TalentedCat o && o.isSpiritCatnipPrimed());

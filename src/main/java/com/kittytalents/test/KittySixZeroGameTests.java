@@ -81,7 +81,7 @@ public class KittySixZeroGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testCaptainFocusFireRalliesSquadAndBoostsDamage(GameTestHelper h) {
-        CaptainSquadCombos.clearForTests();
+        CaptainSquadCombos.clearAll();
         UUID ownerId = UUID.randomUUID();
 
         TalentedCat captain = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(2, 2, 2));
@@ -116,7 +116,7 @@ public class KittySixZeroGameTests {
         float wingmanDealt = hpBeforeWingman - boss.getHealth();
         h.assertTrue(wingmanDealt >= 11.5F, "Wingman should also deal +20% Focus-Fire damage, dealt=" + wingmanDealt);
 
-        CaptainSquadCombos.clearForTests();
+        CaptainSquadCombos.clearAll();
         h.succeed();
     }
 

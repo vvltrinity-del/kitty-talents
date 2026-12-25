@@ -96,6 +96,18 @@ public class GearTab implements CatTab {
                 b -> PacketHandler.sendToServer(new PacketEquipCatItem(cat.getId(), PacketEquipCatItem.TOGGLE_COSMETICS)))
                 .icon(new ItemStack(visible ? Items.ENDER_EYE : Items.ENDER_PEARL)).style(KTButton.Style.CHIP).selected(visible)
                 .tip(visible ? KTText.t("gear.cosmetics.shown", "Cosmetics: Shown") : KTText.t("gear.cosmetics.hidden", "Cosmetics: Hidden")));
+
+        // What the cat carries: its pack, and with TaCZ the pouch its guns load from
+        boolean guns = com.kittytalents.compat.tacz.TacZCompat.isLoaded();
+        int by = s.cy() + s.ch() - 24, bw = guns ? 74 : INV_W;
+        s.add(new KTButton(invX(s), by, bw, 18, KTText.t("gear.pack", "Kitty Pack"),
+                b -> PacketHandler.sendToServer(new com.kittytalents.network.PacketOpenCatPack(cat.getId(), false)))
+                .icon(new ItemStack(Items.BUNDLE)).tip(KTText.t("gear.pack.tip", "Open the Kitty Pack")));
+        if (guns) {
+            s.add(new KTButton(invX(s) + bw + 4, by, INV_W - bw - 4, 18, KTText.t("gear.pouch", "Ammo Pouch"),
+                    b -> PacketHandler.sendToServer(new com.kittytalents.network.PacketOpenCatPack(cat.getId(), true)))
+                    .icon(new ItemStack(Items.ARROW)).tip(KTText.t("gear.pouch.tip", "Ammunition for this cat's gun")));
+        }
     }
 
     // ---------------------------------------------------------------- drawing
@@ -138,7 +150,7 @@ public class GearTab implements CatTab {
                 ? KTText.s("gear.hint", "Drag items onto the cat. Shift-click moves them.")
                 : KTText.s("gear.hint_view", "Only the owner can change this cat's gear.");
         List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.literal(hint), INV_W);
-        for (int i = 0; i < lines.size() && ty + 12 + i * 10 < s.cy() + s.ch() - 6; i++) {
+        for (int i = 0; i < lines.size() && ty + 12 + i * 10 < s.cy() + s.ch() - 34; i++) {
             g.drawString(font, lines.get(i), ix, ty + 12 + i * 10, KTTheme.TEXT_DIM, false);
         }
     }

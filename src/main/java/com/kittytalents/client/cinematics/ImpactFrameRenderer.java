@@ -141,7 +141,7 @@ public final class ImpactFrameRenderer {
         float punch = (float) Math.sin(progress * Math.PI);
         float camScale = KittyTalentsClientConfig.IMPACT_INTENSITY.get().cameraScale();
         double deltaFov = -6.5D * punch * camScale;
-        event.setFOV(Math.max(30.0D, event.getFOV() + deltaFov));
+        event.setFOV(Math.min(event.getFOV(), Math.max(30.0D, event.getFOV() + deltaFov))); // never out of a spyglass
     }
 
     @SubscribeEvent

@@ -15,16 +15,18 @@ import java.util.List;
 public final class StorageItemHandler implements IItemHandler {
     private final Storage<ItemVariant> storage;
     private final List<StorageView<ItemVariant>> views = new ArrayList<>();
+    private final boolean fixedSlots;
 
     public StorageItemHandler(Storage<ItemVariant> storage) {
         this.storage = storage;
+        fixedSlots = storage instanceof SlottedStorage<ItemVariant>;
         if (storage instanceof SlottedStorage<ItemVariant> slotted) views.addAll(slotted.getSlots());
         else for (StorageView<ItemVariant> v : storage) views.add(v);
     }
 
-    /** At least one slot, so an empty storage without fixed slots can still take items. */
+    /** A storage without fixed slots only shows what it holds: one more, empty slot is where something new goes in. */
     @Override
-    public int getSlots() { return Math.max(1, views.size()); }
+    public int getSlots() { return fixedSlots ? views.size() : views.size() + 1; }
 
     @Override
     public ItemStack getStackInSlot(int slot) {
@@ -50,7 +52,9 @@ public final class StorageItemHandler implements IItemHandler {
         if (there.isEmpty() || amount <= 0) return ItemStack.EMPTY;
         ItemVariant what = ItemVariant.of(there);
         try (Transaction t = Transaction.openOuter()) {
-            long out = views.get(slot).extract(what, Math.min(amount, there.getMaxStackSize()), t);
+            long most = Math.min(amount, there.getMaxStackSize());
+            // Without fixed slots a view may be gone after the first change; the storage itself finds the item.
+            long out = fixedSlots ? views.get(slot).extract(what, most, t) : storage.extract(what, most, t);
             if (!simulate) t.commit();
             return out <= 0 ? ItemStack.EMPTY : what.toStack((int) out);
         }

@@ -31,7 +31,8 @@ public class CatCarrierItem extends Item {
     }
 
     @Override
-    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+    public InteractionResult interactLivingEntity(ItemStack clicked, Player player, LivingEntity target, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand); // in creative the game passes a copy, and changes to it are lost
         if (!hasStoredCat(stack) && target instanceof TalentedCat cat && com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.CARE)) {
             Level level = target.level();
             if (!level.isClientSide) {
@@ -70,6 +71,7 @@ public class CatCarrierItem extends Item {
                     cat.load(catTag);
                     cat.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
                     boolean added = level.addFreshEntity(cat);
+                    if (added) cat.holdThisPlace();
 
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("StoredCat"));
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("CatName"));

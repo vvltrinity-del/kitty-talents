@@ -27,6 +27,18 @@ public class PlayerEvent extends Event {
         }
     }
 
+    public static class PlayerRespawnEvent extends PlayerEvent {
+        private final boolean endConquered;
+
+        public PlayerRespawnEvent(Player entity, boolean endConquered) {
+            super(entity);
+            this.endConquered = endConquered;
+        }
+
+        /** Not a death: the player left the End through the exit portal. */
+        public boolean isEndConquered() { return endConquered; }
+    }
+
     public static class PlayerChangedDimensionEvent extends PlayerEvent {
         private final ResourceKey<Level> from;
         private final ResourceKey<Level> to;

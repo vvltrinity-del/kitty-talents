@@ -6,7 +6,9 @@ import net.minecraft.world.entity.LivingEntity;
 import com.kittytalents.loader.neoforge.common.util.INBTSerializable;
 
 public interface IFelineStatusCapability extends INBTSerializable<CompoundTag> {
-    void apply(FelineStatusType status, int power, int durationTicks);
+    /** @param by the entity that caused it, or null */
+    void apply(FelineStatusType status, int power, int durationTicks, @javax.annotation.Nullable java.util.UUID by);
+    @javax.annotation.Nullable java.util.UUID getSource(FelineStatusType status);
     boolean has(FelineStatusType status);
     int getPower(FelineStatusType status);
     void remove(FelineStatusType status);

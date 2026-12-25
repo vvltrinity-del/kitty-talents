@@ -134,7 +134,7 @@ public class CatRiceMillBlock extends BaseEntityBlock {
                             inserted.setCount(toAdd);
                             mill.getInventory().setStackInSlot(0, inserted);
                         } else {
-                            input.grow(toAdd);
+                            mill.getInventory().setStackInSlot(0, input.copyWithCount(input.getCount() + toAdd)); // set, so it is saved
                         }
                         if (!player.getAbilities().instabuild) held.shrink(toAdd);
                         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.9F);

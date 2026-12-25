@@ -26,6 +26,7 @@ public final class FabricGameTests {
 
     public static final List<Class<?>> CLASSES = List.of(
             KittyAiGameTests.class,
+            KittyBugHuntGameTests.class,
             KittyCombatAuditGameTests.class,
             KittyEnchantGameTests.class,
             KittyFiveFixGameTests.class,
@@ -36,6 +37,7 @@ public final class FabricGameTests {
             KittyPassFiveGameTests.class,
             KittyPassFourGameTests.class,
             KittyPlaytestFixGameTests.class,
+            KittyPlaytestGameTests.class,
             KittyProducerStickGameTests.class,
             KittyRegistryGameTests.class,
             KittyRegressionGameTests.class,

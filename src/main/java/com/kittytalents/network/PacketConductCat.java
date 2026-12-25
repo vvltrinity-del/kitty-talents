@@ -279,6 +279,7 @@ public class PacketConductCat extends PacketBase {
         cat.setTarget(null);
         cat.getNavigation().stop();
         cat.resetFallDistance();
+        cat.holdThisPlace();
     }
 
     private static void effects(ServerLevel level, BlockPos at, float pitch) {
@@ -307,7 +308,15 @@ public class PacketConductCat extends PacketBase {
         return id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }
 
-    private static BlockPos findSafeSpotAround(ServerLevel level, BlockPos origin) {
+    /** Harm in or under a landing spot: fluids of any kind, and blocks that hurt whoever stands in or on them. */
+    private static boolean hurts(BlockState s) {
+        return !s.getFluidState().isEmpty() || s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES) || s.is(Blocks.CACTUS)
+                || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.WITHER_ROSE);
+    }
+
+    /** The free spot with a floor nearest to {@code origin} (9x3x9), or null. */
+    @Nullable
+    public static BlockPos findSafeSpotAround(ServerLevel level, BlockPos origin) {
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
 
@@ -320,7 +329,7 @@ public class PacketConductCat extends PacketBase {
                     BlockState feet = level.getBlockState(p);
                     BlockState head = level.getBlockState(p.above());
 
-                    if (ground.isSolid() && !ground.is(Blocks.LAVA) && !ground.is(Blocks.FIRE) && !ground.is(Blocks.CACTUS)) {
+                    if (ground.isSolid() && !hurts(ground) && !hurts(feet) && !hurts(head)) {
                         if ((feet.isAir() || feet.canBeReplaced()) && (head.isAir() || head.canBeReplaced())) {
                             double dist = origin.distSqr(p);
                             if (dist < bestDist) {

@@ -8,38 +8,33 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 public class CatMeleeGoal extends MeleeAttackGoal {
     private final TalentedCat cat;
 
-    public CatMeleeGoal(TalentedCat cat) {
+    private final CatPounceGoal pounce;
+    private final CatStalkGoal stalk;
+
+    public CatMeleeGoal(TalentedCat cat, CatPounceGoal pounce, CatStalkGoal stalk) {
         super(cat, 1.35D, true);
         this.cat = cat;
+        this.pounce = pounce;
+        this.stalk = stalk;
     }
 
     private boolean allowed() {
         return !cat.isTwined() && !cat.isIncapacitated() && !cat.isOrderedToSit() && !cat.isRetreating()
-                && cat.getCatMode().canAttack() && !cat.hasEquippedGun();
+                && cat.getCatMode().canAttack() && !cat.canShoot();
     }
 
     @Override
     public boolean canUse() {
         if (!allowed()) return false;
+        // An unsuspecting target is for the stalk and the pounce, but only while one of them can really go for it:
+        // round a corner neither can, and the cat stood still.
         LivingEntity t = cat.getTarget();
-        if (t != null && CatStalkGoal.isUnaware(cat, t)) {
-            double dist = cat.distanceTo(t);
-            // If the target has not noticed the cat and is beyond melee strike range (2.5m),
-            // do not charge with melee; allow stalk and pounce to handle the opener.
-            if (dist > 2.5D && dist < 24.0D) {
-                return false;
-            }
-        }
+        if (t != null && CatStalkGoal.isUnaware(cat, t) && cat.distanceTo(t) > 2.5D && (pounce.canUse() || stalk.canUse())) return false;
         return super.canUse();
     }
 
     @Override
     public boolean canContinueToUse() {
-        if (!allowed()) return false;
-        LivingEntity t = cat.getTarget();
-        if (t != null && CatStalkGoal.isUnaware(cat, t) && cat.distanceTo(t) > 2.5D) {
-            return false;
-        }
-        return super.canContinueToUse();
+        return allowed() && super.canContinueToUse(); // stalk and pounce outrank this goal and take over by themselves
     }
 }

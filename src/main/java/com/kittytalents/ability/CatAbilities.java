@@ -46,7 +46,7 @@ public class CatAbilities {
 
     public static CatAbility get(String id) {
         if (id == null || id.trim().isEmpty()) return null;
-        return REGISTRY.get(id.trim().toLowerCase());
+        return REGISTRY.get(id.trim().toLowerCase(java.util.Locale.ROOT));
     }
 
     public static Collection<CatAbility> getAll() {
