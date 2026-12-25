@@ -73,6 +73,8 @@ public final class ClientTwineState {
             TwineCamera.reset();
             TalentedCat cat = activeCat(mc);
             if (cat != null) {
+                if (mc.player != null) TwineMorph.startCamera(mc, cat, true, mc.player.getEyePosition(), mc.player.getEyeHeight());
+                if (TwineMorph.cameraActive()) TwineCamera.keepLooking(mc, cat);
                 TwineCamera.bind(mc, cat);
                 cat.setMaxUpStep(1.0F);
                 cat.playSound(ModSounds.TWINE_ENTER.get(), 1.0F, 1.0F);
@@ -85,7 +87,10 @@ public final class ClientTwineState {
                 cat.setTwineInput(0.0F, 0.0F);
                 cat.playSound(ModSounds.TWINE_EXIT.get(), 0.9F, 1.0F);
             }
+            boolean glide = cat != null && mc.player != null;
+            if (glide) TwineCamera.leaveLooking();
             end(mc);
+            if (glide) TwineMorph.startCamera(mc, cat, false, cat.getEyePosition(), cat.getEyeHeight());
         }
     }
 

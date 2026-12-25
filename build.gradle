@@ -54,6 +54,14 @@ loom {
             vmArg "-Dkittytalents.twineShot=${file("run-render/twine").absolutePath}"
             programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // Films the Twine animation tick by tick; writes run-render/morph and quits.
+        morphShot {
+            client()
+            name 'Morph Shot'
+            runDir "run-render"
+            vmArg "-Dkittytalents.morphShot=${file("run-render/morph").absolutePath}"
+            programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         // All game tests on a fresh server: ./gradlew runGameTestServer (report in run-gametest/gametest-report.xml).
         gameTestServer {
             server()
