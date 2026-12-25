@@ -1823,6 +1823,21 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         return super.getDimensions(pose).scale(getCatScale());
     }
 
+    /**
+     * Also ends the sitting pose. Only the sit goal did, and only if it had run: a sitting cat that was called to another
+     * dimension is a fresh copy, so it walked around still looking seated.
+     */
+    @Override
+    public void setOrderedToSit(boolean sit) {
+        super.setOrderedToSit(sit);
+        if (!sit && !this.level().isClientSide && this.isInSittingPose()) this.setInSittingPose(false);
+    }
+
+    /** Right-click: a sitting cat follows, any other sits. The mode alone doesn't say: a cat can stand in Stay mode. */
+    public void toggleSit() {
+        setCatMode(isOrderedToSit() ? CatMode.FOLLOW : CatMode.DOCILE);
+    }
+
     /** A cat that is sat, asleep or in Docile mode gets up (and follows) so it can carry a rider. */
     public void standUpForRider() {
         if (getCatMode() == CatMode.DOCILE || getCatMode() == CatMode.STAY) setCatMode(CatMode.FOLLOW);
