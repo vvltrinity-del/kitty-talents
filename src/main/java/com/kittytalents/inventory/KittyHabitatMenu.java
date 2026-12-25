@@ -21,9 +21,16 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
     public static final int WIDTH = 232, HEIGHT = 234;
     public static final int BUTTON_DISMISS = 0, BUTTON_PAUSE = 1;
 
+    /** The client may not have the block (yet): a stand-in keeps the screen from crashing until it closes. */
+    private static KittyHabitatBlockEntity at(Inventory inv, net.minecraft.core.BlockPos pos) {
+        if (inv.player.level().getBlockEntity(pos) instanceof KittyHabitatBlockEntity be) return be;
+        KittyHabitatBlockEntity empty = new KittyHabitatBlockEntity(pos, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get().defaultBlockState());
+        empty.setLevel(inv.player.level());
+        return empty;
+    }
+
     public KittyHabitatMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
-        this(containerId, playerInventory,
-                playerInventory.player.level().getBlockEntity(buf.readBlockPos()) instanceof KittyHabitatBlockEntity be ? be : null,
+        this(containerId, playerInventory, at(playerInventory, buf.readBlockPos()),
                 new net.minecraft.world.inventory.SimpleContainerData(KittyHabitatBlockEntity.DATA_COUNT));
     }
 
@@ -71,7 +78,7 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
     // Live values (synced every tick while open, like a furnace).
     public int getProgress() { return data.get(0); }
     public int getMaxProgress() { return Math.max(1, data.get(1)); }
-    public int getTotalCycles() { return data.get(2); }
+    public int getTotalCycles() { return (data.get(6) & 0xFFFF) << 16 | data.get(2) & 0xFFFF; }
     public boolean isPaused() { return data.get(3) != 0; }
     /** Stored FE (5.1.1), for the energy bar. */
     public int getEnergy() { return Math.max(0, data.get(5)); }
@@ -120,6 +127,7 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
             } else {
                 slot.setChanged();
             }
+            habitat.contentsChanged(); // moving part of a stack changes it in place
         }
         return itemstack;
     }

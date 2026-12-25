@@ -106,6 +106,12 @@ public class KittyWhistleScreen extends Screen {
         }
         addRenderableWidget(new KTButton(px + pw / 2 - 35, py + ph - 26, 70, 18, KTText.t("whistle.close", "Close"), b -> onClose())
                 .style(KTButton.Style.RED));
+        if (maxScroll() > 0) { // a touch on a command whistles, so dragging can't scroll here
+            addRenderableWidget(new KTButton(px + pw - 14 - 2 * 24 - 2, py + ph - 26, 24, 18, Component.literal("▲"), b -> mouseScrolled(0, 0, 0, 1))
+                    .enabled(scroll > 0));
+            addRenderableWidget(new KTButton(px + pw - 14 - 24, py + ph - 26, 24, 18, Component.literal("▼"), b -> mouseScrolled(0, 0, 0, -1))
+                    .enabled(scroll < maxScroll()));
+        }
     }
 
     /** Right-click a command to pin it to (or unpin it from) the favourites row. */
@@ -124,6 +130,18 @@ public class KittyWhistleScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private final com.kittytalents.client.gui.theme.DragScroll drag = new com.kittytalents.client.gui.theme.DragScroll();
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
+        if (button != 0 || !(mouseY >= gridY())) return super.mouseDragged(event, dragX, dragY);
+        int rows = drag.rows(dragY, ROW_H + GAP);
+        for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
+        return true;
     }
 
     @Override

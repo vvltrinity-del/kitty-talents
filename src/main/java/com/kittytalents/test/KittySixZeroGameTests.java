@@ -170,12 +170,15 @@ public class KittySixZeroGameTests {
         int expectedRows = Math.max(1, Math.min(3, cat.getPackSlotCount() / 9));
         FriendlyByteBuf packBuf = new FriendlyByteBuf(Unpooled.buffer());
         packBuf.writeInt(cat.getId());
-        packBuf.writeByte(expectedRows);
+        packBuf.writeByte(cat.getPackSlotCount());
+        packBuf.writeBoolean(false);
         var clientPackMenu = new com.kittytalents.inventory.CatPackMenu(11, player.getInventory(), packBuf);
         h.assertTrue(clientPackMenu.getCat() == cat && clientPackMenu.getNumRows() == expectedRows,
                 "CatPackMenu buffer decode should preserve cat and rows=" + expectedRows);
         FriendlyByteBuf badPackBuf = new FriendlyByteBuf(Unpooled.buffer());
         badPackBuf.writeInt(-99999);
+        badPackBuf.writeByte(9);
+        badPackBuf.writeBoolean(false);
         var safeNullPack = new com.kittytalents.inventory.CatPackMenu(12, player.getInventory(), badPackBuf);
         h.assertTrue(safeNullPack.getCat() == null && safeNullPack.getNumRows() == 1,
                 "CatPackMenu should safely handle missing entity");
@@ -213,19 +216,19 @@ public class KittySixZeroGameTests {
                 net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(stationPos)), net.minecraft.core.Direction.UP, h.absolutePos(stationPos), false));
         h.assertTrue(player.containerMenu instanceof com.kittytalents.inventory.KittyWorkStationMenu, "KittyWorkStation should open menu");
 
-        // Null-BE safety for block menus decoded at an air position
+        // A block menu decoded at an air position gets an empty stand-in
         BlockPos airAbs = h.absolutePos(new BlockPos(6, 4, 6));
         FriendlyByteBuf airBuf1 = new FriendlyByteBuf(Unpooled.buffer());
         airBuf1.writeBlockPos(airAbs);
-        h.assertTrue(new com.kittytalents.inventory.KittyHabitatMenu(20, player.getInventory(), airBuf1).getHabitat() == null,
+        h.assertTrue(new com.kittytalents.inventory.KittyHabitatMenu(20, player.getInventory(), airBuf1).getHabitat() != null,
                 "KittyHabitatMenu should tolerate missing BE");
         FriendlyByteBuf airBuf2 = new FriendlyByteBuf(Unpooled.buffer());
         airBuf2.writeBlockPos(airAbs);
-        h.assertTrue(new com.kittytalents.inventory.KittyWorkStationMenu(21, player.getInventory(), airBuf2).getStation() == null,
+        h.assertTrue(new com.kittytalents.inventory.KittyWorkStationMenu(21, player.getInventory(), airBuf2).getStation() != null,
                 "KittyWorkStationMenu should tolerate missing BE");
         FriendlyByteBuf airBuf3 = new FriendlyByteBuf(Unpooled.buffer());
         airBuf3.writeBlockPos(airAbs);
-        h.assertTrue(new com.kittytalents.inventory.TreatOvenMenu(22, player.getInventory(), airBuf3).getOven() == null,
+        h.assertTrue(new com.kittytalents.inventory.TreatOvenMenu(22, player.getInventory(), airBuf3).getOven() != null,
                 "TreatOvenMenu should tolerate missing BE");
 
         // PRODUCER_STICK present in Creative Tab

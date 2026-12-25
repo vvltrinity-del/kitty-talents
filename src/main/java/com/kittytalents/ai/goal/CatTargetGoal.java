@@ -6,8 +6,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -21,7 +19,6 @@ public class CatTargetGoal extends Goal {
     private UUID trackedTargetId;
     private double trackedDistSq = Double.MAX_VALUE;
     private int stalledBehindWallEvals = 0;
-    private final Map<UUID, Long> unreachableUntil = new HashMap<>();
 
     public CatTargetGoal(TalentedCat cat) {
         this.cat = cat;
@@ -48,7 +45,6 @@ public class CatTargetGoal extends Goal {
         evalCooldown = !playerNear ? 15 : (cat.getTarget() != null || cat.getCatMode().isCombatMode() ? 3 : 6);
 
         long now = cat.level().getGameTime();
-        if (!unreachableUntil.isEmpty()) unreachableUntil.entrySet().removeIf(entry -> now >= entry.getValue());
 
         LivingEntity current = cat.getTarget();
         if (current != null && current.isAlive()) {
@@ -57,10 +53,15 @@ public class CatTargetGoal extends Goal {
                 trackedTargetId = current.getUUID();
                 trackedDistSq = distSq;
                 stalledBehindWallEvals = 0;
-            } else if (!cat.getSensing().hasLineOfSight(current) && distSq > 16.0D && distSq >= trackedDistSq - 1.5D) {
-                stalledBehindWallEvals++;
-                if (stalledBehindWallEvals >= 6) {
-                    unreachableUntil.put(current.getUUID(), now + 100L);
+            } else if (!cat.getSensing().hasLineOfSight(current) && distSq > 9.0D) {
+                if (distSq >= trackedDistSq - 0.5D) {
+                    stalledBehindWallEvals++;
+                } else {
+                    trackedDistSq = distSq;
+                    stalledBehindWallEvals = Math.max(0, stalledBehindWallEvals - 1);
+                }
+                if (stalledBehindWallEvals >= 10) {
+                    cat.unreachableTargets.add(current.getUUID(), now, 120);
                     cat.setTarget(null);
                     cat.getNavigation().stop();
                     trackedTargetId = null;
@@ -75,9 +76,8 @@ public class CatTargetGoal extends Goal {
             stalledBehindWallEvals = 0;
         }
 
-        pending = unreachableUntil.isEmpty()
-                ? CatTargeting.findBestTarget(cat)
-                : CatTargeting.findBestTarget(cat, e -> unreachableUntil.containsKey(e.getUUID()));
+        // Skip blacklisted mobs inside the search, so one unreachable mob can't hide every other target.
+        pending = CatTargeting.findBestTarget(cat, e -> cat.unreachableTargets.has(e.getUUID(), now));
         if (pending == null && cat.getTarget() != null && !isStillValid(cat.getTarget())) {
             cat.setTarget(null);
         }

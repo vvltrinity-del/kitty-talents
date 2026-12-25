@@ -22,9 +22,13 @@ import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -36,6 +40,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -111,6 +116,7 @@ public final class KittyTalents implements ModInitializer {
         KTEvents.LIVING_DAMAGE.addListener(NekoNightManager::onLivingDamage);
         KTEvents.LIVING_DAMAGE.addListener(ForgeEvents::onLivingDamage);
         KTEvents.LIVING_DAMAGE.addListener(com.kittytalents.cinematics.CinematicTriggers::onLivingDamage);
+        KTEvents.LIVING_DAMAGE.addListener(EventList.LOWEST, FelineCombatEngine::onLivingDamage);
         KTEvents.LIVING_HURT.addListener(com.kittytalents.core.living.CaptainSquadCombos::onLivingHurt);
         KTEvents.LIVING_KNOCKBACK.addCancellable(RolePromotions::onKnockback);
         KTEvents.LIVING_DEATH.addCancellable(EventList.HIGH, RolePromotions::onDeath);
@@ -137,6 +143,7 @@ public final class KittyTalents implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             var post = new TickEvent.ServerTickEvent.Post(server);
             VanillaRevert.onServerTick(post);
+            TalentEngine.onServerTick(post);
             com.kittytalents.network.PacketConductCat.Pending.onServerTick(post);
             for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
                 ForgeEvents.onPlayerTick(new TickEvent.PlayerTickEvent.Post(p));
@@ -170,15 +177,20 @@ public final class KittyTalents implements ModInitializer {
 
         // ---- players
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ForgeEvents.onPlayerLogin(handler.getPlayer()));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ForgeEvents.onPlayerLogout(handler.getPlayer()));
+        // LEAVE: on the server thread and before the player is saved. DISCONNECT can come from the network thread.
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> ForgeEvents.onPlayerRespawn(player, alive));
+        ServerPlayerEvents.LEAVE.register(ForgeEvents::onPlayerLogout);
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> {
             ForgeEvents.onPlayerChangeDim(player);
             ForgeEvents.onPlayerChangedDimension(player, from, to);
         });
         EntityTrackingEvents.START_TRACKING.register(ForgeEvents::onStartTracking);
         // Waking up: ServerPlayerMixin#kt$wakeUp (it needs stopSleepInBed's arguments, which STOP_SLEEPING lacks).
-        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, be) -> ForgeEvents.onBlockBreak(level, pos, state));
+        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, be) -> ForgeEvents.onBlockBreak(level, player, pos, state));
+        UseItemCallback.EVENT.register((player, level, hand) -> ForgeEvents.asleepInTwine(player) ? InteractionResult.FAIL : InteractionResult.PASS);
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> ForgeEvents.asleepInTwine(player) ? InteractionResult.FAIL : InteractionResult.PASS);
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, side) -> ForgeEvents.asleepInTwine(player) ? InteractionResult.FAIL : InteractionResult.PASS);
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
-                hit == null ? net.minecraft.world.InteractionResult.PASS : ForgeEvents.onEntityInteract(player, entity, hand));
+                hit == null || player.isSpectator() ? InteractionResult.PASS : ForgeEvents.onEntityInteract(player, entity, hand));
     }
 }

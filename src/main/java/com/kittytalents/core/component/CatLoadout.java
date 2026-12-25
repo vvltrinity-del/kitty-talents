@@ -48,6 +48,16 @@ public record CatLoadout(CatRole role, FelineElement element, String slot1, Stri
         return null;
     }
 
+    /** The next ability after {@code current} that no other slot holds (the server refuses the same skill twice). */
+    public static String next(java.util.List<String> ids, String current, java.util.Collection<String> taken) {
+        int at = ids.indexOf(current);
+        for (int i = 1; i <= ids.size(); i++) {
+            String id = ids.get(Math.floorMod(at + i, ids.size()));
+            if (!taken.contains(id)) return id;
+        }
+        return current;
+    }
+
     public void write(FriendlyByteBuf buf) {
         buf.writeEnum(role);
         buf.writeEnum(element);

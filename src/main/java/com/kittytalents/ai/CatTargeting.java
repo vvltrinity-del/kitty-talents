@@ -55,7 +55,8 @@ public final class CatTargeting {
         if (e instanceof Player p) {
             if (cat.isTrusted(p.getUUID()) || p.isCreative() || p.isSpectator()) return true;
         }
-        if (e instanceof TamableAnimal pet && pet.isTame()) {
+        if (e instanceof net.minecraft.world.entity.animal.equine.AbstractHorse horse && horse.isTamed()) return true; // like vanilla wolves
+        if (e instanceof net.minecraft.world.entity.OwnableEntity pet) { // wolves, parrots, other mods' pets
             UUID petOwner = com.kittytalents.util.Owners.uuid(pet);
             if (petOwner != null && (petOwner.equals(cat.getOwnerUUID()) || cat.isTrusted(petOwner))) return true;
         }
@@ -117,7 +118,7 @@ public final class CatTargeting {
             case HUNT -> 16.0D;
             case SEEK_HOSTILES -> 24.0D;
         };
-        if (cat.hasEquippedGun() && r > 0) r = Math.max(r, 24.0D);
+        if (cat.canShoot() && r > 0) r = Math.max(r, 24.0D);
         return r;
     }
 
@@ -146,6 +147,8 @@ public final class CatTargeting {
                 bestScore = s + HYSTERESIS;
             }
         }
+        candidates = new java.util.ArrayList<>(candidates);
+        candidates.sort(java.util.Comparator.comparingDouble(cat::distanceToSqr)); // the nearest get the path searches
         for (LivingEntity c : candidates) {
             if (c == current) continue;
             float s = score(cat, c, trusted);
@@ -157,6 +160,36 @@ public final class CatTargeting {
         return bestScore > MIN_SCORE ? best : null;
     }
 
+    /** What a cat found out about hidden mobs (by entity id), for two seconds. */
+    private static final class Reach {
+        final java.util.Map<Integer, Boolean> known = new java.util.HashMap<>();
+        long forgetAt, searchedAt;
+        int searches;
+    }
+
+    private static final java.util.Map<TalentedCat, Reach> REACH = new java.util.WeakHashMap<>();
+
+    /** A failed path search is the slowest one, and a cave full of mobs meant dozens per check: three a tick, and remembered. */
+    private static boolean canWalkTo(TalentedCat cat, LivingEntity e) {
+        long now = cat.level().getGameTime();
+        Reach reach = REACH.computeIfAbsent(cat, c -> new Reach());
+        if (now >= reach.forgetAt || now < reach.searchedAt) {
+            reach.known.clear();
+            reach.forgetAt = now + 40;
+        }
+        Boolean known = reach.known.get(e.getId());
+        if (known != null) return known;
+        if (reach.searchedAt != now) {
+            reach.searchedAt = now;
+            reach.searches = 0;
+        }
+        if (++reach.searches > 3) return false; // next time
+        var path = cat.getNavigation().createPath(e, 1);
+        boolean ok = path != null && path.canReach();
+        if (ok || SkipList.canLookForPath(cat)) reach.known.put(e.getId(), ok);
+        return ok;
+    }
+
     /** Threat/priority score of {@code e} for this cat (0 = not a valid target). */
     public static float score(TalentedCat cat, LivingEntity e, List<Player> nearbyTrusted) {
         if (e == null || !e.isAlive() || isFriendly(cat, e)) return 0.0F;
@@ -165,7 +198,7 @@ public final class CatTargeting {
         if (policy == TargetPolicy.NONE) return 0.0F;
 
         // Melee-attacking a creeper is suicide; only a gun-wielding cat engages one.
-        if (e instanceof Creeper creeper && (creeper.isIgnited() || creeper.getSwellDir() > 0 || !cat.hasEquippedGun())) {
+        if (e instanceof Creeper creeper && (creeper.isIgnited() || creeper.getSwellDir() > 0 || !cat.canShoot())) {
             return 0.0F;
         }
 
@@ -222,7 +255,7 @@ public final class CatTargeting {
         }
 
         // Base guards without a ranged gun must never wade across rivers or target hole-trapped mobs.
-        if (policy == TargetPolicy.AREA_DEFENSE && !cat.hasEquippedGun()) {
+        if (policy == TargetPolicy.AREA_DEFENSE && !cat.canShoot()) {
             if (com.kittytalents.core.base.BaseTerrainSafety.isEntityInWater(e)) return 0.0F;
             if (guardedBase != null && (com.kittytalents.core.base.BaseTerrainSafety.isTrappedInHoleOrPocket(cat.level(), e, guardedBase, cat)
                     || !com.kittytalents.core.base.BaseDefense.isCachedDryReachable(cat, e))) {
@@ -241,10 +274,7 @@ public final class CatTargeting {
         // Don't proactively lock onto mobs sealed behind solid walls or unreachable rooms.
         boolean hasLos = cat.getSensing().hasLineOfSight(e);
         if (!directThreat && !hasLos && distSq > 16.0D) {
-            var path = cat.getNavigation().createPath(e, 1);
-            if (path == null || !path.canReach()) {
-                return 0.0F;
-            }
+            if (!canWalkTo(cat, e)) return 0.0F;
         }
 
         score += (float) Math.max(0.0D, 30.0D - Math.sqrt(distSq));          // closer is better

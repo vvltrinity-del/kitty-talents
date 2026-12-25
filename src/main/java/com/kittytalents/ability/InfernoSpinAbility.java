@@ -49,7 +49,7 @@ public class InfernoSpinAbility extends CatAbility {
                 e -> com.kittytalents.ai.CatTargeting.canHarm(cat, e))) {
             target.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.IN_FIRE), dmg);
             target.igniteForSeconds(5);
-            FelineStatusEffects.applyStatus(target, FelineStatusType.BURN, 2, BURN.i());
+            FelineStatusEffects.applyStatus(target, FelineStatusType.BURN, 2, BURN.i(), cat);
         }
 
         if (cat.level() instanceof ServerLevel sl) {

@@ -28,4 +28,8 @@ public class CuriosCompat {
         // Minecraft 26.3 build: Curios slots are not read yet (no 26.3 Curios API was available to build against).
         return ItemStack.EMPTY;
     }
+
+    /** Client: opens the Curios screen; nothing to open on 26.3 yet. */
+    public static void openScreen() {
+    }
 }

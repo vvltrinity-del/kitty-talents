@@ -87,6 +87,7 @@ public class KittyWorkStationBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof KittyWorkStationBlockEntity station) {
+            if (player.getMainHandItem().getItem() instanceof com.kittytalents.item.KittyWorkClipboardItem) return InteractionResult.PASS; // the clipboard binds its cat
             if (!level.isClientSide() && player instanceof ServerPlayer sp) {
                 com.kittytalents.platform.menu.Menus.open(sp, new SimpleMenuProvider(
                         (id, inv, p) -> new KittyWorkStationMenu(id, inv, station),

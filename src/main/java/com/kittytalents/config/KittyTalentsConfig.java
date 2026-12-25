@@ -21,6 +21,8 @@ public class KittyTalentsConfig {
         public final ConfigSpec.IntValue whistleRadius;
         public final ConfigSpec.BooleanValue friendlyFire;
         public final ConfigSpec.BooleanValue immortalCats;
+        public final ConfigSpec.IntValue kittenSeconds;
+        public final ConfigSpec.IntValue incubatorSeconds;
 
         // Work & Automation Config (2.0)
         public final ConfigSpec.BooleanValue allowWorkerBlockBreaking;
@@ -28,7 +30,6 @@ public class KittyTalentsConfig {
         public final ConfigSpec.IntValue maxWorkersPerPlayer;
         public final ConfigSpec.IntValue maxWorkersPerStation;
         public final ConfigSpec.IntValue maxStationRadius;
-        public final ConfigSpec.BooleanValue workerChunkLoading;
         public final ConfigSpec.IntValue habitatFePerTick;
         public final ConfigSpec.BooleanValue rancherCulling;
         public final ConfigSpec.IntValue rancherAnimalCap;
@@ -57,6 +58,10 @@ public class KittyTalentsConfig {
                     .define("friendlyFire", false);
             immortalCats = builder.comment("If true, lethal damage incapacitates cats instead of deleting them.")
                     .define("immortalCats", true);
+            kittenSeconds = builder.comment("Seconds between two cats breeding and the kitten being born (0 = at once). Counts only while the mother is loaded.")
+                    .defineInRange("kittenSeconds", 300, 0, 86400);
+            incubatorSeconds = builder.comment("Seconds the Kitten Incubator needs for one kitten.")
+                    .defineInRange("incubatorSeconds", 300, 1, 86400);
             builder.pop();
 
             builder.push("work");
@@ -70,10 +75,8 @@ public class KittyTalentsConfig {
                     .defineInRange("maxWorkersPerStation", 2, 1, 8);
             maxStationRadius = builder.comment("Maximum allowed work area radius around a Kitty Work Station.")
                     .defineInRange("maxStationRadius", 32, 4, 64);
-            workerChunkLoading = builder.comment("Whether clocked-in worker cats keep their station chunk loaded.")
-                    .define("workerChunkLoading", false);
             habitatFePerTick = builder.comment("FE/t consumed by Kitty Habitat 2.0 for up to +100% speed boost.")
-                    .defineInRange("habitatFePerTick", 20, 1, 500);
+                    .defineInRange("habitatFePerTick", 40, 1, 500);
             rancherCulling = builder.comment("Whether Rancher cats cull surplus adult animals above rancherAnimalCap.")
                     .define("rancherCulling", false);
             rancherAnimalCap = builder.comment("Maximum animals per species in a Rancher work area.")
@@ -86,7 +89,7 @@ public class KittyTalentsConfig {
             catGunDamageMultiplier = builder.comment("Base multiplier applied to TacZ bullets fired by Talented Cats.")
                     .defineInRange("catGunDamageMultiplier", 1.0D, 0.1D, 10.0D);
             requireArmoryRankForGuns = builder.comment("Minimum Cat Armory talent rank required to equip and fire TacZ guns.")
-                    .defineInRange("requireArmoryRankForGuns", 3, 0, 5);
+                    .defineInRange("armoryRankForGuns", 1, 0, 5); // a new name: the old option did nothing, and files still hold its 3
             catBallisticReductionCap = builder.comment("Maximum fraction of incoming gunfire damage that Feline Armor can mitigate.")
                     .defineInRange("catBallisticReductionCap", 0.70D, 0.0D, 0.95D);
             builder.pop();

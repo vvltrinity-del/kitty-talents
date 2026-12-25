@@ -43,17 +43,20 @@ public final class CatBrain {
         g.addGoal(SAFETY, new CatDownedSafetyGoal(cat));
 
         g.addGoal(ORDERS, new SitWhenOrderedToGoal(cat) {
-            @Override public boolean canUse() { return super.canUse() && !cat.isTwined(); }
-            @Override public boolean canContinueToUse() { return super.canContinueToUse() && !cat.isTwined(); }
+            // The vanilla goal also sits a cat down whose owner is offline or in another dimension; guards and workers have to go on.
+            @Override public boolean canUse() { return cat.isOrderedToSit() && super.canUse() && !cat.isTwined() && !CatRestOnBedGoal.sleepsWhileSitting(cat); }
+            @Override public boolean canContinueToUse() { return super.canContinueToUse() && !cat.isTwined() && !CatRestOnBedGoal.sleepsWhileSitting(cat); }
         });
         g.addGoal(ORDERS, new CatRetreatGoal(cat));
 
-        g.addGoal(POUNCE, new CatPounceGoal(cat));
-        g.addGoal(COMBAT, new CatStalkGoal(cat));   // creep up on unaware targets until in pounce range
+        CatPounceGoal pounce = new CatPounceGoal(cat);
+        CatStalkGoal stalk = new CatStalkGoal(cat);
+        g.addGoal(POUNCE, pounce);
+        g.addGoal(COMBAT, stalk);   // creep up on unaware targets until in pounce range
         g.addGoal(COMBAT, new CatDodgeGoal(cat));   // no control flags: instant dodge impulse
         g.addGoal(COMBAT, new CatGunAttackGoal(cat, 1.25D, 8.0F, 22.0F));
 
-        g.addGoal(MELEE, new CatMeleeGoal(cat));
+        g.addGoal(MELEE, new CatMeleeGoal(cat, pounce, stalk));
         g.addGoal(MELEE, new UseAbilityGoal(cat));
 
         g.addGoal(COMMAND, new CatFollowGoal(cat));

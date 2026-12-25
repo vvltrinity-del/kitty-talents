@@ -18,6 +18,7 @@ import java.util.List;
 public class CatCreeperWardenGoal extends Goal {
     private final TalentedCat cat;
     private int hissTimer = 0;
+    private int ticks;
 
     public CatCreeperWardenGoal(TalentedCat cat) {
         this.cat = cat;
@@ -39,7 +40,8 @@ public class CatCreeperWardenGoal extends Goal {
             hissTimer--;
         }
 
-        if (cat.tickCount % 10 != 0) {
+        // Counted here: goals tick every second tick, so tickCount % 10 never came out for half of all cats.
+        if (++ticks % 5 != 0) {
             return;
         }
 

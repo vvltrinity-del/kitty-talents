@@ -20,9 +20,9 @@ Seven tabs, in a wood-and-leather style. Switch tabs with the mouse, **Ctrl+Tab*
 
 | Tab | What it does |
 |---|---|
-| **Home** | Portrait with level, HP, XP, Energy and the bond bar. Personality, behaviour mode and job, Sit, Kitty Pack, Whistle, TWINE. Rename and co-owners. |
+| **Home** | Portrait with level, HP, XP, Energy and the bond bar. Personality, behaviour mode and job, Sit, Whistle, TWINE. Rename and co-owners. |
 | **Talents** | Every talent with rank pips, its description, its mastery perk and the TRAIN button. Respec. |
-| **Gear** | Weapon, accessory, tool, four armor pieces, three cosmetics, with your inventory underneath. Drag items in and out, or shift-click to move one. |
+| **Gear** | Weapon, accessory, tool, four armor pieces, three cosmetics, with your inventory underneath. Drag items in and out, or shift-click to move one. Opens the Kitty Pack. |
 | **Style** | Collar colour, skin (built-in and from packs), and the breeding codex. |
 | **Stats** | Lifetime records: kills, damage, distance, food, blocks mined and more. Sneak + right-click with Coal to wipe them. |
 | **Combat** | Role, element, the four Twine ability slots and loadout presets. |
@@ -58,6 +58,8 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
 
 - **Jobs** (Work mode): Farmer, Lumberjack, Miner, Rancher, Courier, Sorter, Fisher and Collector.
   A job only runs while the cat is clocked in.
+- **Kittens take time:** about five minutes, bred or from the Kitten Incubator (`kittenSeconds`, `incubatorSeconds` in the config).
+- **Touchscreens:** the paw button in the inventory opens tap buttons for everything that needs a key.
 - **Production tiers:** Standard, Coal, Copper, Iron, Gold, Lapis, Redstone, Emerald, Diamond and Netherite. Breeding two
   cats of the same tier gives the next tier. Higher tiers are tougher and hit harder.
 - **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
@@ -130,6 +132,6 @@ and the Gunsmith job has nothing to do. Modded armor and resource-pack retexture
 
 ## Installing
 
-Build with `./gradlew build` (JDK 25) and put `build/libs/kittytalents-fabric-26.3-6.1.2+fabric.jar` in your `mods` folder with
+Build with `./gradlew build` (JDK 25) and put `build/libs/kittytalents-fabric-26.3-6.1.3+fabric.jar` in your `mods` folder with
 Fabric Loader 0.19.5 or newer and Fabric API for Minecraft 26.3. Server and clients must run the same build. Worlds from older Minecraft versions are not supported.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

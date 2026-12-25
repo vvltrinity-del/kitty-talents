@@ -171,7 +171,7 @@ public class FelineCombatEngine {
                 enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2));
 
                 // Apply cat's primary element
-                FelineStatusEffects.applyElementStatus(enemy, cat.getPrimaryElement(), 1, 80);
+                FelineStatusEffects.applyElementStatus(enemy, cat.getPrimaryElement(), 1, 80, cat);
                 if (com.kittytalents.talent.effect.TalentEngine.isMastered(cat, Talents.POUNCE)) {
                     // Pounce Training mastery "Apex Pounce": landings stun.
                     enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 4));
@@ -207,8 +207,9 @@ public class FelineCombatEngine {
                 cancel = true;
 
                 long perfectDodgeEnd = cat.combat().perfectDodgeEnd;
-                if (gameTime <= perfectDodgeEnd) {
-                    // PERFECT DODGE!
+                // An attack, not fire or cactus, and only the first one: each reward is 25 Energy.
+                if (gameTime <= perfectDodgeEnd && event.getSource().getEntity() instanceof LivingEntity) {
+                    cat.combat().perfectDodgeEnd = -1;
                     handlePerfectDodge(cat, event.getSource().getEntity());
                 } else {
                     cat.playSound(ModSounds.CAT_DODGE.get(), 0.8F, 1.2F);
@@ -218,7 +219,7 @@ public class FelineCombatEngine {
 
             // Passive dodge from Feline Reflexes talent (R8)
             // 5.0: Reflexes parries melee only; projectiles are Feline Agility's job.
-            int reflexesLvl = event.getSource().isDirect() == false ? 0 : cat.getTalentLevel(Talents.FELINE_REFLEXES);
+            int reflexesLvl = event.getSource().isDirect() == false || !(event.getSource().getDirectEntity() instanceof LivingEntity) ? 0 : cat.getTalentLevel(Talents.FELINE_REFLEXES);
             if (reflexesLvl > 0) {
                 float passiveDodgeChance = reflexesLvl * com.kittytalents.talent.TalentTuning.REFLEX_DODGE_PER_RANK.f(); // up to 35%
                 if (cat.getRandom().nextFloat() < passiveDodgeChance) {
@@ -303,10 +304,15 @@ public class FelineCombatEngine {
             }
         }
 
+        // Fighting, by claw or by ability: Energy comes back at the slower rate.
+        if (attackerEntity instanceof TalentedCat fighter && fighter != victim) fighter.resetOutOfCombatTicks();
+        if (victim instanceof TalentedCat fighter && attackerEntity != null) fighter.resetOutOfCombatTicks();
+
         // 3. Cat Attacker Combat Logic
         // Only the cat's own hits (claws, bites, its direct strikes). Ability damage is credited to the cat for kills
         // and XP (CatDamage) but is not a claw: no combo, crit, role or element bonus on top of the ability's numbers.
-        if (attackerEntity instanceof TalentedCat cat && source.getDirectEntity() == cat && !cat.level().isClientSide()) {
+        if (attackerEntity instanceof TalentedCat cat && source.getDirectEntity() == cat && !cat.level().isClientSide()
+                && !source.is(net.minecraft.world.damagesource.DamageTypes.THORNS)) { // reflected damage is no claw either
             float damage = event.getAmount();
             long gameTime = cat.level().getGameTime();
 
@@ -315,16 +321,21 @@ public class FelineCombatEngine {
             long comboExpiry = cat.combat().comboExpiry;
             int step = cat.combat().comboStep;
 
-            boolean inComboWindow = (gameTime <= comboExpiry && gameTime >= lastAttack + 4);
+            // A second hit of the same strike (Dual Strike, several foes at once) has the strike's step, but earns no Energy.
+            boolean sameStrike = step > 0 && gameTime >= lastAttack && gameTime < lastAttack + 4 && gameTime <= comboExpiry;
+            boolean inComboWindow = !sameStrike && gameTime <= comboExpiry && gameTime >= lastAttack + 4;
             if (inComboWindow) {
                 step = (step % 4) + 1;
-            } else {
+            } else if (!sameStrike) {
                 step = 1;
             }
 
-            cat.combat().comboStep = step;
-            cat.combat().lastAttackTime = gameTime;
-            cat.combat().comboExpiry = gameTime + 35; // 1.75s combo window
+            if (!sameStrike) {
+                cat.combat().comboStep = step;
+                cat.combat().lastAttackTime = gameTime;
+                cat.combat().comboExpiry = gameTime + 35; // 1.75s combo window
+                FelineEnergyEngine.restoreEnergy(cat, switch (step) { case 1 -> 3; case 2 -> 5; case 3 -> 7; default -> 15; });
+            }
 
             // Check for Perfect Attack Timing Window (between 8 and 18 ticks)
             boolean perfectTiming = inComboWindow && (gameTime - lastAttack >= 8 && gameTime - lastAttack <= 18);
@@ -341,24 +352,20 @@ public class FelineCombatEngine {
             switch (step) {
                 case 1 -> {
                     cat.playSound(SoundEvents.PLAYER_ATTACK_WEAK, 0.7F, 1.2F);
-                    FelineEnergyEngine.restoreEnergy(cat, 3);
                 }
                 case 2 -> {
                     damage *= 1.10F;
                     cat.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 1.3F);
-                    FelineEnergyEngine.restoreEnergy(cat, 5);
                 }
                 case 3 -> {
                     damage *= 1.20F;
                     cat.playSound(SoundEvents.FOX_BITE, 0.9F, 1.2F);
-                    FelineStatusEffects.applyStatus(victim, FelineStatusType.BLEED, 1, 60);
-                    FelineEnergyEngine.restoreEnergy(cat, 7);
+                    FelineStatusEffects.applyStatus(victim, FelineStatusType.BLEED, 1, 60, cat);
                 }
                 case 4 -> {
                     // Heavy Claw Finisher
                     damage *= 1.40F;
                     cat.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
-                    FelineEnergyEngine.restoreEnergy(cat, 15);
                     if (cat.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY() + 0.4, victim.getZ(), 1, 0, 0, 0, 0);
                     }
@@ -401,11 +408,11 @@ public class FelineCombatEngine {
             if (elemMult > 1.0F) {
                 // Super effective!
                 cat.playSound(SoundEvents.ARROW_HIT_PLAYER, 0.8F, 1.5F);
-                FelineStatusEffects.applyElementStatus(victim, catElem, 2, 100);
+                FelineStatusEffects.applyElementStatus(victim, catElem, 2, 100, cat);
             } else if (elemMult < 1.0F) {
                 cat.playSound(SoundEvents.SHIELD_BLOCK.value(), 0.6F, 1.8F);
             } else if (catElem != FelineElement.PHYSICAL) {
-                FelineStatusEffects.applyElementStatus(victim, catElem, 1, 60);
+                FelineStatusEffects.applyElementStatus(victim, catElem, 1, 60, cat);
             }
 
             // E) Feline Berserker Lifesteal (R8)
@@ -420,9 +427,7 @@ public class FelineCombatEngine {
 
             // F) Neko Night Combat Scaling for Cat (Bonus Energy & Combat XP)
             if (isNekoNight(cat.level()) && victim instanceof net.minecraft.world.entity.monster.Monster) {
-                // Hostile mobs have 25% extra resistance
-                damage *= 0.80F;
-                // Cats earn bonus Energy (XP gain is not implemented yet; see OVERHAUL_PLAN progression item)
+                // (Its damage numbers are in NekoNightManager.) Cats earn bonus Energy (XP gain is not implemented yet; see OVERHAUL_PLAN progression item)
                 FelineEnergyEngine.restoreEnergy(cat, 10);
                 if (cat.level() instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.SOUL, cat.getX(), cat.getY() + 0.6, cat.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
@@ -431,13 +436,21 @@ public class FelineCombatEngine {
 
             event.setAmount(damage);
         } else if (attackerEntity instanceof net.minecraft.world.entity.monster.Monster && (victim instanceof TalentedCat || victim instanceof Player)) {
-            // Neko Night Combat Scaling for Hostiles (+30% attack damage)
             if (isNekoNight(victim.level())) {
-                event.setAmount(event.getAmount() * 1.30F);
                 if (victim.level() instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, victim.getX(), victim.getY() + 0.5, victim.getZ(), 6, 0.2, 0.2, 0.2, 0.05);
                 }
             }
+        }
+    }
+
+    /** Mouser mastery "Exterminator": pests die in one hit, whatever role, element, armor or Neko Night make of it. */
+    public static void onLivingDamage(com.kittytalents.platform.event.LivingDamageEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (event.getSource().getEntity() instanceof TalentedCat cat && event.getSource().getDirectEntity() == cat && !cat.level().isClientSide()
+                && event.getAmount() > 0 && com.kittytalents.ai.CatTargeting.isPest(victim)
+                && com.kittytalents.talent.effect.TalentEngine.isMastered(cat, Talents.MOUSER)) {
+            event.setAmount(Math.max(event.getAmount(), victim.getHealth() + victim.getAbsorptionAmount() + 1.0F));
         }
     }
 

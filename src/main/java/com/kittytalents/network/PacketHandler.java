@@ -23,7 +23,7 @@ import java.util.function.Function;
  * wire id, so append new packets at the end. Bump {@link #PROTOCOL_VERSION} whenever a packet's format changes.
  */
 public class PacketHandler {
-    private static final int PROTOCOL_VERSION = 6; // 5: Minecraft 26.3; 6: 6.0 cinematics/emotes + 6.1 conduct list
+    private static final int PROTOCOL_VERSION = 7; // 5: Minecraft 26.3; 6: 6.0 cinematics/emotes + 6.1 conduct list; 7: 6.1.3
 
     public static final CustomPacketPayload.Type<Payload> TO_SERVER =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "main_c2s"));
@@ -91,6 +91,8 @@ public class PacketHandler {
         toServer(PacketPromoteRole.class, PacketPromoteRole::new);
         toClient(PacketCinematicEvent.class, PacketCinematicEvent::new);
         toServer(PacketCatEmote.class, PacketCatEmote::new);
+        toClient(PacketSyncAbilityCooldowns.class, PacketSyncAbilityCooldowns::new);
+        toClient(PacketTwinePosition.class, PacketTwinePosition::new);
     }
 
     private static <T extends PacketBase> void toServer(Class<T> type, Function<FriendlyByteBuf, T> decoder) {
@@ -143,9 +145,13 @@ public class PacketHandler {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) sendToPlayer(message, p);
     }
 
+    public static void sendTo(ServerPlayer player, PacketBase message) {
+        sendToPlayer(message, player);
+    }
+
     /** To every player in the same dimension within {@code radius} blocks of {@code center}. */
     public static <MSG extends PacketBase> void sendNear(net.minecraft.world.entity.Entity center, double radius, MSG message) {
-        if (!(center.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        if (center == null || !(center.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
         double rSq = radius * radius;
         for (ServerPlayer p : sl.players()) {
             if (p.distanceToSqr(center) <= rSq) {

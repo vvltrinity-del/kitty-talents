@@ -50,7 +50,7 @@ public class KittyProducerStickGameTests {
 
     /** Top-level keys that legitimately differ after a rebuild: where the cat stands, and its generation. */
     private static final Set<String> MOVED_KEYS = Set.of("Pos", "Motion", "Rotation", "FallDistance", "fall_distance", "Fire", "OnGround",
-            "PortalCooldown", CatDirectory.KEY_GENERATION);
+            "PortalCooldown", "ModeAnchor", CatDirectory.KEY_GENERATION);
 
     private static TalentedCat ownedCat(GameTestHelper h, Player owner, BlockPos rel) {
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), rel);

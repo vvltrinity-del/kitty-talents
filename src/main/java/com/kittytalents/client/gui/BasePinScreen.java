@@ -33,7 +33,12 @@ public class BasePinScreen extends Screen {
         rebuildWidgets();
     }
 
-    private int visibleRows() { return Math.max(1, (ph - 64) / ROW_H); }
+    /** The help text, wrapped to the panel; the list moves down for it. */
+    private List<net.minecraft.util.FormattedCharSequence> help = List.of();
+
+    private int listTop() { return py + 40 + Math.max(0, help.size() - 1) * 9; }
+
+    private int visibleRows() { return Math.max(1, (ph - 64 - Math.max(0, help.size() - 1) * 9) / ROW_H); }
 
     @Override
     protected void init() {
@@ -41,9 +46,10 @@ public class BasePinScreen extends Screen {
         ph = Math.min(230, height - 20);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
+        help = font.split(KTText.t("base_pin.subtitle", "Right-click two corners to add a base. Sneak-click a cat, then a block, for a guard post."), pw - 24);
         List<PacketSyncBaseAreas.Entry> list = ClientBaseAreas.entries();
         scroll = Math.max(0, Math.min(scroll, list.size() - visibleRows()));
-        int y = py + 40;
+        int y = listTop();
         for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
             var e = list.get(i);
             int id = e.area().id();
@@ -83,13 +89,13 @@ public class BasePinScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         KTTheme.frame(g, px, py, pw, ph);
         KTTheme.banner(g, font, px + 6, py + 6, pw - 12, 16, title);
-        g.centeredText(font, KTText.t("base_pin.subtitle", "Right-click two corners to add a base. Sneak-click a cat, then a block, for a guard post."), px + pw / 2, py + 25, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
-        KTTheme.inset(g, px + 8, py + 36, pw - 16, ph - 44);
+        for (int i = 0; i < help.size(); i++) g.centeredText(font, help.get(i), px + pw / 2, py + 25 + i * 9, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
+        KTTheme.inset(g, px + 8, listTop() - 4, pw - 16, py + ph - 8 - (listTop() - 4));
         List<PacketSyncBaseAreas.Entry> list = ClientBaseAreas.entries();
         if (list.isEmpty()) {
-            g.centeredText(font, KTText.t("base_pin.none", "No bases yet."), px + pw / 2, py + 52, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
+            g.centeredText(font, KTText.t("base_pin.none", "No bases yet."), px + pw / 2, listTop() + 12, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         }
-        int y = py + 40;
+        int y = listTop();
         int textW = pw - 12 - 4 * 52 - 22;
         for (int i = scroll; i < Math.min(list.size(), scroll + visibleRows()); i++) {
             var e = list.get(i);
@@ -101,6 +107,18 @@ public class BasePinScreen extends Screen {
             y += ROW_H;
         }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
+    }
+
+    private final com.kittytalents.client.gui.theme.DragScroll drag = new com.kittytalents.client.gui.theme.DragScroll();
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
+        if (button != 0 || !(mouseY >= listTop())) return super.mouseDragged(event, dragX, dragY);
+        int rows = drag.rows(dragY, ROW_H);
+        for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
+        return true;
     }
 
     @Override

@@ -45,7 +45,6 @@ public final class RolePromotions {
     private static final class State {
         int carryStacks;
         boolean nextCrit;
-        long guardianReadyAt;
     }
 
     private static final Map<TalentedCat, State> STATE = new WeakHashMap<>();
@@ -56,7 +55,7 @@ public final class RolePromotions {
 
     /** The promotion name key for a role ("promotion.kittytalents.dps"), shown in the Combat tab. */
     public static String key(CatRole role) {
-        return "promotion.kittytalents." + role.name().toLowerCase();
+        return "promotion.kittytalents." + role.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static boolean is(TalentedCat cat, CatRole role) {
@@ -188,12 +187,13 @@ public final class RolePromotions {
                 cat.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, false, false));
             }
         }
+        // /kill and the void are final: saving someone in the void only spends the recharge
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return cancel;
         if (dead instanceof Player owner && dead.level() instanceof ServerLevel sl) {
             for (TalentedCat cat : sl.getEntitiesOfClass(TalentedCat.class, owner.getBoundingBox().inflate(32.0D),
                     c -> c.isPromoted() && c.getCatRole() == CatRole.HEALER && !c.isIncapacitated() && c.isOwnedBy(owner))) {
-                State st = state(cat);
-                if (sl.getGameTime() < st.guardianReadyAt) continue;
-                st.guardianReadyAt = sl.getGameTime() + 6000;
+                if (sl.getGameTime() < cat.combat().guardianReadyAt) continue;
+                cat.combat().guardianReadyAt = sl.getGameTime() + 6000;
                 cancel = true;
                 owner.setHealth(owner.getMaxHealth() * 0.4F);
                 owner.removeAllEffects();

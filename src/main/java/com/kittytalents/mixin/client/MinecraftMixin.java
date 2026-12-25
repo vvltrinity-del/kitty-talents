@@ -12,14 +12,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MinecraftMixin {
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void kt$onStartAttack(CallbackInfoReturnable<Boolean> cir) {
-        if (TwineInput.onAttackKey()) {
+        if (TwineInput.onClickKey()) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void kt$onStartUseItem(CallbackInfo ci) {
-        if (TwineInput.onUseKey()) {
+        if (TwineInput.onClickKey()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "pickBlockOrEntity", at = @At("HEAD"), cancellable = true)
+    private void kt$onPickBlock(CallbackInfo ci) {
+        if (TwineInput.onClickKey()) {
             ci.cancel();
         }
     }

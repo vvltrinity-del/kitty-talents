@@ -70,7 +70,10 @@ public class CatScratcherBlock extends Block {
             List<TalentedCat> nearbyCats = level.getEntitiesOfClass(
                     TalentedCat.class,
                     new AABB(pos).inflate(10.0D),
-                    cat -> !cat.isIncapacitated()
+                    // Yours or nobody's, and not in the middle of something
+                    cat -> !cat.isIncapacitated() && (cat.isOwnedBy(player) || cat.isTrusted(player) || !cat.isTame())
+                            && !cat.isOrderedToSit() && !cat.isSleeping() && !cat.isTwined() && cat.getTarget() == null
+                            && cat.getCatMode() != com.kittytalents.entity.CatMode.WORK && cat.getCatMode() != com.kittytalents.entity.CatMode.GUARD
             );
             for (TalentedCat cat : nearbyCats) {
                 cat.getNavigation().moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 1.2D);

@@ -15,6 +15,7 @@
     "client.LocalPlayerMixin",
     "client.MinecraftMixin",
     "client.CameraMixin",
+    "client.ScreenEffectRendererMixin",
     "client.LivingEntityRendererMixin"
   ],
   "injectors": {

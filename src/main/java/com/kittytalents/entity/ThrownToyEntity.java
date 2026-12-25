@@ -35,24 +35,53 @@ public class ThrownToyEntity extends ThrowableItemProjectile {
         return ModItems.YARN_BALL.get();
     }
 
+    /** A toy that hit a block stays there until a cat takes it, or turns back into an item after 30 seconds. */
+    private boolean landed;
+    private static final int LANDED_TICKS = 600;
+
+    public boolean hasLanded() { return landed; }
+
     @Override
     protected void onHit(HitResult hitResult) {
         super.onHit(hitResult);
-        if (!this.level().isClientSide()) {
+        if (this.level().isClientSide()) return;
+        if (hitResult.getType() == HitResult.Type.BLOCK) {
+            // Projectiles are never "on the ground"; left alone it kept its small downward speed and sank through the floor.
+            landed = true;
+            var at = hitResult.getLocation();
+            this.setPos(at.x, at.y, at.z);
+            this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            this.setNoGravity(true);
+            this.needsSync = true;
+        } else {
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.2D, 0.1D, 0.2D));
         }
     }
 
     @Override
     public void tick() {
-        super.tick();
-        if (this.onGround()) {
-            groundTicks++;
-            // If untouched for 30 seconds (600 ticks), drop as an item entity
-            if (groundTicks > 600 && !this.level().isClientSide()) {
-                this.level().addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), this.getItem()));
+        if (landed) {
+            this.baseTick();
+            if (!this.level().isClientSide() && ++groundTicks > LANDED_TICKS) {
+                this.level().addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getY() + 0.1D, this.getZ(), this.getItem()));
                 this.discard();
             }
+            return;
         }
+        super.tick();
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Landed", landed);
+        tag.putInt("GroundTicks", groundTicks);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag) {
+        super.readAdditionalSaveData(tag);
+        landed = tag.getBooleanOr("Landed", false);
+        groundTicks = tag.getIntOr("GroundTicks", 0);
     }
 }

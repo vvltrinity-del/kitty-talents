@@ -2,11 +2,11 @@
 
 > **Minecraft 26.3 (Wilderness Bound) · Fabric · Java 25.** Branch `mc-26.3-fabric`. `main` is the 1.21.1 version.
 
-This is a Fabric 26.3 port of **Kitty Talents 6.1.2**. The talents, worker jobs, combat, Twine, cat care, blocks,
+This is a Fabric 26.3 port of **Kitty Talents 6.1.3**. The talents, worker jobs, combat, Twine, cat care, blocks,
 companion screens, cinematics, Producer Stick recovery and modded armor rendering match the main version; the loader layer uses
 Fabric API and small platform shims under `com.kittytalents.platform`.
 
-## What's included up to 6.1.2
+## What's included up to 6.1.3
 
 - **5.1–5.3:** Smelter Upgrade (`upgrade_smelter`), habitat catalysts and multi-output rolling, morning gift guards, portal follower transfer, `GUARD_BASE` patrol/perch/defense AI, `CARE`/`RESET_STATS` co-owner permissions, Advanced Netherite cat armor textures, and improved Habitat screen energy bar and tooltips.
 - **6.0–6.0.1:** Cinematics, Impact Frames, Cutscene Director, Cat Emotes (`H` key + `/ktcinematics`, `/ktemote`), Tactical Visor / Kitsune Mask / Combat Bandana accessories, Captain Focus-Fire squad combos, wall-safe targeting, smooth AI speed easing, Nine Lives / Guardian Revive triggers, and packet title clamping.
@@ -18,11 +18,12 @@ Fabric API and small platform shims under `com.kittytalents.platform`.
 - **6.1.1:** fixes for port bugs the 26.3 GameTests found (Producer Stick Rebuild on loaded cats, hit cooldown and dodge, kitten hitbox, Habitat extras, never-cast ability cooldowns); see `docs/CHANGELOG_6.1.1.md`.
 - **6.1.2:** modded armor is the hand-made cat armor in that set's own colours (`CatArmorRecolor`), Neko Night buffs end at
   sunrise, blocks respond to an empty hand, safer menus, whole-body emotes; see `docs/CHANGELOG_6.1.2.md`.
+- **6.1.3:** the bug hunt and playtest fixes, kittens take time, tap buttons; see `docs/CHANGELOG_6.1.3.md`.
 
 ## Build
 
 ```
-JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-6.1.2+fabric.jar
+JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-6.1.3+fabric.jar
 ./gradlew runServer                       # dev server in run-server/
 ./gradlew runGameTestServer               # the GameTest suite (report in run-gametest/)
 ```

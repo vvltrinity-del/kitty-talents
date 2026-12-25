@@ -30,6 +30,9 @@ public final class CatCombatState {
     /** Game time at which the Nine Lives instant revive is available again. */
     private long nineLivesReadyAt = 0L;
 
+    /** Game time at which a Guardian of Light can save its owner again. */
+    public long guardianReadyAt;
+
     // ---- Transient scratch state (was wrongly persisted in Forge data before schema 1) ----
     public long dodgeEnd, perfectDodgeEnd;
     public int comboStep;
@@ -65,6 +68,17 @@ public final class CatCombatState {
 
     /** Far enough in the past that any cooldown is over; small enough that adding a cooldown never overflows. */
     public static final long NEVER_CAST = Long.MIN_VALUE / 4;
+    public net.minecraft.nbt.CompoundTag writeCooldowns() {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        cooldowns.forEach(tag::putLong);
+        return tag;
+    }
+
+    public void readCooldowns(net.minecraft.nbt.CompoundTag tag) {
+        cooldowns.clear();
+        for (String id : tag.keySet()) cooldowns.put(id, tag.getLongOr(id, 0L));
+    }
+
     public void setCooldown(String abilityId, long gameTime) {
         if (abilityId != null) cooldowns.put(abilityId.toLowerCase(Locale.ROOT), gameTime);
     }
@@ -87,6 +101,7 @@ public final class CatCombatState {
         tag.putString("AbilitySlot3", slot3);
         tag.putString("AbilityUltimate", ultimate);
         tag.putLong("NineLivesReadyAt", nineLivesReadyAt);
+        tag.putLong("GuardianReadyAt", guardianReadyAt);
         if (!cooldowns.isEmpty()) {
             CompoundTag cds = new CompoundTag();
             cooldowns.forEach(cds::putLong);
@@ -103,6 +118,7 @@ public final class CatCombatState {
         if (tag.contains("AbilitySlot3")) setSlot3(tag.getStringOr("AbilitySlot3", ""));
         if (tag.contains("AbilityUltimate")) setUltimate(tag.getStringOr("AbilityUltimate", ""));
         nineLivesReadyAt = tag.getLongOr("NineLivesReadyAt", 0L);
+        guardianReadyAt = tag.getLongOr("GuardianReadyAt", 0L);
         cooldowns.clear();
         CompoundTag cds = tag.getCompoundOrEmpty(CatSchema.KEY_ABILITY_COOLDOWNS);
         for (String id : cds.keySet()) cooldowns.put(id, cds.getLongOr(id, 0L));

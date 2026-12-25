@@ -15,9 +15,16 @@ public class KittyWorkStationMenu extends AbstractContainerMenu {
     private final KittyWorkStationBlockEntity station;
     private final ContainerLevelAccess access;
 
+    /** The client may not have the block (yet): a stand-in keeps the screen from crashing until it closes. */
+    private static KittyWorkStationBlockEntity at(Inventory inv, net.minecraft.core.BlockPos pos) {
+        if (inv.player.level().getBlockEntity(pos) instanceof KittyWorkStationBlockEntity be) return be;
+        KittyWorkStationBlockEntity empty = new KittyWorkStationBlockEntity(pos, com.kittytalents.registry.ModBlocks.KITTY_WORK_STATION.get().defaultBlockState());
+        empty.setLevel(inv.player.level());
+        return empty;
+    }
+
     public KittyWorkStationMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
-        this(containerId, playerInventory,
-                playerInventory.player.level().getBlockEntity(buf.readBlockPos()) instanceof KittyWorkStationBlockEntity be ? be : null);
+        this(containerId, playerInventory, at(playerInventory, buf.readBlockPos()));
     }
 
     public KittyWorkStationMenu(int containerId, Inventory playerInventory, KittyWorkStationBlockEntity station) {
@@ -88,6 +95,7 @@ public class KittyWorkStationMenu extends AbstractContainerMenu {
             } else {
                 slot.setChanged();
             }
+            station.contentsChanged(); // moving part of a stack changes it in place
         }
         return itemstack;
     }

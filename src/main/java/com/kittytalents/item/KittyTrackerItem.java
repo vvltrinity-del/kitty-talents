@@ -66,10 +66,10 @@ public class KittyTrackerItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    private String getDirectionString(double px, double pz, double cx, double cz) {
+    public static String getDirectionString(double px, double pz, double cx, double cz) {
         double dx = cx - px;
         double dz = cz - pz;
-        double angle = Math.toDegrees(Math.atan2(dz, dx)) - 90.0D;
+        double angle = Math.toDegrees(Math.atan2(dz, dx)) + 90.0D;
         if (angle < 0) angle += 360.0D;
 
         if (angle >= 337.5 || angle < 22.5) return "North (↑)";

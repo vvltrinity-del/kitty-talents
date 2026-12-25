@@ -37,42 +37,14 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
     }
 
     @Override
-    protected Predicate<ItemStack> getKeepInPackPredicate() {
-        return stack -> {
-            if (stack.isEmpty()) return false;
-            if (stack.is(Items.BONE_MEAL)) return true;
-            if (stack.is(Items.WHEAT_SEEDS) || stack.is(Items.BEETROOT_SEEDS) || stack.is(Items.MELON_SEEDS)
-                    || stack.is(Items.PUMPKIN_SEEDS) || stack.is(Items.TORCHFLOWER_SEEDS) || stack.is(Items.PITCHER_POD)
-                    || stack.is(Items.COCOA_BEANS) || stack.is(Items.NETHER_WART)) {
-                return true;
-            }
-            // For planting crops (carrots/potatoes), reserve a seed stack of up to 16
-            if (stack.is(Items.CARROT) || stack.is(Items.POTATO)) {
-                return stack.getCount() <= 16;
-            }
-            return false;
-        };
+    protected int keepInPack(ItemStack s) {
+        if (s.is(Items.BONE_MEAL)) return 64;
+        return isSeedItem(s, false) || s.is(Items.COCOA_BEANS) || s.is(Items.NETHER_WART) ? 16 : 0;
     }
 
     @Override
     protected boolean shouldDeposit() {
-        if (super.shouldDeposit()) return true;
-        com.kittytalents.work.JobData data = cat.getJobData();
-        if (data.getStationPos() == null && data.getLinkedOutputs().isEmpty()) return false;
-        net.minecraft.world.SimpleContainer pack = cat.getCatPack();
-        for (int i = 0; i < pack.getContainerSize(); i++) {
-            ItemStack s = pack.getItem(i);
-            if (s.isEmpty()) continue;
-            if (s.is(Items.WHEAT) || s.is(Items.BEETROOT) || s.is(Items.MELON_SLICE)
-                    || s.is(Items.MELON) || s.is(Items.PUMPKIN) || s.is(Items.SUGAR_CANE)
-                    || s.is(Items.CACTUS) || s.is(Items.SWEET_BERRIES)) {
-                return true;
-            }
-            if ((s.is(Items.CARROT) || s.is(Items.POTATO)) && s.getCount() > 16) {
-                return true;
-            }
-        }
-        return false;
+        return hasSurplus();
     }
 
     @Override
@@ -110,13 +82,8 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         if (block instanceof SweetBerryBushBlock) return state.getValue(SweetBerryBushBlock.AGE) >= 2;
         if ((block == net.minecraft.world.level.block.Blocks.PUMPKIN || block == net.minecraft.world.level.block.Blocks.MELON)) return true;
 
-        for (net.minecraft.world.level.block.state.properties.Property<?> prop : state.getProperties()) {
-            if (prop.getName().toLowerCase().contains("age") && prop instanceof net.minecraft.world.level.block.state.properties.IntegerProperty intProp) {
-                int maxAge = intProp.getPossibleValues().stream().mapToInt(v -> v).max().orElse(7);
-                if (state.getValue(intProp) >= maxAge) return true;
-            }
-        }
-        return false;
+        var age = WorkerFakePlayer.cropAge(state);
+        return age != null && state.getValue(age) >= java.util.Collections.max(age.getPossibleValues());
     }
 
     private boolean isActionableFarmPos(Level level, BlockPos pos, int greenPaw) {
@@ -132,7 +99,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
             }
         }
         if (state.is(Blocks.FARMLAND) && level.getBlockState(pos.above()).isAir()) {
-            return hasSeedsAvailable(false);
+            return hasSeedsAvailable();
         }
         if (greenPaw >= 3 && block instanceof CropBlock crop && !crop.isMaxAge(state)) {
             return hasBonemealAvailable();
@@ -150,19 +117,28 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         return false;
     }
 
-    private boolean hasSeedsAvailable(boolean netherWart) {
-        Predicate<ItemStack> pred = s -> isSeedItem(s, netherWart);
-        for (int i = 0; i < cat.getCatPack().getContainerSize(); i++) {
-            if (pred.test(cat.getCatPack().getItem(i))) return true;
-        }
-        return false;
+    /** What the planting step can use. */
+    private static final Predicate<ItemStack> PLANTABLE = s -> s.getItem() instanceof BlockItem bi && bi.getBlock() instanceof CropBlock;
+    private long supplyCheckedAt = -1;
+    private boolean seeds, bonemeal;
+
+    /** The pack, the station and the linked inputs, looked through once per tick (this is asked for every block scanned). */
+    private void checkSupplies() {
+        long now = cat.level().getGameTime();
+        if (now == supplyCheckedAt) return;
+        supplyCheckedAt = now;
+        seeds = WorkInventoryHelper.hasSupply(cat, PLANTABLE);
+        bonemeal = WorkInventoryHelper.hasSupply(cat, s -> s.is(Items.BONE_MEAL));
+    }
+
+    private boolean hasSeedsAvailable() {
+        checkSupplies();
+        return seeds;
     }
 
     private boolean hasBonemealAvailable() {
-        for (int i = 0; i < cat.getCatPack().getContainerSize(); i++) {
-            if (cat.getCatPack().getItem(i).is(Items.BONE_MEAL)) return true;
-        }
-        return false;
+        checkSupplies();
+        return bonemeal;
     }
 
     private boolean isSeedItem(ItemStack s, boolean netherWart) {
@@ -206,18 +182,11 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         int greenPaw = cat.getTalentLevel(Talents.GREEN_PAW);
 
         // Case A: Mature CropBlock, tagged crops, or any age-based mature crop
-        if (isMatureCrop(sl, pos, state) && !(block instanceof NetherWartBlock) && !(block instanceof CocoaBlock) && !(block instanceof SweetBerryBushBlock) && !((block == net.minecraft.world.level.block.Blocks.PUMPKIN || block == net.minecraft.world.level.block.Blocks.MELON))) {
+        if (isMatureCrop(sl, pos, state) && !(block instanceof NetherWartBlock) && !(block instanceof CocoaBlock) && !(block instanceof SweetBerryBushBlock) && !com.kittytalents.work.WorkerFakePlayer.isStemFruit(state)) {
+            List<ItemStack> drops = new java.util.ArrayList<>(WorkerFakePlayer.breakBlockAndCollectDrops(sl, pos, cat.getOwnerUUID(), new ItemStack(Items.IRON_HOE)));
+            if (sl.getBlockState(pos).is(block)) return false; // not allowed to break it
             cat.incrementBlocksMined();
             cat.syncStats();
-
-            List<ItemStack> drops = new java.util.ArrayList<>(WorkerFakePlayer.breakBlockAndCollectDrops(sl, pos, cat.getOwnerUUID(), new ItemStack(Items.IRON_HOE)));
-            List<net.minecraft.world.entity.item.ItemEntity> groundItems = sl.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(pos).inflate(2.5D));
-            for (net.minecraft.world.entity.item.ItemEntity ie : groundItems) {
-                if (ie.isAlive()) {
-                    drops.add(ie.getItem().copy());
-                    ie.discard();
-                }
-            }
 
             boolean replanted = false;
             Iterator<ItemStack> it = drops.iterator();
@@ -231,17 +200,14 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
                 }
             }
             if (!replanted) {
-                ItemStack seed = WorkInventoryHelper.extractMatchingSupply(cat, s -> isSeedItem(s, false), 1);
+                ItemStack seed = WorkInventoryHelper.extractMatchingSupply(cat, s -> s.is(block.asItem()) || s.getItem() instanceof BlockItem bi && bi.getBlock() == block, 1);
                 if (!seed.isEmpty()) {
                     replantCrop(sl, pos, block);
                 }
             }
             for (ItemStack d : drops) {
-                if (!d.isEmpty() && cat.getJobData().getFilter().matches(d)) {
-                    WorkInventoryHelper.storeProducedItem(cat, d);
-                }
+                collect(sl, pos, d);
             }
-            splitExcessPlantables();
             cat.playSound(SoundEvents.CROP_BREAK, 0.8F, 1.1F);
             return true;
         }
@@ -257,9 +223,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
                     WorkerFakePlayer.placeBlock(sl, pos, Blocks.NETHER_WART.defaultBlockState(), cat.getOwnerUUID());
                     replanted = true;
                 }
-                if (!d.isEmpty() && cat.getJobData().getFilter().matches(d)) {
-                    WorkInventoryHelper.storeProducedItem(cat, d);
-                }
+                collect(sl, pos, d);
             }
             return true;
         }
@@ -275,9 +239,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
                     WorkerFakePlayer.placeBlock(sl, pos, state.setValue(CocoaBlock.AGE, 0), cat.getOwnerUUID());
                     replanted = true;
                 }
-                if (!d.isEmpty() && cat.getJobData().getFilter().matches(d)) {
-                    WorkInventoryHelper.storeProducedItem(cat, d);
-                }
+                collect(sl, pos, d);
             }
             return true;
         }
@@ -288,9 +250,7 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
             int count = (age == 3 ? 2 : 1) + sl.getRandom().nextInt(2);
             if (WorkerFakePlayer.placeBlock(sl, pos, state.setValue(SweetBerryBushBlock.AGE, 1), cat.getOwnerUUID())) {
                 ItemStack berries = new ItemStack(Items.SWEET_BERRIES, count);
-                if (cat.getJobData().getFilter().matches(berries)) {
-                    WorkInventoryHelper.storeProducedItem(cat, berries);
-                }
+                collect(sl, pos, berries);
                 cat.playSound(SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, 0.8F, 1.0F);
                 return true;
             }
@@ -306,11 +266,8 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
             boolean brokeAny = false;
             while (top.getY() >= pos.getY() && sl.getBlockState(top).is(block)) {
                 List<ItemStack> drops = WorkerFakePlayer.breakBlockAndCollectDrops(sl, top, cat.getOwnerUUID(), ItemStack.EMPTY);
-                for (ItemStack d : drops) {
-                    if (cat.getJobData().getFilter().matches(d)) {
-                        WorkInventoryHelper.storeProducedItem(cat, d);
-                    }
-                }
+                if (sl.getBlockState(top).is(block)) break; // not allowed to break it
+                for (ItemStack d : drops) collect(sl, top, d);
                 brokeAny = true;
                 top = top.below();
             }
@@ -321,16 +278,14 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         if ((block == net.minecraft.world.level.block.Blocks.PUMPKIN || block == net.minecraft.world.level.block.Blocks.MELON)) {
             List<ItemStack> drops = WorkerFakePlayer.breakBlockAndCollectDrops(sl, pos, cat.getOwnerUUID(), new ItemStack(Items.IRON_AXE));
             for (ItemStack d : drops) {
-                if (cat.getJobData().getFilter().matches(d)) {
-                    WorkInventoryHelper.storeProducedItem(cat, d);
-                }
+                collect(sl, pos, d);
             }
             return !drops.isEmpty();
         }
 
         // Case G: Empty Farmland -> Plant seeds
         if (state.is(Blocks.FARMLAND) && sl.getBlockState(pos.above()).isAir()) {
-            ItemStack seed = WorkInventoryHelper.extractMatchingSupply(cat, s -> s.getItem() instanceof BlockItem bi && bi.getBlock() instanceof CropBlock, 1);
+            ItemStack seed = WorkInventoryHelper.extractMatchingSupply(cat, PLANTABLE, 1);
             if (!seed.isEmpty() && seed.getItem() instanceof BlockItem bi && bi.getBlock() instanceof CropBlock crop) {
                 if (WorkerFakePlayer.placeBlock(sl, pos.above(), crop.getStateForAge(0), cat.getOwnerUUID())) {
                     cat.playSound(SoundEvents.CROP_PLANTED, 0.8F, 1.0F);
@@ -362,21 +317,5 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         }
 
         return false;
-    }
-
-    private void splitExcessPlantables() {
-        net.minecraft.world.SimpleContainer pack = cat.getCatPack();
-        for (int i = 0; i < pack.getContainerSize(); i++) {
-            ItemStack s = pack.getItem(i);
-            if (!s.isEmpty() && (s.is(Items.CARROT) || s.is(Items.POTATO)) && s.getCount() > 16) {
-                int excess = s.getCount() - 16;
-                s.setCount(16);
-                ItemStack extra = s.copyWithCount(excess);
-                ItemStack rem = pack.addItem(extra);
-                if (!rem.isEmpty()) {
-                    WorkInventoryHelper.storeProducedItem(cat, rem);
-                }
-            }
-        }
     }
 }

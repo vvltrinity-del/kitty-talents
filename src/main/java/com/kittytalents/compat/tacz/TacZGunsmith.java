@@ -10,7 +10,7 @@ import java.util.List;
 final class TacZGunsmith {
     private TacZGunsmith() {}
     public static boolean isAllowedGunsmithOutput(ItemStack output, int catLevel) { return false; }
-    public static List<Identifier> getAvailableRecipes(int catLevel) { return List.of(); }
+    public static List<Identifier> getAvailableRecipes(net.minecraft.world.level.Level level, int catLevel) { return List.of(); }
     public static boolean canCraftSelectedRecipe(TalentedCat cat) { return false; }
     public static boolean craftSelectedRecipe(TalentedCat cat) { return false; }
 }

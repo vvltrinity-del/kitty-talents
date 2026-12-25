@@ -48,6 +48,14 @@ public final class TalentEngine {
     // ---------------------------------------------------------------------------------------------------------
     // Dispatch from TalentedCat
     // ---------------------------------------------------------------------------------------------------------
+    public static void onServerTick(com.kittytalents.platform.event.TickEvent.ServerTickEvent.Post event) {
+        if (event.server().getTickCount() % 20 == 0) UtilityTalents.GatePurr.closeForgotten();
+    }
+
+    /** The server stopped: nothing of this world may reach the next one. */
+    public static void clearAll() {
+        UtilityTalents.GatePurr.forgetAll();
+    }
 
     public static void tick(TalentedCat cat) {
         tick(cat, false);
@@ -105,6 +113,7 @@ public final class TalentEngine {
         if (event.getEntity().level().isClientSide()) return;
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat == event.getEntity()) return;
         LivingEntity victim = event.getEntity();
+        BonusDrops.remember(victim);
         com.kittytalents.core.progression.CatProgression.onKill(cat, victim);
         for (Map.Entry<Talent, TalentEffect> e : EFFECTS.entrySet()) {
             int rank = cat.getTalentLevel(e.getKey());
@@ -121,11 +130,7 @@ public final class TalentEngine {
         boolean animal = event.getEntity() instanceof net.minecraft.world.entity.animal.Animal;
         if (!animal && !mastered) return;
         if (!mastered && cat.getRandom().nextFloat() >= rank * 0.10F) return;
-        List<net.minecraft.world.entity.item.ItemEntity> extra = new java.util.ArrayList<>();
-        for (var drop : event.getDrops()) {
-            extra.add(new net.minecraft.world.entity.item.ItemEntity(drop.level(), drop.getX(), drop.getY(), drop.getZ(), drop.getItem().copy()));
-        }
-        event.getDrops().addAll(extra);
+        BonusDrops.add(event.getEntity(), event.getDrops());
     }
 
     private static List<TalentedCat> catsGuarding(Player owner) {

@@ -42,25 +42,23 @@ public class NekoNightManager {
 
     private static final Set<ResourceKey<Level>> ACTIVE_DIMENSIONS = Collections.synchronizedSet(new HashSet<>());
     private static final Map<ResourceKey<Level>, Long> LAST_CHECKED_DAY = new ConcurrentHashMap<>();
-    /** Clock time each active Neko Night started at; it ends at the first morning (23500) after that. */
+    /** Day time each active Neko Night started at; it ends at the first morning (23500) after that. */
     private static final Map<ResourceKey<Level>, Long> STARTED_AT = new ConcurrentHashMap<>();
-
     /** Marks a monster that got the Neko Night buffs, so they can be taken off again at sunrise. */
     static final String BUFF_TAG = "kittytalents_neko_night_buff";
 
     /** The first morning (time of day 23500) after {@code start}. */
     static long morningAfter(long start) {
-        long dayStart = Math.floorDiv(start, 24000L) * 24000L;
-        long morning = dayStart + 23500L;
+        long morning = Math.floorDiv(start, 24000L) * 24000L + 23500L;
         return start < morning ? morning : morning + 24000L;
     }
 
     /**
-     * Whether a Neko Night that started at {@code start} is over at {@code now}. It runs until the next morning, so a
-     * forced start during the day (/kittytalents nekonight start) lasts through the coming night instead of ending on
-     * the next tick. Time set backwards past the start also ends it.
+     * Whether a Neko Night that started at {@code start} is over at {@code now}. It runs until the next morning, so one
+     * started by command during the day (/kittytalents nekonight start) lasts through the coming night instead of ending
+     * within a second. Time set backwards past the start also ends it.
      */
-    static boolean isOver(long start, long now) {
+    public static boolean isOver(long start, long now) {
         return now < start || now >= morningAfter(start);
     }
 
@@ -125,7 +123,7 @@ public class NekoNightManager {
      * - 35% chance to spawn with elevated Production Tier
      */
     public static void applyNekoNightBonuses(TalentedCat cat) {
-        if (cat == null || !isNekoNight(cat.level())) return;
+        if (cat == null || cat.isTame() || !isNekoNight(cat.level())) return;
 
         // 25% chance for Nekomata mutation
         if (cat.getRandom().nextFloat() < 0.25F) {
@@ -174,7 +172,7 @@ public class NekoNightManager {
             }
         }
 
-        // Morning after it started (~23500): Neko Night ends.
+        // The morning after it started (~23500): Neko Night ends.
         if (isNekoNight(level)) {
             long start = STARTED_AT.computeIfAbsent(level.dimension(), k -> dayTime);
             if (isOver(start, dayTime)) stopNekoNight(level);
@@ -189,9 +187,9 @@ public class NekoNightManager {
         }
         Level level = event.getLevel();
 
-        if (event.getEntity() instanceof TalentedCat cat) {
-            applyNekoNightBonuses(cat);
-        } else if (isNekoNight(level) && event.getEntity() instanceof Monster monster) {
+        // Wild cats get their bonus rolls in TalentedCat#finalizeSpawn, not here: cats join a level again after a portal,
+        // a Carrier or a Habitat.
+        if (isNekoNight(level) && event.getEntity() instanceof Monster monster) {
             // Buff hostile monsters during Neko Night
             monster.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 12000, 0, false, true));
             monster.addEffect(new MobEffectInstance(MobEffects.SPEED, 12000, 0, false, true));
@@ -207,14 +205,15 @@ public class NekoNightManager {
 
         Entity attacker = event.getSource().getEntity();
 
-        // Hostiles deal 25% more damage during Neko Night
+        // (The only place for these: they used to be applied a second time in FelineCombatEngine.)
+        // Hostiles deal 30% more damage during Neko Night
         if (attacker instanceof Enemy) {
-            event.setAmount(event.getAmount() * 1.25F);
+            event.setAmount(event.getAmount() * 1.30F);
         }
 
-        // Hostiles receive 15% less damage during Neko Night
+        // Hostiles receive 20% less damage during Neko Night
         if (event.getEntity() instanceof Enemy) {
-            event.setAmount(event.getAmount() * 0.85F);
+            event.setAmount(event.getAmount() * 0.80F);
         }
     }
 

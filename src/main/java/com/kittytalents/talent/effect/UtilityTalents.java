@@ -2,6 +2,7 @@ package com.kittytalents.talent.effect;
 
 import com.kittytalents.registry.ModItems;
 import com.kittytalents.talent.Talents;
+import com.kittytalents.entity.TalentedCat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
@@ -74,7 +75,10 @@ final class UtilityTalents {
         @Override public boolean worksWhileResting() { return true; }
         @Override public int tickInterval() { return 6000; }
         @Override public void onTick(TalentContext ctx) {
-            if (ctx.mastered()) ctx.cat.getCatPack().addItem(new ItemStack(Items.COOKED_COD));
+            if (ctx.mastered()) {
+                ItemStack left = ctx.cat.addToOpenPack(new ItemStack(Items.COOKED_COD));
+                if (!left.isEmpty()) ctx.cat.spawnAtLocation((net.minecraft.server.level.ServerLevel) ctx.cat.level(), left); // no pack to put it in
+            }
         }
     }
 
@@ -155,18 +159,43 @@ final class UtilityTalents {
      * (Fixed: it used to open every nearby gate permanently, whether or not the owner was around.)
      */
     static final class GatePurr implements TalentEffect {
-        private final Map<Object, Set<BlockPos>> opened = new WeakHashMap<>();
+        private static final Map<TalentedCat, Set<BlockPos>> OPENED = new java.util.HashMap<>();
+
+        /** Closes the gates of cats that are gone or down; their talents no longer tick. */
+        static void closeForgotten() {
+            OPENED.entrySet().removeIf(e -> {
+                TalentedCat cat = e.getKey();
+                if (!cat.isRemoved() && !cat.isIncapacitated()) return e.getValue().isEmpty();
+                e.getValue().removeIf(p -> cat.level().isLoaded(p) && close(cat.level(), p));
+                return e.getValue().isEmpty();
+            });
+        }
+
+        static void forgetAll() {
+            OPENED.clear();
+        }
+
+        private static boolean close(net.minecraft.world.level.Level level, BlockPos p) {
+            BlockState s = level.getBlockState(p);
+            if (s.hasProperty(BlockStateProperties.OPEN) && s.getValue(BlockStateProperties.OPEN)) {
+                level.setBlock(p, s.setValue(BlockStateProperties.OPEN, false), 10);
+            }
+            return true;
+        }
+
+        /** Resting cats open nothing, but still close what they opened. */
+        @Override public boolean worksWhileResting() { return true; }
 
         @Override public int tickInterval() { return 10; }
         @Override public void onTick(TalentContext ctx) {
-            Set<BlockPos> mine = opened.computeIfAbsent(ctx.cat, k -> new HashSet<>());
+            Set<BlockPos> mine = OPENED.computeIfAbsent(ctx.cat, k -> new HashSet<>());
             Player o = ctx.ownerWithin(4.0D);
             var level = ctx.cat.level();
-            if (o != null) {
+            if (o != null && !ctx.cat.isOrderedToSit() && !ctx.cat.isSleeping()) {
                 BlockPos c = ctx.cat.blockPosition();
                 for (BlockPos p : BlockPos.betweenClosed(c.offset(-2, -1, -2), c.offset(2, 1, 2))) {
                     BlockState s = level.getBlockState(p);
-                    boolean opener = s.getBlock() instanceof FenceGateBlock || (ctx.mastered() && s.getBlock() instanceof DoorBlock
+                    boolean opener = s.getBlock() instanceof FenceGateBlock || (ctx.mastered() && s.getBlock() instanceof DoorBlock door && door.type().canOpenByHand() // not iron doors
                             && s.getValue(DoorBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
                     if (opener && s.hasProperty(BlockStateProperties.OPEN) && !s.getValue(BlockStateProperties.OPEN)
                             && o.distanceToSqr(p.getX() + 0.5, p.getY(), p.getZ() + 0.5) < 9.0D) {
@@ -179,11 +208,7 @@ final class UtilityTalents {
             // Close what we opened once nobody is standing in it and the owner moved on.
             mine.removeIf(p -> {
                 if (o != null && o.distanceToSqr(p.getX() + 0.5, p.getY(), p.getZ() + 0.5) < 9.0D) return false;
-                BlockState s = level.getBlockState(p);
-                if (s.hasProperty(BlockStateProperties.OPEN) && s.getValue(BlockStateProperties.OPEN)) {
-                    level.setBlock(p, s.setValue(BlockStateProperties.OPEN, false), 10);
-                }
-                return true;
+                return level.isLoaded(p) && close(level, p);
             });
         }
     }

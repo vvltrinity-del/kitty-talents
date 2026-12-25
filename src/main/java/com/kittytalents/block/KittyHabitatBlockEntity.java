@@ -51,9 +51,7 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
     public static final int SLOT_FOOD_IN = 8;
     public static final int SLOT_CATALYST_IN = 9;
     public static final int TOTAL_SLOTS = 10;
-    public static final int ENERGY_CAPACITY = 20000;
     public static final int ENERGY_PER_TICK = 40;
-    public static final int DATA_COUNT = 6;
     private static final int MAX_HUNGER = 120;
     private static final int HUNGRY = 50;
     private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> TAG_RAW_MATERIALS_C =
@@ -68,10 +66,13 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
     private final ItemStackHandler inventory = new ItemStackHandler(TOTAL_SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
-            if (level != null && !level.isClientSide()) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
+            contentsChanged();
+        }
+
+        /** One upgrade per slot, four in all (a slot used to take 64, and every one of them counted). */
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot >= 0 && slot <= 3 ? 1 : super.getSlotLimit(slot);
         }
 
         @Override
@@ -135,6 +136,20 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             return inventory.isItemValid(slot, stack);
         }
     });
+
+    /** 1 to 6 for a productivity upgrade, else 0. */
+    public static int upgradeTier(ItemStack stack) {
+        var tiers = List.of(ModItems.UPGRADE_PRODUCTIVITY_1, ModItems.UPGRADE_PRODUCTIVITY_2, ModItems.UPGRADE_PRODUCTIVITY_3,
+                ModItems.UPGRADE_PRODUCTIVITY_4, ModItems.UPGRADE_PRODUCTIVITY_5, ModItems.UPGRADE_PRODUCTIVITY_6);
+        for (int i = 0; i < tiers.size(); i++) if (stack.is(tiers.get(i).get())) return i + 1;
+        return 0;
+    }
+
+    /** Saves and syncs the slots. Shift-clicks change a stack in place, which the slots themselves don't notice. */
+    public void contentsChanged() {
+        setChanged();
+        if (level != null && !level.isClientSide()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
 
     public static boolean isUpgradeItem(ItemStack stack) {
         return stack.is(ModItems.UPGRADE_PRODUCTIVITY_1.get()) ||
@@ -214,6 +229,16 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
 
     private int feedCooldown = 0;
     private HabitatProductionRecipe activeRecipe = null;
+    /** Stored FE the Habitat holds. */
+    public static final int ENERGY_CAPACITY = 20000;
+
+    /** FE per tick for double speed (server config habitatFePerTick). */
+    public static int energyPerTick() {
+        return com.kittytalents.config.KittyTalentsConfig.COMMON.habitatFePerTick.get();
+    }
+
+    /** Synced values for the screen (5.1.1 added energy). The client menu must use the same count. */
+    public static final int DATA_COUNT = 7;
 
     /** Live values for an open screen: progress, max progress, total cycles, paused flag, status ordinal, energy. */
     public final net.minecraft.world.inventory.ContainerData dataAccess = new net.minecraft.world.inventory.ContainerData() {
@@ -221,10 +246,11 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             return switch (i) {
                 case 0 -> progress;
                 case 1 -> maxProgress;
-                case 2 -> totalCycles;
+                case 2 -> totalCycles & 0xFFFF; // each value is sent as a short: low and high half
                 case 3 -> isPaused ? 1 : 0;
                 case 4 -> status.ordinal();
-                case 5 -> energyStorage.getEnergyStored();
+                case 5 -> Math.min(Short.MAX_VALUE, energyStorage.getEnergyStored()); // sent as a short; capacity is 20000
+                case 6 -> totalCycles >>> 16;
                 default -> 0;
             };
         }
@@ -233,6 +259,9 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
     };
 
     private int simulationCooldown = 0;
+    /** Seconds a linked (not housed) worker may be missing before the Habitat lets it go; it makes things until then. */
+    private static final int MISSING_CHECKS = 60;
+    private int missingChecks = 0;
     private TalentedCat cachedWorkerCat = null;
     private int cachedYieldMultiplier = 1;
     private int cachedCycleMultiplier = 1;
@@ -291,6 +320,12 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
     public com.kittytalents.core.living.CatTrait workerTrait() {
         if (cachedWorkerCat != null) return cachedWorkerCat.getTrait();
         return hasStoredCat() ? com.kittytalents.core.living.CatTrait.byId(storedCat.getStringOr("Trait", "")) : com.kittytalents.core.living.CatTrait.NONE;
+    }
+
+    /** The worker's rank in a talent: the live cat's, or the housed cat's saved one. */
+    public int workerTalent(com.kittytalents.talent.Talent talent) {
+        if (cachedWorkerCat != null) return cachedWorkerCat.getTalentLevel(talent);
+        return hasStoredCat() ? storedCat.getCompoundOrEmpty("Talents").getIntOr(talent.getId(), 0) : 0;
     }
 
     public int workerBondLevel() {
@@ -365,6 +400,10 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             com.kittytalents.util.NbtCompat.loadEntity(cat, storedCat);
             cat.setHunger(Math.max(20, housedHunger));
             BlockPos target = spawnPos != null ? spawnPos : worldPosition.above();
+            if (!sl.getBlockState(target).getCollisionShape(sl, target).isEmpty()) { // stacked Habitats, a low roof
+                BlockPos free = com.kittytalents.network.PacketConductCat.findSafeSpotAround(sl, worldPosition);
+                if (free != null) target = free;
+            }
             cat.snapTo(target.getX() + 0.5D, target.getY() + 0.1D, target.getZ() + 0.5D, 0.0F, 0.0F);
             cat.setOrderedToSit(false);
             if (!com.kittytalents.core.CatDirectory.get(sl).isStale(cat) && sl.addFreshEntity(cat)) {
@@ -484,6 +523,7 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                 Entity e = serverLevel.getEntity(habitat.assignedCatUUID);
                 if (e instanceof TalentedCat cat) {
                     activeCat = cat;
+                    habitat.missingChecks = 0;
                     if (cat.isIncapacitated()) {
                         habitat.status = Status.WORKER_DOWN;
                         habitat.workerValid = false;
@@ -494,6 +534,10 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                         habitat.workerValid = false;
                         return;
                     }
+                } else if (++habitat.missingChecks > MISSING_CHECKS) { // dead, given away or never there
+                    habitat.missingChecks = 0;
+                    habitat.removeWorker();
+                    return;
                 }
             }
             habitat.cachedWorkerCat = activeCat;
@@ -515,12 +559,12 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             for (int i = 0; i <= 3; i++) {
                 ItemStack up = habitat.inventory.getStackInSlot(i);
                 if (!up.isEmpty()) {
-                    if (up.is(ModItems.UPGRADE_PRODUCTIVITY_1.get())) { speedBoost += 20 * up.getCount(); }
-                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_2.get())) { speedBoost += 35 * up.getCount(); yieldMultiplier += up.getCount(); }
-                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_3.get())) { speedBoost += 50 * up.getCount(); yieldMultiplier += 2 * up.getCount(); }
-                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_4.get())) { speedBoost += 65 * up.getCount(); yieldMultiplier += 3 * up.getCount(); }
-                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_5.get())) { speedBoost += 80 * up.getCount(); yieldMultiplier += 4 * up.getCount(); }
-                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_6.get())) { speedBoost += 100 * up.getCount(); yieldMultiplier += 5 * up.getCount(); }
+                    if (up.is(ModItems.UPGRADE_PRODUCTIVITY_1.get())) { speedBoost += 20; }
+                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_2.get())) { speedBoost += 35; yieldMultiplier += 1; }
+                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_3.get())) { speedBoost += 50; yieldMultiplier += 2; }
+                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_4.get())) { speedBoost += 65; yieldMultiplier += 3; }
+                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_5.get())) { speedBoost += 80; yieldMultiplier += 4; }
+                    else if (up.is(ModItems.UPGRADE_PRODUCTIVITY_6.get())) { speedBoost += 100; yieldMultiplier += 5; }
                 }
             }
 
@@ -530,17 +574,18 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                 yieldMultiplier += 1;
             }
 
-            if (activeCat != null) {
-                if (activeCat.getTalentLevel(Talents.MOLE_CAT) > 0 &&
+            {
+                int moleCat = habitat.workerTalent(Talents.MOLE_CAT);
+                if (moleCat > 0 &&
                     (habitat.assignedCatResourceTier == ProductionTier.IRON ||
                      habitat.assignedCatResourceTier == ProductionTier.GOLD ||
                      habitat.assignedCatResourceTier == ProductionTier.DIAMOND ||
                      habitat.assignedCatResourceTier == ProductionTier.COPPER ||
                      habitat.assignedCatResourceTier == ProductionTier.NETHERITE)) {
-                    yieldMultiplier += activeCat.getTalentLevel(Talents.MOLE_CAT);
+                    yieldMultiplier += moleCat;
                 }
-                if (activeCat.getTalentLevel(Talents.FISHER_CAT) > 0 && habitat.assignedCatVariant == CatVariant.FISH) {
-                    yieldMultiplier += activeCat.getTalentLevel(Talents.FISHER_CAT);
+                if (habitat.assignedCatVariant == CatVariant.FISH) {
+                    yieldMultiplier += habitat.workerTalent(Talents.FISHER_CAT);
                 }
             }
 
@@ -612,10 +657,10 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             com.kittytalents.core.living.SpiritFire.ward(level, pos);
         }
 
-        // Optional FE speed boost: +100% speed when 40 FE/tick is available
+        // Optional FE speed boost: +100% speed while there is energy for it
         int step = 1;
-        if (habitat.energyStorage.getEnergyStored() >= 40) {
-            habitat.energyStorage.extractEnergy(40, false);
+        if (habitat.energyStorage.getEnergyStored() >= energyPerTick()) {
+            habitat.energyStorage.extractEnergy(energyPerTick(), false);
             step = 2;
         }
 
@@ -652,7 +697,7 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
             // 5.0: metal-tier cats sometimes condense Ore Essence (5%, +5% per Mole Cat rank), the Resource
             // Catalyst's ingredient. It used to have no source and no use.
             if (habitat.assignedCatResourceTier.isMetal()) {
-                int mole = habitat.cachedWorkerCat != null ? habitat.cachedWorkerCat.getTalentLevel(Talents.MOLE_CAT) : 0;
+                int mole = habitat.workerTalent(Talents.MOLE_CAT);
                 if (level.getRandom().nextFloat() < 0.05F + 0.05F * mole && habitat.canInsertOutput(new ItemStack(com.kittytalents.registry.ModItems.ORE_ESSENCE.get()))) {
                     habitat.insertOutput(new ItemStack(com.kittytalents.registry.ModItems.ORE_ESSENCE.get()));
                 }
@@ -667,9 +712,9 @@ public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytal
                 // 5.0: no hunger while the owner is offline (a server base keeps producing without starving its cats).
                 UUID owner = habitat.workerOwner();
                 if (owner != null && level.getServer() != null && level.getServer().getPlayerList().getPlayer(owner) == null) base = 0;
+                if (habitat.workerTalent(Talents.HAPPY_EATER) >= 3) base = 0;
                 if (habitat.cachedWorkerCat != null) {
-                    int hungerLoss = habitat.cachedWorkerCat.getTalentLevel(Talents.HAPPY_EATER) >= 3 ? 0 : base;
-                    if (hungerLoss > 0) habitat.cachedWorkerCat.setHunger(Math.max(0, habitat.cachedWorkerCat.getHunger() - hungerLoss));
+                    if (base > 0) habitat.cachedWorkerCat.setHunger(Math.max(0, habitat.cachedWorkerCat.getHunger() - base));
                 } else if (habitat.hasStoredCat()) {
                     habitat.housedHunger = Math.max(20, habitat.housedHunger - base);
                 }

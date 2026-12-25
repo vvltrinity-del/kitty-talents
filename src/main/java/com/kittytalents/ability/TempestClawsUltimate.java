@@ -54,7 +54,7 @@ public class TempestClawsUltimate extends CatAbility {
 
         for (LivingEntity target : enemies) {
             target.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.LIGHTNING_BOLT), dmg);
-            FelineStatusEffects.applyStatus(target, FelineStatusType.SHOCK, 2, 100);
+            FelineStatusEffects.applyStatus(target, FelineStatusType.SHOCK, 2, 100, cat);
 
             if (cat.level() instanceof ServerLevel sl) {
                 LightningBolt visualBolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(sl, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);

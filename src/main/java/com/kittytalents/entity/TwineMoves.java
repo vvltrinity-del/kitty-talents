@@ -336,6 +336,11 @@ public final class TwineMoves {
     // R1: 4-Way Dodge & Perfect Dodge Mechanics
     // -------------------------------------------------------------------------
 
+    /** Energy for a dodge while Twined: 15, half for a Windrunner. */
+    public static int dodgeCost(TalentedCat cat) {
+        return Math.max(1, Math.round(15 * com.kittytalents.combat.RolePromotions.dodgeCostMultiplier(cat)));
+    }
+
     /**
      * Executes a 4-way feline dodge on the server.
      * Direction: 0 = Forward, 1 = Backward, 2 = Left, 3 = Right.
@@ -349,14 +354,15 @@ public final class TwineMoves {
         long lastDodge = DODGE_COOLDOWNS.getOrDefault(cat.getUUID(), 0L);
         if (currentTime < lastDodge + 15L) return false;
 
-        // 2. Energy check (15 Energy)
-        if (cat.getEnergy() < 15) {
-            player.sendOverlayMessage(Component.literal("Not enough Energy to dodge! (Need 15)").withStyle(ChatFormatting.RED));
+        // 2. Energy check
+        int cost = dodgeCost(cat);
+        if (cat.getEnergy() < cost) {
+            player.sendOverlayMessage(Component.literal("Not enough Energy to dodge! (Need " + cost + ")").withStyle(ChatFormatting.RED));
             return false;
         }
 
         // Deduct Energy & set cooldown
-        cat.setEnergy(cat.getEnergy() - 15);
+        cat.setEnergy(cat.getEnergy() - cost);
         DODGE_COOLDOWNS.put(cat.getUUID(), currentTime);
 
         // 3. Compute directional dodge vector from yaw
@@ -376,7 +382,8 @@ public final class TwineMoves {
         double dodgeSpeed = 1.15D + (cat.getTalentLevel(Talents.FELINE_AGILITY) * 0.05D);
         cat.setDeltaMovement(dodgeDir.x * dodgeSpeed, 0.22D, dodgeDir.z * dodgeSpeed);
         cat.needsSync = true;
-        cat.damageCooldownTime = 15; // Dodge i-frames (26.x hit cooldown; invulnerableTime would be full invulnerability)
+        cat.combat().dodgeEnd = currentTime + 12; // blocks hits, as when the cat dodges by itself
+        cat.combat().perfectDodgeEnd = -1; // the reward for good timing is given below
 
         level.playSound(null, cat.getX(), cat.getY(), cat.getZ(), ModSounds.CAT_DODGE.get(), SoundSource.PLAYERS, 0.9F, 1.2F);
 
@@ -395,7 +402,7 @@ public final class TwineMoves {
 
         if (perfectDodge) {
             // Refund energy on perfect timing!
-            com.kittytalents.combat.FelineEnergyEngine.restoreEnergy(cat, 15);
+            com.kittytalents.combat.FelineEnergyEngine.restoreEnergy(cat, cost);
             level.playSound(null, cat.getX(), cat.getY(), cat.getZ(), ModSounds.CAT_PERFECT_DODGE.get(), SoundSource.PLAYERS, 1.0F, 1.2F);
             level.sendParticles(ParticleTypes.ENCHANTED_HIT, cat.getX(), cat.getY() + 0.3D, cat.getZ(), 20, 0.6D, 0.3D, 0.6D, 0.1D);
             player.sendOverlayMessage(Component.literal("★ Perfect Dodge! Energy refunded! ★").withStyle(ChatFormatting.GOLD));

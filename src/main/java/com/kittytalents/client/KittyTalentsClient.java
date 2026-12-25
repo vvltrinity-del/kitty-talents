@@ -73,6 +73,7 @@ public final class KittyTalentsClient implements ClientModInitializer {
 
         TwineInput.registerKeys(KeyMappingHelper::registerKeyMapping);
         ClientNetworking.init();
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> com.kittytalents.client.gui.TouchButtons.onScreenInit(screen));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             var post = new TickEvent.ClientTickEvent.Post();

@@ -48,7 +48,7 @@ public class CatRetreatGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return !cat.isTwined() && !cat.isIncapacitated() && ticks < MAX_TICKS && healthFraction() < RECOVER_AT;
+        return !cat.isTwined() && !cat.isIncapacitated() && !cat.isOrderedToSit() && cat.getCatMode().retreatsWhenHurt() && ticks < MAX_TICKS && healthFraction() < RECOVER_AT;
     }
 
     @Override

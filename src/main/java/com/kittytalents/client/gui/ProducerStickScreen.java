@@ -31,7 +31,8 @@ public class ProducerStickScreen extends Screen {
     private KTButton rebuildButton;
 
     private static final int ROW_HEIGHT = 22;
-    private static final int VISIBLE_ROWS = 6;
+    /** 6 in a full panel; fewer when the window is lower than that. */
+    private int rows = 6;
 
     public ProducerStickScreen(List<PacketSyncConductList.ConductCatDto> cats, boolean defaultToBed) {
         super(KTText.t("producer_stick.title", "PRODUCER STICK"));
@@ -42,7 +43,8 @@ public class ProducerStickScreen extends Screen {
     @Override
     protected void init() {
         pw = Math.min(340, width - 20);
-        ph = 262;
+        ph = Math.min(262, height - 8);
+        rows = Math.max(1, Math.min(6, (ph - 130) / ROW_HEIGHT));
         px = (width - pw) / 2;
         py = (height - ph) / 2;
 
@@ -157,11 +159,23 @@ public class ProducerStickScreen extends Screen {
         if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN) {
             if (selectedIndex < filtered.size() - 1) {
                 select(selectedIndex + 1);
-                if (selectedIndex >= scrollOffset + VISIBLE_ROWS) scrollOffset = selectedIndex - VISIBLE_ROWS + 1;
+                if (selectedIndex >= scrollOffset + rows) scrollOffset = selectedIndex - rows + 1;
             }
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    private final com.kittytalents.client.gui.theme.DragScroll drag = new com.kittytalents.client.gui.theme.DragScroll();
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
+        if (button != 0 || !(mouseY >= py + 74 && mouseY <= py + 74 + rows * ROW_HEIGHT)) return super.mouseDragged(event, dragX, dragY);
+        int rows = drag.rows(dragY, ROW_HEIGHT);
+        for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
+        return true;
     }
 
     @Override
@@ -169,7 +183,7 @@ public class ProducerStickScreen extends Screen {
         if (delta > 0 && scrollOffset > 0) {
             scrollOffset--;
             return true;
-        } else if (delta < 0 && scrollOffset + VISIBLE_ROWS < filtered.size()) {
+        } else if (delta < 0 && scrollOffset + rows < filtered.size()) {
             scrollOffset++;
             return true;
         }
@@ -180,7 +194,7 @@ public class ProducerStickScreen extends Screen {
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
         int listY = py + 74;
-        if (mouseX >= px + 16 && mouseX <= px + pw - 16 && mouseY >= listY && mouseY <= listY + (VISIBLE_ROWS * ROW_HEIGHT)) {
+        if (mouseX >= px + 16 && mouseX <= px + pw - 16 && mouseY >= listY && mouseY <= listY + (rows * ROW_HEIGHT)) {
             int clickedRow = (int) ((mouseY - listY) / ROW_HEIGHT);
             int targetIdx = scrollOffset + clickedRow;
             if (targetIdx >= 0 && targetIdx < filtered.size()) {
@@ -218,7 +232,7 @@ public class ProducerStickScreen extends Screen {
         if (filtered.isEmpty()) {
             g.centeredText(font, Component.literal("No cats registered"), px + pw / 2, listY + 30, KTColor.argb(0xFFA0A0A0));
         } else {
-            for (int i = 0; i < VISIBLE_ROWS; i++) {
+            for (int i = 0; i < rows; i++) {
                 int catIdx = scrollOffset + i;
                 if (catIdx >= filtered.size()) break;
 

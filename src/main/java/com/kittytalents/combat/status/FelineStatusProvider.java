@@ -21,4 +21,9 @@ public final class FelineStatusProvider {
     public static Optional<IFelineStatusCapability> orCreate(LivingEntity entity) {
         return Optional.of(Attachments.felineStatus(entity));
     }
+
+    /** The entity's statuses, or null if it has none. */
+    public static @org.jspecify.annotations.Nullable IFelineStatusCapability existing(LivingEntity entity) {
+        return of(entity).orElse(null);
+    }
 }
