@@ -1,6 +1,7 @@
 package com.kittytalents.client.twine;
 
 import com.kittytalents.network.PacketSyncTwineBodies;
+import com.kittytalents.loader.neoforge.client.event.RenderLivingEvent;
 import com.kittytalents.loader.api.distmarker.Dist;
 import com.kittytalents.loader.neoforge.client.event.ClientPlayerNetworkEvent;
 import com.kittytalents.loader.neoforge.client.event.RenderPlayerEvent;
@@ -13,15 +14,34 @@ public final class TwineBodyHider {
 
     @SubscribeEvent
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        if (!PacketSyncTwineBodies.CLIENT_HIDDEN.contains(event.getEntity().getUUID())) return;
+        boolean flying = TwineMorph.hides(event.getEntity().getUUID());
+        if (!flying && !PacketSyncTwineBodies.CLIENT_HIDDEN.contains(event.getEntity().getUUID())) return;
         event.setCanceled(true);
         // Other players get a small marker where the body rests, so they know someone is "in" a cat here.
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (TwineMarkers.enabled() && event.getEntity() != mc.player && mc.player != null && event.getEntity().distanceToSqr(mc.player) < 32 * 32) {
+        if (!flying && TwineMarkers.enabled() && event.getEntity() != mc.player && mc.player != null && event.getEntity().distanceToSqr(mc.player) < 32 * 32) {
             TwineMarkers.label(event.getPoseStack(), event.getMultiBufferSource(),
                     net.minecraft.network.chat.Component.translatable("hud.kittytalents.twine_body", event.getEntity().getGameProfile().getName()),
                     1.0F, event.getPackedLight());
         }
+    }
+
+    /** A flying copy of a player ({@link TwineGhost}) shrinks and grows. */
+    @SubscribeEvent
+    public static void onRenderGhost(RenderLivingEvent.Pre event) {
+        if (!(event.getEntity() instanceof TwineGhost ghost)) return;
+        if (TwineMorph.cameraInside(ghost, event.getPartialTick())) {
+            event.setCanceled(true);
+            return;
+        }
+        float[] size = ghost.size(event.getPartialTick());
+        event.getPoseStack().pushPose();
+        event.getPoseStack().scale(size[0], size[1], size[0]);
+    }
+
+    @SubscribeEvent
+    public static void afterRenderGhost(RenderLivingEvent.Post event) {
+        if (event.getEntity() instanceof TwineGhost) event.getPoseStack().popPose();
     }
 
     @SubscribeEvent

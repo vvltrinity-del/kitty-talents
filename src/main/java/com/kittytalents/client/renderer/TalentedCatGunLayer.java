@@ -41,7 +41,7 @@ public class TalentedCatGunLayer extends RenderLayer<TalentedCat, KTCatModel> {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.getCameraType().isFirstPerson() &&
-                (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()))) {
+                (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()) && !com.kittytalents.client.twine.TwineMorph.cameraActive())) {
             return;
         }
 

@@ -1,5 +1,6 @@
 package com.kittytalents.client.twine;
 
+import com.kittytalents.config.KittyTalentsClientConfig;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -47,7 +48,25 @@ public final class TwineCamera {
             syncCatRotation(cat, yaw, pitch);
             anglesInitialized = true;
         }
-        if (mc.getCameraEntity() != cat) mc.setCameraEntity(cat);
+        var view = TwineMorph.cameraFor(cat);
+        if (mc.getCameraEntity() != view) mc.setCameraEntity(view);
+    }
+
+    /** With the animation, the view goes on in the direction the player was looking, instead of jumping to the cat's. */
+    static void keepLooking(Minecraft mc, TalentedCat cat) {
+        yaw = ClientTwineState.dormantYaw;
+        pitch = Mth.clamp(ClientTwineState.dormantPitch, -89.0F, 89.0F);
+        syncCatRotation(cat, yaw, pitch);
+        anglesInitialized = true;
+    }
+
+    /** And the player comes out looking where the cat looked. */
+    static void leaveLooking() {
+        if (!anglesInitialized || !KittyTalentsClientConfig.isTwineAnimationOn()) return;
+        ClientTwineState.dormantYaw = Mth.wrapDegrees(yaw);
+        ClientTwineState.dormantPitch = pitch;
+        ClientTwineState.dormantHeadYaw = ClientTwineState.dormantYaw;
+        ClientTwineState.dormantBodyYaw = ClientTwineState.dormantYaw;
     }
 
     static void syncCatRotation(TalentedCat cat, float y, float p) {
