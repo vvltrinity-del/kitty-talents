@@ -1,6 +1,6 @@
 # Kitty Talents 6.1 (Minecraft 1.21.1, NeoForge 21.1)
 
-> Other versions: [Forge 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3) and
+> Other versions: [NeoForge 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3-neoforge) and
 > [Fabric 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3-fabric). See
 > [docs/PORT_1.21.1.md](docs/PORT_1.21.1.md) for what differs from 1.20.1.
 
