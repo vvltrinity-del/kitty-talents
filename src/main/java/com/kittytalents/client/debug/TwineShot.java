@@ -28,6 +28,7 @@ public final class TwineShot {
     private static final double SPEED = 1.5D;
     private static int ticks, catId = -1, samples, empty, fewest = Integer.MAX_VALUE;
     private static double farthest, startX, startY, startZ;
+    private static float firstPitch, firstYaw, swing;
 
     private TwineShot() {}
 
@@ -51,6 +52,8 @@ public final class TwineShot {
                 cat.tame(player);
                 cat.setNoGravity(true);
                 level.addFreshEntity(cat);
+                player.setYRot(50.0F); // where the player looked before Twining must not reach the view
+                player.setXRot(35.0F);
                 TwineManager.start(player, cat);
                 catId = cat.getId();
             });
@@ -61,14 +64,17 @@ public final class TwineShot {
             int drawn = mc.levelRenderer.countRenderedChunks();
             double behind = mc.gameRenderer.getMainCamera().getPosition().distanceTo(mc.player.position());
             samples++;
+            var camera = mc.gameRenderer.getMainCamera();
+            if (samples == 1) { firstPitch = camera.getXRot(); firstYaw = camera.getYRot(); }
+            swing = Math.max(swing, Math.max(Math.abs(camera.getXRot() - firstPitch), Math.abs(net.minecraft.util.Mth.wrapDegrees(camera.getYRot() - firstYaw))));
             if (drawn == 0) empty++;
             fewest = Math.min(fewest, drawn);
             farthest = Math.max(farthest, behind);
-            if (ticks % 10 == 0) KittyTalents.LOGGER.info("[TwineShot] x+{}: {} sections, body {} behind", Math.round(x - startX), drawn, Math.round(behind));
+            if (ticks % 10 == 0) KittyTalents.LOGGER.info("[TwineShot] x+{}: {} sections, body {} behind, view pitch {} yaw {}", Math.round(x - startX), drawn, Math.round(behind), Math.round(camera.getXRot()), Math.round(camera.getYRot()));
             if (ticks % 40 == 0) shot(mc, "glide_" + ticks);
         }
         if (ticks == GLIDE + LENGTH) {
-            KittyTalents.LOGGER.info("[TwineShot] {} samples, {} with nothing drawn, fewest sections {}, body at most {} blocks behind", samples, empty, fewest, Math.round(farthest));
+            KittyTalents.LOGGER.info("[TwineShot] {} samples, {} with nothing drawn, fewest sections {}, body at most {} blocks behind, view swung {} degrees by itself", samples, empty, fewest, Math.round(farthest), Math.round(swing));
             shot(mc, "after");
             mc.options.renderDistance().set(12);
             mc.stop();

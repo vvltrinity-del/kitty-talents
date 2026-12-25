@@ -416,7 +416,7 @@ public final class CatInteractions {
 
         // Normal right click toggles sit/stand
         if ((cat.isOwnedBy(player) || cat.isTrusted(player.getUUID())) && held.isEmpty()) {
-            cat.setCatMode(cat.getCatMode() == CatMode.DOCILE ? CatMode.FOLLOW : CatMode.DOCILE);
+            if (!cat.level().isClientSide) cat.toggleSit(); // only the server knows if it was told to sit
             return InteractionResult.sidedSuccess(cat.level().isClientSide);
         }
 
