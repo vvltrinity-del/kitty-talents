@@ -64,6 +64,54 @@ public class KittyPlaytestGameTests {
         h.succeed();
     }
 
+    /** The view swung up and down by itself: each time the body followed, its own angles reached the client as mouse movement. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testTwineBodyFollowsWithoutTurning(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(2, 2, 2));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            owner.setYRot(50.0F);
+            owner.setXRot(35.0F);
+            TwineManager.bringBody(owner, c);
+            h.assertTrue(owner.distanceTo(c) < 4.0F, "the body is with the cat, " + owner.distanceTo(c) + " away");
+            h.assertTrue(owner.getYRot() == 50.0F && owner.getXRot() == 35.0F, "the body turned to " + owner.getYRot() + ", " + owner.getXRot());
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** A sitting cat called from another dimension walked around looking seated, and a right-click made it follow. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testCalledCatStillSits(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(2, 2, 2));
+        try {
+            TalentedCat old = cat(h, owner, AT, true);
+            old.setCatMode(CatMode.DOCILE);
+            var nether = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+            // There and back: each trip makes a fresh copy of the cat.
+            BlockPos at = h.absolutePos(AT);
+            nether.getChunk(at);
+            TalentedCat there = (TalentedCat) com.kittytalents.util.CatTeleport.moveTo(old, nether, net.minecraft.world.phys.Vec3.atBottomCenterOf(at));
+            h.assertTrue(there != null && there.isOrderedToSit(), "seated in the Nether");
+            TalentedCat c = (TalentedCat) com.kittytalents.util.CatTeleport.moveTo(there, h.getLevel(), net.minecraft.world.phys.Vec3.atBottomCenterOf(at));
+            var result = com.kittytalents.network.PacketConductCat.conduct(owner, c, com.kittytalents.network.PacketConductCat.Action.TO_SELF);
+            h.assertTrue(result == com.kittytalents.network.PacketConductCat.Result.OK, "called: " + result);
+            h.assertTrue(c.isOrderedToSit() && c.getCatMode() == CatMode.DOCILE, "a seated cat stays seated when called");
+            c.toggleSit();
+            h.assertTrue(c.getCatMode() == CatMode.FOLLOW && !c.isOrderedToSit() && !c.isInSittingPose(), "up again, and not in the sitting pose");
+            c.toggleSit();
+            h.assertTrue(c.getCatMode() == CatMode.DOCILE && c.isOrderedToSit(), "seated again");
+            c.setOrderedToSit(false); // the whistle's Stand: up, but still in Stay mode
+            c.toggleSit();
+            h.assertTrue(c.getCatMode() == CatMode.DOCILE && c.isOrderedToSit(), "a standing cat in Stay mode sits, it doesn't follow");
+            c.discard();
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
     /** It was put two blocks behind the cat even when that was solid rock. */
     @KTGameTest(template = "empty", timeoutTicks = 20)
     public static void testTwineBodyIsNotPutInsideAWall(GameTestHelper h) {

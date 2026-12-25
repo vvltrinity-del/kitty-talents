@@ -33,6 +33,8 @@ A bug-fix version, with the things the first phone playtest asked for.
 - **Companion screen:** the tabs can be clicked again, and Escape and Enter work in every screen.
 - **Treat Oven:** each fuel burns as long as in a furnace, so lava lasts 1000 seconds, not a few.
 - **Jade** is supported: cats, Habitats, Work Stations, ovens, and the Incubator with its countdown.
+- **Sitting:** a cat told to sit stays seated when you call it, also from another dimension. It no longer walks around in the
+  sitting pose, a right-click on a standing cat always sits it down, and the Home tab's button says Stand when it sits.
 - Many smaller fixes: hoppers, item loss, co-owner rules, the Whistle, the Clipboard and the Base Pin.
 
 ## Config

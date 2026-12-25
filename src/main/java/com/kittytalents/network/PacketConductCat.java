@@ -197,7 +197,7 @@ public class PacketConductCat extends PacketBase {
         if (!(CatTeleport.moveTo(cat, here, to) instanceof TalentedCat moved)) {
             return fail(player, Result.TELEPORT_FAILED, "The teleport failed! (Code: ERR_TELEPORT)");
         }
-        settle(moved, false);
+        settle(moved, moved.isOrderedToSit()); // a cat told to sit stays seated at your side
         effects(here, safePos, 1.2F);
         player.sendSystemMessage(Component.literal("§d" + P + "Conducted §f" + moved.getName().getString() + "§d to your side! (Code: OK)"));
         CatDirectory.get(here).updateCat(moved);
@@ -230,7 +230,7 @@ public class PacketConductCat extends PacketBase {
         cat.snapTo(safePos.getX() + 0.5D, safePos.getY(), safePos.getZ() + 0.5D, cat.getYRot(), 0.0F);
         cat.setDeltaMovement(Vec3.ZERO);
         cat.clearFire();
-        settle(cat, false);
+        settle(cat, cat.isOrderedToSit());
 
         long previous = entry.generation;
         entry.generation = generation;

@@ -86,9 +86,9 @@ public class HomeTab implements CatTab {
         y += 22;
         boolean guns = com.kittytalents.compat.tacz.TacZCompat.isLoaded();
         int count = guns ? 4 : 3, bw = (w - 2 * (count - 1)) / count, next = x;
-        boolean sitting = cat.isOrderedToSit();
+        boolean sitting = cat.getCatMode() == CatMode.DOCILE; // the order to sit itself is not synced: this always said "Sit"
         s.add(new KTButton(next, y, bw, 18, sitting ? KTText.t("home.stand", "Stand") : KTText.t("home.sit", "Sit"), b -> {
-            CatMode m = cat.isOrderedToSit() ? CatMode.FOLLOW : CatMode.DOCILE;
+            CatMode m = cat.getCatMode() == CatMode.DOCILE ? CatMode.FOLLOW : CatMode.DOCILE;
             PacketHandler.sendToServer(new PacketChangeCatMode(cat.getId(), m.ordinal()));
         }).icon(new ItemStack(Items.BED.pick(net.minecraft.world.item.DyeColor.RED))));
         next += bw + 2;
