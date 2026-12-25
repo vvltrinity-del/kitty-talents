@@ -70,11 +70,16 @@ public final class KittyTalentsSettingsScreen extends Screen {
             init();
         });
         y += 24;
-        addToggle(x1, y, halfW, "Letterbox Bars", KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.get(), () -> {
+        addToggle(x1, y, halfW / 2 - 2, "Bars", KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.get(), () -> {
             KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.set(!KittyTalentsClientConfig.CINEMATICS_LETTERBOX_BARS.get());
             KittyTalentsClientConfig.save();
             init();
         });
+        addToggle(x1 + halfW / 2 + 2, y, halfW / 2 - 2, "Twine", KittyTalentsClientConfig.TWINE_ANIMATION.get(), () -> {
+            KittyTalentsClientConfig.TWINE_ANIMATION.set(!KittyTalentsClientConfig.TWINE_ANIMATION.get());
+            KittyTalentsClientConfig.save();
+            init();
+        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Twine animation: turn into light and stream into your cat, and burst out of it again")));
         addRenderableWidget(Button.builder(
                 Component.literal("Trigger: " + KittyTalentsClientConfig.IMPACT_TRIGGER_MODE.get().label()),
                 b -> {

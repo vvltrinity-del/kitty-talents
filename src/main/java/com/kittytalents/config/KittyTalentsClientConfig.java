@@ -16,6 +16,7 @@ public final class KittyTalentsClientConfig {
     public static final ConfigSpec.BooleanValue SHOW_FRIEND_CATS;
     public static final ConfigSpec.BooleanValue SHOW_TWINE_MARKERS;
     public static final ConfigSpec.BooleanValue SHOW_TOUCH_BUTTON;
+    public static final ConfigSpec.BooleanValue TWINE_ANIMATION;
 
     // Cinematics (6.0 — all defaulted to OFF, live in-game toggles)
     public static final ConfigSpec.BooleanValue CINEMATICS_MASTER;
@@ -81,6 +82,8 @@ public final class KittyTalentsClientConfig {
                 .define("showTwineMarkers", true);
         SHOW_TOUCH_BUTTON = b.comment("Show a small paw button in the inventory that opens tap buttons for everything that otherwise needs a key.")
                 .define("showTouchButton", true);
+        TWINE_ANIMATION = b.comment("Twining and untwining show the player streaming into the cat and bursting out of it, with a short camera glide. Off = switch at once.")
+                .define("twineAnimation", true);
         b.pop();
 
         b.push("cinematics");
@@ -113,6 +116,10 @@ public final class KittyTalentsClientConfig {
     }
 
     private KittyTalentsClientConfig() {}
+
+    public static boolean isTwineAnimationOn() {
+        return SPEC.isLoaded() && TWINE_ANIMATION.get();
+    }
 
     public static boolean isCinematicsMasterOn() { return SPEC.isLoaded() && CINEMATICS_MASTER.get(); }
     public static boolean areCutscenesOn() { return isCinematicsMasterOn() && CINEMATICS_CUTSCENES.get(); }

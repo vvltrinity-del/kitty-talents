@@ -137,13 +137,14 @@ public final class TwineInput {
     }
     /** After the local player's movement keys are read each tick (LocalPlayerMixin). */
     public static void onMovementInput(net.minecraft.client.player.ClientInput input) {
-        if (!ClientTwineState.isTwined()) return;
+        if (!ClientTwineState.isTwined() && !TwineMorph.cameraActive()) return;
         // The sleeping body stays still while the player drives the cat.
         input.keyPresses = net.minecraft.world.entity.player.Input.EMPTY;
         input.moveVector = net.minecraft.world.phys.Vec2.ZERO;
     }
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        TwineMorph.tick(mc);
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
             return;
@@ -358,6 +359,6 @@ public final class TwineInput {
      */
     /** An attack, use or pick click (MinecraftMixin); true drops it, without a swing. */
     public static boolean onClickKey() {
-        return ClientTwineState.isTwined();
+        return ClientTwineState.isTwined() || TwineMorph.cameraActive();
     }
 }

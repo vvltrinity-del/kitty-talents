@@ -34,6 +34,7 @@ loom {
                 programArgs '--quickPlaySingleplayer', project.property('testWorld').toString(), '--width', '1280', '--height', '720'
             }
             if (project.hasProperty('portCheck')) vmArg '-Dkittytalents.portCheck=true'
+            if (project.hasProperty('morphShot')) vmArg '-Dkittytalents.morphShot=true'
         }
         server {
             runDir 'run-server'
