@@ -30,8 +30,8 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
     public void render(TalentedCat cat, float entityYaw, float partialTicks, PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         boolean isFirstPersonTwine = mc.options.getCameraType().isFirstPerson() &&
-                (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()));
-        if (isFirstPersonTwine) {
+                (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()) && !com.kittytalents.client.twine.TwineMorph.cameraActive());
+        if (isFirstPersonTwine || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks)) {
             return;
         }
 
@@ -51,6 +51,8 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
     protected void scale(TalentedCat cat, PoseStack poseStack, float partialTickTime) {
         float scale = cat.getCatScale() * cat.getAgeScale(); // steed size x growth stage (kittens are small)
         poseStack.scale(scale, scale, scale);
+        float[] pop = com.kittytalents.client.twine.TwineMorph.pop(cat, partialTickTime);
+        if (pop != null) poseStack.scale(pop[0], pop[1], pop[0]);
         super.scale(cat, poseStack, partialTickTime);
     }
 

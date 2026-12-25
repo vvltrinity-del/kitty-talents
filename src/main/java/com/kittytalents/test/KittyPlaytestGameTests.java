@@ -119,6 +119,46 @@ public class KittyPlaytestGameTests {
         h.succeed();
     }
 
+    /** Untwining: the player comes out of the cat, standing beside it. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testUntwineStepsOutBesideTheCat(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setNoAi(true);
+            TwineManager.start(owner, c);
+            com.kittytalents.network.PacketTwineAction.apply(owner, c.getId(), com.kittytalents.network.PacketTwineAction.ActionType.TWINE_STOP, 0.0F);
+            h.assertTrue(!TwineManager.isPlayerTwined(owner.getUUID()) && !TwineManager.isBodyHidden(owner.getUUID()), "the session is over");
+            h.assertTrue(owner.distanceTo(c) < 2.0F, "beside the cat, not " + owner.distanceTo(c) + " away");
+            h.assertTrue(h.getLevel().noCollision(owner), "not inside a block");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** A cat in a hole only a cat fits in: the player wakes up where the body rests. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testUntwineInATightHoleStaysWithTheBody(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setNoAi(true);
+            for (BlockPos at : BlockPos.betweenClosed(AT.offset(-2, -1, -2), AT.offset(2, 3, 2)))
+                if (!at.equals(AT)) h.setBlock(at, net.minecraft.world.level.block.Blocks.STONE);
+            var bed = h.absolutePos(new BlockPos(1, 6, 1));
+            owner.setPos(bed.getX() + 0.5D, bed.getY(), bed.getZ() + 0.5D);
+            var before = owner.position();
+            h.assertTrue(TwineManager.stepOutSpot(owner, c) == null, "no room beside the cat, but got " + TwineManager.stepOutSpot(owner, c));
+            TwineManager.start(owner, c);
+            com.kittytalents.network.PacketTwineAction.apply(owner, c.getId(), com.kittytalents.network.PacketTwineAction.ActionType.TWINE_STOP, 0.0F);
+            h.assertTrue(owner.position().distanceTo(before) < 0.01D, "the player stays where the body was");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
     /** It was put two blocks behind the cat even when that was solid rock. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void testTwineBodyIsNotPutInsideAWall(GameTestHelper h) {

@@ -145,7 +145,7 @@ public final class TwineInput {
 
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
-        if (!ClientTwineState.isTwined()) return;
+        if (!ClientTwineState.isTwined() && !TwineMorph.cameraActive()) return;
         Input input = event.getInput();
         input.forwardImpulse = 0.0F;
         input.leftImpulse = 0.0F;
@@ -160,6 +160,7 @@ public final class TwineInput {
     @SubscribeEvent
     public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        TwineMorph.tick(mc);
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
             return;
@@ -372,7 +373,7 @@ public final class TwineInput {
      */
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!ClientTwineState.isTwined()) return;
+        if (!ClientTwineState.isTwined() && !TwineMorph.cameraActive()) return;
         event.setCanceled(true);
         event.setSwingHand(false);
     }

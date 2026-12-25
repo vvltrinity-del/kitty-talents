@@ -89,6 +89,7 @@ public class PacketTwineAction extends PacketBase {
 
         if (actionType == ActionType.TWINE_STOP) {
             // Always allowed: it only ever ends the sender's own session.
+            TwineManager.stepOut(sender);
             TwineManager.endForPlayer(sender, "Untwined from your cat companion.");
             return true;
         }

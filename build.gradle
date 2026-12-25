@@ -58,6 +58,13 @@ neoForge {
             systemProperty 'kittytalents.twineShot', project.file('run-render/twine').absolutePath
             programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // Films the Twine animation tick by tick; writes run-render/morph and quits.
+        morphShot {
+            client()
+            gameDirectory = project.file('run-render')
+            systemProperty 'kittytalents.morphShot', project.file('run-render/morph').absolutePath
+            programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         server {
             server()
             gameDirectory = project.file('run-server')
