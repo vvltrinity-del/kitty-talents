@@ -2,7 +2,7 @@
 
 > Other versions: [NeoForge 1.21.1](https://github.com/vvltrinity-del/kitty-talents/tree/main) (the main one),
 > [Forge 1.20.1](https://github.com/vvltrinity-del/kitty-talents/tree/mc-1.20.1),
-> [Forge 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3) and
+> [NeoForge 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3-neoforge) and
 > [Fabric 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3-fabric). How this port works:
 > [docs/notes/2026-12-24-port-1.21.1-fabric.md](docs/notes/2026-12-24-port-1.21.1-fabric.md).
 
