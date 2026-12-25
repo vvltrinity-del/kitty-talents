@@ -146,9 +146,47 @@ public final class TwineManager {
      * here minus the body's own", so this passes the body's own; passing 0 swung the view at every step (6.1.3 playtest).
      */
     public static void bringBody(ServerPlayer player, TalentedCat cat) {
-        Vec3 at = bodySpotNear(player, cat);
+        moveBody(player, bodySpotNear(player, cat));
+    }
+
+    private static void moveBody(ServerPlayer player, Vec3 at) {
         player.connection.teleport(at.x, at.y, at.z, player.getYRot(), player.getXRot(),
                 java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
+    }
+
+    /**
+     * Untwining on purpose: the player steps out next to the cat, if there is room. Otherwise they wake up where the body
+     * rests, which is never far (see {@link #bodyLeftBehind}).
+     */
+    public static void stepOut(ServerPlayer player) {
+        UUID id = SESSIONS.get(player.getUUID());
+        TalentedCat cat = id == null ? null : findCat(player, id);
+        if (cat == null || cat.level() != player.level() || cat.isIncapacitated() || !cat.isAlive()) return;
+        Vec3 at = stepOutSpot(player, cat);
+        if (at != null) moveBody(player, at);
+    }
+
+    /** Beside the cat (behind it first), in the open air a player fits in, in reach of it, on ground or in water; or null. */
+    @Nullable
+    public static Vec3 stepOutSpot(ServerPlayer player, TalentedCat cat) {
+        var level = cat.level();
+        for (float turn : new float[]{180.0F, 90.0F, -90.0F, 0.0F, 135.0F, -135.0F}) {
+            Vec3 side = cat.position().add(Vec3.directionFromRotation(0.0F, cat.getYRot() + turn).scale(1.2D));
+            for (double up : new double[]{0.0D, 1.0D, -1.0D}) {
+                Vec3 at = side.add(0.0D, up, 0.0D);
+                var box = player.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at);
+                var feet = net.minecraft.core.BlockPos.containing(at);
+                if (!level.noCollision(player, box)) continue;
+                if (level.noCollision(player, box.move(0.0D, -0.6D, 0.0D)) && !level.getFluidState(feet).is(net.minecraft.tags.FluidTags.WATER)) continue;
+                if (com.kittytalents.entity.ai.CatCliffSafetyHelper.isHazardous(level, feet)
+                        || com.kittytalents.entity.ai.CatCliffSafetyHelper.isHazardous(level, feet.below())) continue;
+                // Not through a wall the cat only looks past.
+                var clear = level.clip(new net.minecraft.world.level.ClipContext(cat.getEyePosition(), at.add(0.0D, 0.9D, 0.0D),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, cat));
+                if (clear.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return at;
+            }
+        }
+        return null;
     }
 
     /** Behind the cat where a player fits, or else the cat's own place: never inside a wall. */

@@ -124,6 +124,13 @@ minecraft {
             property 'kittytalents.twineShot', project.file('run-render/twine').absolutePath
             args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // Films the Twine animation tick by tick; writes run-render/morph and quits.
+        morphShot {
+            parent runs.client
+            workingDirectory project.file('run-render')
+            property 'kittytalents.morphShot', project.file('run-render/morph').absolutePath
+            args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
 
         server {
             // Own folder so a dedicated-server check can run while a dev client holds run/ locks.

@@ -10,8 +10,13 @@ A bug-fix version, with the things the first phone playtest asked for.
 - **Touchscreens:** a small paw button in the inventory opens tap buttons for everything that needs a key: Whistle, Emotes,
   Twine, Curios, and while Twined the abilities, Ultimate, Reload, Dodge, Team synergy and Untwine. It can be turned off in
   the mod's settings. Lists scroll by dragging, and the Talents list and the Whistle have ▲▼ buttons.
+- **Twine animation:** you turn into light and stream into your cat, and burst out of it in a puff when you untwine, while
+  the camera glides along. Other players see it too. Turn it off with the "Twine" button in the mod's settings
+  (`twineAnimation`).
+- **Untwining** puts you beside the cat, looking the way it looked. If there is no room there, you wake up where your body rested.
 
 ## Fixed
+- **Twine:** the item in your hand no longer covers the cat's view.
 - **Twine:** the cat on your screen and the cat on the server could drift apart (lag, a bump, Arcane Blink or Shadow
   Strike) and nothing put that right, until only sky was drawn. Your screen now follows the server. The body follows the cat
   sooner, is never put inside a wall, and what it rests in no longer covers the view. It uses nothing while it sleeps, view effects
