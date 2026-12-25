@@ -2,11 +2,11 @@
 
 > **Minecraft 26.3 (Wilderness Bound) · Forge 66.1.8 · Java 25.** Branch `mc-26.3`. `main` is the 1.21.1 version.
 
-This is a port of **Kitty Talents 6.1.2** from Forge 1.20.1 to Forge 26.3. The talents, worker jobs, combat, Twine, cat
+This is a port of **Kitty Talents 6.1.3** from Forge 1.20.1 to Forge 26.3. The talents, worker jobs, combat, Twine, cat
 care, blocks, companion screens, cinematics, Producer Stick recovery and modded armor rendering match the main version; the code
 underneath was moved to the new Minecraft 26.3 APIs.
 
-## What's included up to 6.1.2
+## What's included up to 6.1.3
 
 - **5.1–5.3:** Smelter Upgrade (`upgrade_smelter`), habitat catalysts and multi-output rolling, morning gift guards, portal follower transfer, `GUARD_BASE` patrol/perch/defense AI, `CARE`/`RESET_STATS` co-owner permissions, Advanced Netherite cat armor textures, and improved Habitat screen energy bar and tooltips.
 - **6.0–6.0.1:** Cinematics, Impact Frames, Cutscene Director, Cat Emotes (`H` key + `/ktcinematics`, `/ktemote`), Tactical Visor / Kitsune Mask / Combat Bandana accessories, Captain Focus-Fire squad combos, wall-safe targeting, smooth AI speed easing, Nine Lives / Guardian Revive triggers, and packet title clamping.
@@ -18,11 +18,12 @@ underneath was moved to the new Minecraft 26.3 APIs.
 - **6.1.1:** fixes for port bugs the 26.3 GameTests found (Producer Stick Rebuild on loaded cats, hit cooldown and dodge, kitten hitbox, Habitat extras, never-cast ability cooldowns); see `docs/CHANGELOG_6.1.1.md`.
 - **6.1.2:** modded armor is the hand-made cat armor in that set's own colours (`CatArmorRecolor`), Neko Night buffs end at
   sunrise, blocks respond to an empty hand, safer menus, whole-body emotes; see `docs/CHANGELOG_6.1.2.md`.
+- **6.1.3:** the bug hunt and playtest fixes, kittens take time, tap buttons; see `docs/CHANGELOG_6.1.3.md`.
 
 ## Build
 
 ```
-JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.2.jar
+JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.3.jar
 ./gradlew runServer                       # dev server in run-server/
 ./gradlew runClient -PtestWorld=<save>    # dev client, optionally straight into run/saves/<save>
 ```

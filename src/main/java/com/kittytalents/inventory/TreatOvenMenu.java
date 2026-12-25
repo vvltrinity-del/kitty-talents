@@ -17,9 +17,16 @@ public class TreatOvenMenu extends AbstractContainerMenu {
     private final TreatOvenBlockEntity oven;
     private final ContainerLevelAccess access;
 
+    /** The client may not have the block (yet): a stand-in keeps the screen from crashing until it closes. */
+    private static TreatOvenBlockEntity at(Inventory inv, net.minecraft.core.BlockPos pos) {
+        if (inv.player.level().getBlockEntity(pos) instanceof TreatOvenBlockEntity be) return be;
+        TreatOvenBlockEntity empty = new TreatOvenBlockEntity(pos, com.kittytalents.registry.ModBlocks.TREAT_OVEN.get().defaultBlockState());
+        empty.setLevel(inv.player.level());
+        return empty;
+    }
+
     public TreatOvenMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
-        this(containerId, playerInventory,
-                playerInventory.player.level().getBlockEntity(buf.readBlockPos()) instanceof TreatOvenBlockEntity be ? be : null);
+        this(containerId, playerInventory, at(playerInventory, buf.readBlockPos()));
     }
 
     public TreatOvenMenu(int containerId, Inventory playerInventory, TreatOvenBlockEntity oven) {
@@ -90,6 +97,7 @@ public class TreatOvenMenu extends AbstractContainerMenu {
             } else {
                 slot.setChanged();
             }
+            oven.contentsChanged(); // moving part of a stack changes it in place
         }
         return itemstack;
     }

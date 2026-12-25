@@ -20,6 +20,10 @@ public class CatEatFromBowlGoal extends Goal {
     private BlockPos bowlPos = null;
     private int checkCooldown = 0;
     private int eatingTicks = 0;
+    /** Bowls behind walls: the cat starved in front of one while another stood open. */
+    private final com.kittytalents.ai.SkipList<BlockPos> unreachable = new com.kittytalents.ai.SkipList<>();
+    private double bestDist;
+    private int stuckTicks;
 
     public CatEatFromBowlGoal(TalentedCat cat) {
         this.cat = cat;
@@ -46,12 +50,18 @@ public class CatEatFromBowlGoal extends Goal {
         bowlPos = com.kittytalents.util.BlockSearch.closest(cat.level(), catPos,
                 catPos.offset(-searchRadius, -2, -searchRadius), catPos.offset(searchRadius, 2, searchRadius),
                 s -> s.getBlock() instanceof CatFoodBowlBlock,
-                p -> cat.level().getBlockEntity(p) instanceof CatFoodBowlBlockEntity bowl && !bowl.getFirstEdibleFood(cat).isEmpty());
-        return bowlPos != null;
+                p -> !unreachable.has(p, cat.level().getGameTime()) && cat.level().getBlockEntity(p) instanceof CatFoodBowlBlockEntity bowl && !bowl.getFirstEdibleFood(cat).isEmpty());
+        if (bowlPos == null || !com.kittytalents.ai.SkipList.canLookForPath(cat)) return false;
+        if (com.kittytalents.ai.SkipList.canReach(cat, bowlPos, 1.5D)) return true;
+        unreachable.add(bowlPos.immutable(), cat.level().getGameTime(), 1200);
+        checkCooldown = 5; // look for the next one soon
+        return false;
     }
 
     @Override
     public void start() {
+        bestDist = Double.MAX_VALUE;
+        stuckTicks = 0;
         if (bowlPos != null) {
             double speed = cat.getHunger() < 40 ? 1.35D : 1.15D;
             cat.getNavigation().moveTo(bowlPos.getX() + 0.5D, bowlPos.getY(), bowlPos.getZ() + 0.5D, speed);
@@ -107,7 +117,15 @@ public class CatEatFromBowlGoal extends Goal {
             }
         } else {
             eatingTicks = 0;
-            if (cat.getNavigation().isDone() && cat.tickCount % 15 == 0) {
+            if (distSq < bestDist - 0.5D) {
+                bestDist = distSq;
+                stuckTicks = 0;
+            } else if (++stuckTicks >= 100) { // 10 seconds without getting closer
+                unreachable.add(bowlPos.immutable(), cat.level().getGameTime(), 1200);
+                bowlPos = null; // ends the goal
+                return;
+            }
+            if (cat.getNavigation().isDone() && stuckTicks % 8 == 0) {
                 double speed = cat.getHunger() < 40 ? 1.35D : 1.15D;
                 cat.getNavigation().moveTo(bowlPos.getX() + 0.5D, bowlPos.getY(), bowlPos.getZ() + 0.5D, speed);
             }

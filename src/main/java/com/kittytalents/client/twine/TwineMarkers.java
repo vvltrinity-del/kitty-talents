@@ -41,7 +41,7 @@ public final class TwineMarkers {
         pose.pushPose();
         pose.translate(0.0F, height, 0.0F);
         pose.rotate(camera.orientation);
-        pose.scale(0.025F, -0.025F, 0.025F);
+        pose.scale(0.02F, -0.02F, 0.02F);
         float x = -font.width(text) / 2.0F;
         int bg = (int) (mc.options.getBackgroundOpacity(0.25F) * 255.0F) << 24;
         collector.submitText(pose, x, 0, text.getVisualOrderText(), false, Font.DisplayMode.NORMAL, light, 0xFF67E8F9, bg, 0);

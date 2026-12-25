@@ -41,6 +41,7 @@ public final class CaptainSquadCombos {
 
     private CaptainSquadCombos() {}
 
+    /** Forgets all marks and cooldowns: when the server stops (they must not leak into the next world), and in GameTests. */
     public static void clearAll() {
         MARKED.clear();
         CAPTAIN_COOLDOWN.clear();

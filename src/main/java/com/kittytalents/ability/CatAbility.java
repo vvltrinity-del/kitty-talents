@@ -80,6 +80,17 @@ public abstract class CatAbility {
         return 1.0f;
     }
 
+    /** Warlock (5.0 promotion): abilities cost health instead of Energy. */
+    public static boolean paysWithHealth(TalentedCat cat) {
+        return cat.isPromoted() && cat.getCatRole() == com.kittytalents.combat.CatRole.MAGE;
+    }
+
+    /** Whether the cat can pay for this now. The cast keys and the cat's own AI ask this too. */
+    public boolean canAfford(TalentedCat cat) {
+        if (paysWithHealth(cat)) return cat.getHealth() > Math.max(1.0F, getEnergyCost() / 5.0F) + 1.0F;
+        return FelineEnergyEngine.getEnergy(cat) >= getEnergyCost();
+    }
+
     /**
      * Checks energy and cooldown on the server and executes the ability.
      */
@@ -95,9 +106,7 @@ public abstract class CatAbility {
             return false; // Still on cooldown
         }
 
-        // Warlock (5.0 promotion): abilities cost health instead of Energy.
-        boolean warlock = cat.isPromoted() && cat.getCatRole() == com.kittytalents.combat.CatRole.MAGE;
-        if (warlock ? cat.getHealth() <= Math.max(1.0F, getEnergyCost() / 5.0F) + 1.0F : FelineEnergyEngine.getEnergy(cat) < getEnergyCost()) {
+        if (!canAfford(cat)) {
             return false; // Not enough energy (or health)
         }
 

@@ -62,6 +62,18 @@ public class VariantChartScreen extends Screen {
                 .style(KTButton.Style.RED));
     }
 
+    private final com.kittytalents.client.gui.theme.DragScroll drag = new com.kittytalents.client.gui.theme.DragScroll();
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
+        if (button != 0 || !(mouseX < px + 8 + LIST_W && mouseY >= listY())) return super.mouseDragged(event, dragX, dragY);
+        int rows = drag.rows(dragY, ROW_H + ROW_GAP);
+        for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         int next = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta)));

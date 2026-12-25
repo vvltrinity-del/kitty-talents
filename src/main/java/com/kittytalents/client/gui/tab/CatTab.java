@@ -22,4 +22,9 @@ public interface CatTab {
     default void renderOverlay(CatTalentScreen s, GuiGraphicsExtractor g, int mouseX, int mouseY) {}
 
     default boolean mouseScrolled(CatTalentScreen s, double mouseX, double mouseY, double delta) { return false; }
+
+    /** A press before the widgets get it (scrollbars). */
+    default boolean mouseClicked(CatTalentScreen s, double mouseX, double mouseY) { return false; }
+
+    default boolean mouseDragged(CatTalentScreen s, double mouseX, double mouseY, double dragY) { return false; }
 }

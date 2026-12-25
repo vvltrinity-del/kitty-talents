@@ -182,12 +182,13 @@ final class CombatTalents {
             LivingEntity target = ctx.cat.getTarget();
             if (target == null || !target.isAlive() || !ctx.ready("shot")) return;
             double d = ctx.cat.distanceToSqr(target);
-            if (d < 16.0D || d > 256.0D) return;
+            if (d < 16.0D || d > 256.0D || !ctx.cat.hasLineOfSight(target)) return;
             ctx.cooldown("shot", Math.max(30, CD.i() - ctx.rank * CD_PER.i()));
             ctx.cat.playSound(com.kittytalents.util.CatSounds.hiss(), 1.0F, 1.0F);
             int shots = ctx.mastered() ? 2 : 1;
             for (int i = 0; i < shots; i++) {
                 FelineHissProjectileEntity p = new FelineHissProjectileEntity(ctx.cat.level(), ctx.cat, DMG.f() + ctx.rank * DMG_PER.f());
+                if (i > 0) p.setFollowUp();
                 p.shoot(target.getX() - ctx.cat.getX(), target.getY(0.5D) - ctx.cat.getY(0.5D), target.getZ() - ctx.cat.getZ(),
                         1.3F, i == 0 ? 1.0F : 6.0F);
                 ctx.cat.level().addFreshEntity(p);
@@ -245,7 +246,8 @@ final class CombatTalents {
             if (!ctx.mastered() || !TacZCompat.isLoaded()) return;
             ItemStack gun = ctx.cat.getEquippedWeapon();
             if (TacZCompat.isGun(gun)) {
-                TacZCompat.setAmmoCount(gun, Math.min(TacZCompat.getMaxAmmoCount(gun), TacZCompat.getAmmoCount(gun) + ROUNDS.i()));
+                int now = TacZCompat.getAmmoCount(gun);
+                TacZCompat.setAmmoCount(gun, Math.max(now, Math.min(TacZCompat.getMaxAmmoCount(gun), now + ROUNDS.i())));
             }
         }
     }

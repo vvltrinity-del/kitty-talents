@@ -151,10 +151,11 @@ public final class CinematicTriggers {
                         CinematicEventType.NINE_LIVES_CLUTCH, cat.getId(), 0xFFFACC15,
                         "NINE LIVES", cat.getDisplayName().getString(), 1.25F, true));
             }
-            if (level > prev.level && (level == 10 || level == 25 || level == 50 || level == 75 || level == 100)) {
+            int milestone = highestMilestone(prev.level, level);
+            if (tame && milestone > 0) {
                 PacketHandler.sendNear(cat, 24.0D, new PacketCinematicEvent(
                         CinematicEventType.LEVEL_MILESTONE, cat.getId(), 0xFF38BDF8,
-                        "LEVEL " + level, cat.getDisplayName().getString(), 1.1F, true));
+                        "LEVEL " + milestone, cat.getDisplayName().getString(), 1.1F, true));
             }
             if (shot > prev.lastShotTick && cat.hasEquippedGun()) {
                 PacketHandler.sendNear(cat, 24.0D, new PacketCinematicEvent(
@@ -192,6 +193,13 @@ public final class CinematicTriggers {
 
     public static void clearAll() {
         SNAPSHOTS.clear();
+    }
+
+    /** The highest milestone passed on the way from one level to another (a boss can give several at once), or 0. */
+    public static int highestMilestone(int from, int to) {
+        int best = 0;
+        for (int m : new int[]{10, 20, 30, 50, 100}) if (from < m && m <= to) best = m;
+        return best;
     }
 
     private static TalentedCat resolveCat(Entity attacker, Entity direct) {

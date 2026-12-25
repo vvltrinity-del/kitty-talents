@@ -192,7 +192,7 @@ public final class CatInteractions {
         if (com.kittytalents.compat.tacz.TacZCompat.isAmmo(held) && (cat.isOwnedBy(player) || cat.isTrusted(player.getUUID()))) {
             ItemStack remaining = cat.equipment().ammoPouch().addItem(held.copy());
             if (!remaining.isEmpty() && cat.getPackSlotCount() > 0) {
-                remaining = cat.equipment().pack().addItem(remaining);
+                remaining = cat.addToOpenPack(remaining);
             }
             int added = held.getCount() - remaining.getCount();
             if (added > 0) {
@@ -238,6 +238,7 @@ public final class CatInteractions {
                             1, (serverLevel.getRandom().nextDouble() - 0.5D) * 0.3D, 0.1D, (serverLevel.getRandom().nextDouble() - 0.5D) * 0.3D, 0.02D);
                 }
             }
+            if (!cat.level().isClientSide()) player.sendSystemMessage(Component.literal(cat.getName().getString() + "'s stats and memories have been wiped clean.").withStyle(ChatFormatting.GRAY));
             return InteractionResult.SUCCESS;
         }
 
@@ -335,10 +336,11 @@ public final class CatInteractions {
         if (cat.isIncapacitated()) {
             if (held.getItem() instanceof WarmMilkItem || held.is(Items.MILK_BUCKET) || held.is(Items.GOLDEN_APPLE)) {
                 if (!player.getAbilities().instabuild) {
+                    // Asked before shrinking: an emptied stack is no longer a milk bucket.
+                    ItemStack container = held.is(Items.MILK_BUCKET) ? new ItemStack(Items.BUCKET)
+                            : held.getItem() instanceof WarmMilkItem ? new ItemStack(Items.GLASS_BOTTLE) : ItemStack.EMPTY;
                     held.shrink(1);
-                    if (held.is(Items.MILK_BUCKET)) {
-                        player.addItem(new ItemStack(Items.BUCKET));
-                    }
+                    if (!container.isEmpty() && !player.addItem(container)) player.drop(container, false, net.minecraft.util.Prediction.SERVER_ONLY);
                 }
                 cat.setIncapacitated(false);
                 cat.heal(12.0F);
@@ -418,6 +420,14 @@ public final class CatInteractions {
             return InteractionResult.SUCCESS;
         }
 
+        // The mod's own items act through Item#interactLivingEntity, which the game only calls after a PASS. Vanilla's
+        // Cat#mobInteract would toggle sitting for the owner first (and since 1.21 swallow the click).
+        if (isModItem(held)) return InteractionResult.PASS;
         return null;
+    }
+
+    private static boolean isModItem(ItemStack held) {
+        return !held.isEmpty() && com.kittytalents.KittyTalents.MODID.equals(
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).getNamespace());
     }
 }

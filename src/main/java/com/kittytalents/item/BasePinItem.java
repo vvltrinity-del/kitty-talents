@@ -97,7 +97,9 @@ public class BasePinItem extends Item {
         }
 
         // Corners: first click stores A, second makes (or resizes) the area.
-        if (!tag.contains("CornerA")) {
+        String dim = level.dimension().identifier().toString();
+        if (!tag.contains("CornerA") || !dim.equals(tag.getStringOr("CornerDim", ""))) { // a corner from another dimension doesn't count
+            tag.putString("CornerDim", dim);
             tag.put("CornerA", com.kittytalents.util.NbtCompat.writeBlockPos(pos));
             player.sendOverlayMessage(Component.translatable("message.kittytalents.base_pin.corner_a", pos.toShortString()).withStyle(ChatFormatting.AQUA));
             { com.kittytalents.util.ItemNbt.set(stack, tag); return InteractionResult.CONSUME; }
@@ -105,7 +107,6 @@ public class BasePinItem extends Item {
         BlockPos a = com.kittytalents.util.NbtCompat.readBlockPos(tag.getCompoundOrEmpty("CornerA"));
         tag.remove("CornerA");
         BaseAreas bases = BaseAreas.get(sp.level().getServer());
-        String dim = level.dimension().identifier().toString();
         if (tag.contains("ResizeId")) {
             int id = tag.getIntOr("ResizeId", 0);
             tag.remove("ResizeId");

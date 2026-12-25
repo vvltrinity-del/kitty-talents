@@ -55,8 +55,8 @@ public class ApexPredatorUltimate extends CatAbility {
 
         for (LivingEntity target : enemies) {
             if (count >= 4) break;
-            target.hurt(cat.damageSources().mobAttack(cat), dmg);
-            FelineStatusEffects.applyStatus(target, FelineStatusType.BLEED, 2, 100);
+            target.hurt(com.kittytalents.combat.CatDamage.ability(cat, net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK), dmg);
+            FelineStatusEffects.applyStatus(target, FelineStatusType.BLEED, 2, 100, cat);
             FelineStatusEffects.applyStatus(target, FelineStatusType.WEAKNESS, 2, 100);
 
             if (cat.level() instanceof ServerLevel sl) {

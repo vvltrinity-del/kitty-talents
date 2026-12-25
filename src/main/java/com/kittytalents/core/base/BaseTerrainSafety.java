@@ -26,7 +26,7 @@ import java.util.Set;
 public final class BaseTerrainSafety {
     private BaseTerrainSafety() {}
 
-    private static final int[] HEIGHT_OFFSETS = {0, 1, -1, 2, -2, 3, -3, 4};
+    private static final int[] HEIGHT_OFFSETS = {0, -1, 1, -2, 2, -3, 3, 4}; // the ground before a roof
     private static final int[][] CARDINAL = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     private static final int HOLE_BFS_RADIUS = 4;
     private static final int HOLE_BFS_MAX_VISITED = 80;

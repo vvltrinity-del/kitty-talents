@@ -10,8 +10,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class CollectorJobGoal extends AbstractCatJobGoal {
     public CollectorJobGoal(TalentedCat cat) {
         super(cat, CatJob.COLLECTOR);
@@ -28,15 +26,21 @@ public class CollectorJobGoal extends AbstractCatJobGoal {
     }
 
     @Override
+    protected boolean scansArea() {
+        return false;
+    }
+
+    /** Things the filter wants and the pack has room for: without room it would only move them from place to place. */
+    private boolean wanted(ItemEntity ie) {
+        return ie.isAlive() && !ie.getItem().isEmpty() && cat.getJobData().getFilter().matches(ie.getItem())
+                && WorkInventoryHelper.hasRoomInCatPack(cat, ie.getItem());
+    }
+
+    @Override
     @Nullable
     protected BlockPos findNextTask(int scanBudget) {
-        AABB box = AABB.of(getWorkArea());
-        List<ItemEntity> items = cat.level().getEntitiesOfClass(ItemEntity.class, box, ie ->
-                ie.isAlive() && !ie.getItem().isEmpty() && cat.getJobData().getFilter().matches(ie.getItem()));
-        if (!items.isEmpty()) {
-            return items.get(0).blockPosition();
-        }
-        return null;
+        return cat.level().getEntitiesOfClass(ItemEntity.class, AABB.of(getWorkArea()), ie -> wanted(ie) && !isBlacklisted(ie.blockPosition()))
+                .stream().min(java.util.Comparator.comparingDouble(cat::distanceToSqr)).map(ItemEntity::blockPosition).orElse(null);
     }
 
     @Override
@@ -46,15 +50,14 @@ public class CollectorJobGoal extends AbstractCatJobGoal {
 
     @Override
     protected boolean executeTask(BlockPos pos) {
-        AABB pickupBox = new AABB(pos).inflate(2.5D);
-        List<ItemEntity> items = cat.level().getEntitiesOfClass(ItemEntity.class, pickupBox, ie ->
-                ie.isAlive() && !ie.getItem().isEmpty() && cat.getJobData().getFilter().matches(ie.getItem()));
-        if (items.isEmpty()) return false;
-        for (ItemEntity ie : items) {
+        boolean took = false;
+        for (ItemEntity ie : cat.level().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2.5D), this::wanted)) {
+            if (!wanted(ie)) continue; // the last one may have filled the pack
             WorkInventoryHelper.storeProducedItem(cat, ie.getItem().copy());
             ie.discard();
+            took = true;
         }
-        cat.playSound(SoundEvents.ITEM_PICKUP, 0.6F, 1.3F);
-        return true;
+        if (took) cat.playSound(SoundEvents.ITEM_PICKUP, 0.6F, 1.3F);
+        return took;
     }
 }

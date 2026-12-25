@@ -73,11 +73,7 @@ public class FisherJobGoal extends AbstractCatJobGoal {
         if (catches.isEmpty()) {
             catches = List.of(new ItemStack(Items.COD));
         }
-        for (ItemStack c : catches) {
-            if (cat.getJobData().getFilter().matches(c)) {
-                WorkInventoryHelper.storeProducedItem(cat, c);
-            }
-        }
+        for (ItemStack c : catches) collect(sl, cat.blockPosition(), c);
         sl.sendParticles(ParticleTypes.SPLASH, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 8, 0.2D, 0.1D, 0.2D, 0.05D);
         cat.playSound(SoundEvents.FISHING_BOBBER_SPLASH, 0.8F, 1.2F);
         return true;

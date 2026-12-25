@@ -24,6 +24,9 @@ public class CatPlaceTorchGoal extends Goal {
     private BlockPos cachedNearbyTorch = null;
     private int cooldown = 60;
     private int placementProgress = 0;
+    private final com.kittytalents.ai.SkipList<BlockPos> unreachable = new com.kittytalents.ai.SkipList<>();
+    private double bestDist;
+    private int stuckTicks;
 
     public CatPlaceTorchGoal(TalentedCat cat) {
         this.cat = cat;
@@ -60,6 +63,13 @@ public class CatPlaceTorchGoal extends Goal {
             this.cooldown = 40;
             return false;
         }
+        if (!com.kittytalents.ai.SkipList.canLookForPath(cat)) return false;
+        if (!com.kittytalents.ai.SkipList.canReach(cat, targetTorchPos, 1.5D)) {
+            unreachable.add(targetTorchPos, cat.level().getGameTime(), 1200);
+            this.targetTorchPos = null;
+            this.cooldown = 20;
+            return false;
+        }
         return true;
     }
 
@@ -71,6 +81,8 @@ public class CatPlaceTorchGoal extends Goal {
     @Override
     public void start() {
         this.placementProgress = 0;
+        this.bestDist = Double.MAX_VALUE;
+        this.stuckTicks = 0;
         if (targetTorchPos != null) {
             cat.getNavigation().moveTo(targetTorchPos.getX() + 0.5D, targetTorchPos.getY(), targetTorchPos.getZ() + 0.5D, 1.25D);
         }
@@ -93,7 +105,16 @@ public class CatPlaceTorchGoal extends Goal {
         double distSq = cat.distanceToSqr(targetTorchPos.getX() + 0.5D, targetTorchPos.getY(), targetTorchPos.getZ() + 0.5D);
 
         if (distSq > 4.0D) {
-            if (cat.getNavigation().isDone() && cat.tickCount % 10 == 0) {
+            double dist = Math.sqrt(distSq);
+            if (dist < bestDist - 0.5D) {
+                bestDist = dist;
+                stuckTicks = 0;
+            } else if (++stuckTicks >= 100) { // 10 seconds without getting closer
+                unreachable.add(targetTorchPos, cat.level().getGameTime(), 1200);
+                targetTorchPos = null; // ends the goal
+                return;
+            }
+            if (cat.getNavigation().isDone() && stuckTicks % 5 == 0) {
                 cat.getNavigation().moveTo(targetTorchPos.getX() + 0.5D, targetTorchPos.getY(), targetTorchPos.getZ() + 0.5D, 1.25D);
             }
         } else {
@@ -103,8 +124,9 @@ public class CatPlaceTorchGoal extends Goal {
             if (placementProgress >= 30) {
                 // Verify position is still valid and place
                 if (isValidPlacementLocation(targetTorchPos)) {
-                    if (consumeOneTorch()) {
-                        cat.level().setBlock(targetTorchPos, Blocks.TORCH.defaultBlockState(), 3);
+                    net.minecraft.world.level.block.Block torch = takeTorch();
+                    if (torch != null) {
+                        cat.level().setBlock(targetTorchPos, torch.defaultBlockState(), 3);
                         cat.level().playSound(null, targetTorchPos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
 
                         if (cat.level() instanceof ServerLevel serverLevel) {
@@ -136,23 +158,28 @@ public class CatPlaceTorchGoal extends Goal {
         return false;
     }
 
-    private boolean consumeOneTorch() {
-        if (com.kittytalents.talent.effect.TalentEngine.isMastered(cat, com.kittytalents.talent.Talents.TORCH_KITTY)) return true; // mastery: torches are free
+    /** Uses up one torch and returns its block (a soul torch stays a soul torch), or null without torches. */
+    private net.minecraft.world.level.block.Block takeTorch() {
+        boolean free = com.kittytalents.talent.effect.TalentEngine.isMastered(cat, com.kittytalents.talent.Talents.TORCH_KITTY); // mastery: torches are free
         SimpleContainer pack = cat.getCatPack();
         for (int i = 0; i < pack.getContainerSize(); i++) {
             ItemStack stack = pack.getItem(i);
             if (!stack.isEmpty() && isTorchItem(stack)) {
-                stack.shrink(1);
-                return true;
+                var block = net.minecraft.world.level.block.Block.byItem(stack.getItem());
+                if (!free) stack.shrink(1);
+                return block;
             }
         }
         ItemStack tool = cat.getEquippedTool();
         if (!tool.isEmpty() && isTorchItem(tool)) {
-            tool.shrink(1);
-            cat.setEquippedTool(tool.isEmpty() ? ItemStack.EMPTY : tool);
-            return true;
+            var block = net.minecraft.world.level.block.Block.byItem(tool.getItem());
+            if (!free) {
+                tool.shrink(1);
+                cat.setEquippedTool(tool.isEmpty() ? ItemStack.EMPTY : tool);
+            }
+            return block;
         }
-        return false;
+        return null;
     }
 
     private boolean isTorchItem(ItemStack stack) {
@@ -171,7 +198,7 @@ public class CatPlaceTorchGoal extends Goal {
             for (int x = -radius; x <= radius; x++) {
                 for (int z = -radius; z <= radius; z++) {
                     BlockPos pos = center.offset(x, y, z);
-                    if (isValidPlacementLocation(pos)) {
+                    if (isValidPlacementLocation(pos) && !unreachable.has(pos, cat.level().getGameTime())) {
                         // Ensure no torch within 4 blocks already; use cached nearby torch to eliminate nested scan
                         if (!hasTorchNear(pos, 4)) {
                             double dist = center.distSqr(pos);

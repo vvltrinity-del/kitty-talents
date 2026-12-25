@@ -124,6 +124,7 @@ public class CatFoodBowlMenu extends AbstractContainerMenu {
                 slot.setChanged();
             }
 
+            if (blockEntity != null) blockEntity.contentsChanged(); // moving part of a stack changes it in place
             if (stackInSlot.getCount() == itemstack.getCount()) {
                 return ItemStack.EMPTY;
             }

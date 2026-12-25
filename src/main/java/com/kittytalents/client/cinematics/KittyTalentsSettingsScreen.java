@@ -33,7 +33,17 @@ public final class KittyTalentsSettingsScreen extends Screen {
         int x2 = x1 + halfW + 6;
         int y = top + 30;
 
-        addToggle(x1, y, fullW, "Master Cinematics", KittyTalentsClientConfig.CINEMATICS_MASTER.get(), () -> {
+        addToggle(x1, y, 78, "Cat HUD", KittyTalentsClientConfig.SHOW_COMPANION_HUD.get(), () -> {
+            KittyTalentsClientConfig.SHOW_COMPANION_HUD.set(!KittyTalentsClientConfig.SHOW_COMPANION_HUD.get());
+            KittyTalentsClientConfig.save();
+            init();
+        });
+        addToggle(x1 + 82, y, 62, "Paw", KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get(), () -> {
+            KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.set(!KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get());
+            KittyTalentsClientConfig.save();
+            init();
+        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Paw button in the inventory: tap buttons for everything that needs a key")));
+        addToggle(x1 + 148, y, fullW - 148, "Cinematics", KittyTalentsClientConfig.CINEMATICS_MASTER.get(), () -> {
             KittyTalentsClientConfig.enableAllCinematicsLive(!KittyTalentsClientConfig.CINEMATICS_MASTER.get());
             init();
         });
@@ -101,10 +111,10 @@ public final class KittyTalentsSettingsScreen extends Screen {
                 .bounds(x1, y, fullW, 20).build());
     }
 
-    private void addToggle(int x, int y, int w, String label, boolean on, Runnable action) {
+    private Button addToggle(int x, int y, int w, String label, boolean on, Runnable action) {
         Component text = Component.literal(label + ": ")
                 .append(Component.literal(on ? "ON" : "OFF").withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED));
-        addRenderableWidget(Button.builder(text, b -> action.run()).bounds(x, y, w, 20).build());
+        return addRenderableWidget(Button.builder(text, b -> action.run()).bounds(x, y, w, 20).build());
     }
 
     @Override

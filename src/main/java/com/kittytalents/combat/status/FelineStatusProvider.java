@@ -43,6 +43,12 @@ public class FelineStatusProvider implements ICapabilitySerializable<CompoundTag
         optional.invalidate();
     }
 
+    /** The entity's statuses, or null if it has none. */
+    @Nullable
+    public static IFelineStatusCapability existing(LivingEntity entity) {
+        return entity.getCapability(CAPABILITY).resolve().orElse(null);
+    }
+
     @SubscribeEvent
     public static void attachCapabilities(AttachCapabilitiesEvent.Entities event) {
         if (event.getObject() instanceof LivingEntity) {

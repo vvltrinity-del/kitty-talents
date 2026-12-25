@@ -15,6 +15,7 @@ public final class KittyTalentsClientConfig {
     public static final ForgeConfigSpec.IntValue COMPANION_HUD_RANGE;
     public static final ForgeConfigSpec.BooleanValue SHOW_FRIEND_CATS;
     public static final ForgeConfigSpec.BooleanValue SHOW_TWINE_MARKERS;
+    public static final ForgeConfigSpec.BooleanValue SHOW_TOUCH_BUTTON;
 
     // Cinematics (6.0 — all defaulted to OFF, live in-game toggles)
     public static final ForgeConfigSpec.BooleanValue CINEMATICS_MASTER;
@@ -78,6 +79,8 @@ public final class KittyTalentsClientConfig {
                 .define("showFriendCats", false);
         SHOW_TWINE_MARKERS = b.comment("Show a small label over cats other players are Twined with, and where their body rests.")
                 .define("showTwineMarkers", true);
+        SHOW_TOUCH_BUTTON = b.comment("Show a small paw button in the inventory that opens tap buttons for everything that otherwise needs a key.")
+                .define("showTouchButton", true);
         b.pop();
 
         b.push("cinematics");

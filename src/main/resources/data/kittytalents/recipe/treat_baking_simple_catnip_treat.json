@@ -1,0 +1,12 @@
+{
+  "type": "kittytalents:treat_baking",
+  "ingredients": [
+    "kittytalents:catnip",
+    "minecraft:wheat"
+  ],
+  "result": {
+    "id": "kittytalents:catnip_treat",
+    "count": 2
+  },
+  "cook_time": 120
+}

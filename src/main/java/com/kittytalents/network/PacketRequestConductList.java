@@ -31,6 +31,7 @@ public class PacketRequestConductList extends PacketBase {
 
     @Override
     protected void handleServer(ServerPlayer player) {
+        if (!RateLimit.allow(player, "conduct_list", 10)) return; // the list walks every loaded cat
         PacketHandler.sendToPlayer(new PacketSyncConductList(buildList(player), defaultToBed), player);
     }
 

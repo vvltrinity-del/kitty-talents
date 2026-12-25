@@ -151,7 +151,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         String label = KTText.s("habitat.status", "Status:") + " ";
         g.text(font, label, rx + 6, ry + 6, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
         List<FormattedCharSequence> stLines = font.split(Component.literal(
-                KTText.s("habitat.status." + st.name().toLowerCase(), KittyHabitatBlockEntity.statusText(st, habitat.getAssignedCatResourceTier()))),
+                KTText.s("habitat.status." + st.name().toLowerCase(java.util.Locale.ROOT), KittyHabitatBlockEntity.statusText(st, habitat.getAssignedCatResourceTier()))),
                 RW - 12 - font.width(label));
         for (int i = 0; i < Math.min(2, stLines.size()); i++) {
             g.text(font, stLines.get(i), rx + 6 + font.width(label), ry + 6 + i * 10, com.kittytalents.client.gui.theme.KTColor.argb(stColor), false);
@@ -189,7 +189,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
 
         // 5.1.1: energy bar under the outputs. Hover it for the numbers.
         int fe = menu.getEnergy();
-        boolean powered = fe >= KittyHabitatBlockEntity.ENERGY_PER_TICK;
+        boolean powered = fe >= KittyHabitatBlockEntity.energyPerTick();
         int ex = rx + 6, ey = topPos + 122, ew = RW - 12;
         KTTheme.bar(g, ex, ey, ew, 3, fe / (float) KittyHabitatBlockEntity.ENERGY_CAPACITY, powered ? 0xFF38BDF8 : 0xFF6B6760);
         if (mouseX >= ex && mouseX < ex + ew && mouseY >= ey - 2 && mouseY < ey + 5) {

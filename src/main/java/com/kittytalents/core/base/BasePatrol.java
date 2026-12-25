@@ -141,12 +141,7 @@ public final class BasePatrol {
                     break;
                 }
             }
-            if (chosen == null) {
-                BlockPos fallback = points.get(startIdx);
-                if (BaseTerrainSafety.isDryStandable(sl, fallback) && !BaseTerrainSafety.isEntityInWater(cat)) {
-                    chosen = fallback;
-                }
-            }
+            // Nothing it can walk to: it keeps the anchor it has. (An arbitrary point could lie across a river.)
             if (chosen != null) {
                 BlockPos assigned = (slot == 0) ? chosen : partnerSpot(sl, cat, area, chosen);
                 cat.setModeAnchor(assigned);

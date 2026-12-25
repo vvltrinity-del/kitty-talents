@@ -16,26 +16,39 @@ public class CatPackMenu extends AbstractContainerMenu {
     private final TalentedCat cat;
     private final Container catContainer;
     private final int numRows;
+    private final int packSlots;
+    /** The ammo pouch instead of the Kitty Pack. */
+    private final boolean pouch;
 
     public CatPackMenu(int containerId, Inventory playerInventory, FriendlyByteBuf extraData) {
-        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData), readRows(extraData));
+        this(containerId, playerInventory, getCatFromBuf(playerInventory.player.level(), extraData), extraData.readByte(), extraData.readBoolean());
     }
 
     public CatPackMenu(int containerId, Inventory playerInventory, TalentedCat cat) {
-        this(containerId, playerInventory, cat, cat == null ? 1 : Math.max(1, Math.min(3, cat.getPackSlotCount() / 9)));
+        this(containerId, playerInventory, cat, cat.getPackSlotCount(), false);
     }
 
-    private CatPackMenu(int containerId, Inventory playerInventory, TalentedCat cat, int syncedRows) {
+    public static CatPackMenu pouch(int containerId, Inventory playerInventory, TalentedCat cat) {
+        return new CatPackMenu(containerId, playerInventory, cat, cat.getAmmoPouch().getContainerSize(), true);
+    }
+
+    /** The slot count comes from the server: the client may not have the cat (too far away) or its talents yet. */
+    private CatPackMenu(int containerId, Inventory playerInventory, @org.jetbrains.annotations.Nullable TalentedCat cat, int slots, boolean pouch) {
         super(ModMenus.CAT_PACK_MENU.get(), containerId);
         this.cat = cat;
-        this.numRows = Math.max(1, Math.min(3, syncedRows > 0 ? syncedRows : (cat == null ? 1 : cat.getPackSlotCount() / 9)));
-        this.catContainer = cat != null ? cat.getCatPack() : new net.minecraft.world.SimpleContainer(this.numRows * 9);
+        this.pouch = pouch;
+        this.packSlots = Math.max(1, Math.min(27, slots));
+        this.catContainer = cat != null ? (pouch ? cat.getAmmoPouch() : cat.getCatPack()) : new net.minecraft.world.SimpleContainer(27);
+        this.numRows = (packSlots + 8) / 9;
 
         // Cat inventory slots
-        for (int r = 0; r < this.numRows; ++r) {
-            for (int c = 0; c < 9; ++c) {
-                this.addSlot(new Slot(this.catContainer, c + r * 9, 12 + c * 18, 31 + r * 18));
-            }
+        for (int i = 0; i < packSlots; i++) {
+            this.addSlot(new Slot(this.catContainer, i, 12 + i % 9 * 18, 31 + i / 9 * 18) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return !pouch || com.kittytalents.compat.tacz.TacZCompat.isAmmo(stack);
+                }
+            });
         }
 
         // Player Inventory
@@ -77,14 +90,17 @@ public class CatPackMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return cat != null && cat.isAlive() && cat.distanceToSqr(player) < 64.0D;
+        // The same rule that let it open: 32 blocks, and only while the player may use the pack.
+        double r = com.kittytalents.core.perm.CatAction.OPEN_PACK.maxDistance();
+        return cat != null && cat.isAlive() && !cat.isRemoved() && cat.distanceToSqr(player) <= r * r
+                && com.kittytalents.core.perm.CatPermissions.can(player, cat, com.kittytalents.core.perm.CatAction.OPEN_PACK);
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack itemstack = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
-        int catSlotTotal = this.numRows * 9;
+        int catSlotTotal = this.packSlots;
 
         if (slot != null && slot.hasItem()) {
             ItemStack slotStack = slot.getItem();
@@ -95,7 +111,7 @@ public class CatPackMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (cat != null && cat.tryAutoEquip(slotStack, player)) {
+                if (cat != null && !pouch && cat.tryAutoEquip(slotStack, player)) {
                     if (slotStack.isEmpty()) {
                         slot.setByPlayer(ItemStack.EMPTY);
                     } else {

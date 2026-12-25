@@ -33,13 +33,19 @@ public final class BaseDefense {
     private static final Map<Long, ReachEntry> REACH_CACHE = new HashMap<>();
     private static long lastPruneTick = -1L;
 
+    /** The server stopped. */
+    public static void clearAll() {
+        REACH_CACHE.clear();
+        lastPruneTick = -1L;
+    }
+
     private static long cacheKey(TalentedCat cat, LivingEntity target) {
         return (((long) cat.getId()) << 32) ^ (target.getId() & 0xFFFFFFFFL);
     }
 
     public static boolean isCachedDryReachable(TalentedCat cat, LivingEntity target) {
         long now = cat.level().getGameTime();
-        if (now - lastPruneTick > 200L) {
+        if (now - lastPruneTick > 200L || now < lastPruneTick) { // earlier: another, younger world
             lastPruneTick = now;
             REACH_CACHE.values().removeIf(e -> now > e.expiresAt());
         }
@@ -66,7 +72,7 @@ public final class BaseDefense {
                 && !n.isAngryAt(cat, sl) && (cat.getOwner() == null || !n.isAngryAt(cat.getOwner(), sl))) {
             return false;
         }
-        if (e instanceof Creeper creeper && (creeper.isIgnited() || creeper.getSwellDir() > 0 || !cat.hasEquippedGun())) {
+        if (e instanceof Creeper creeper && (creeper.isIgnited() || creeper.getSwellDir() > 0 || !cat.canShoot())) {
             return false;
         }
         if (!area.containsStrict(dim, e.blockPosition())) return false;

@@ -131,6 +131,32 @@ public final class PortCheck {
         s.add(() -> shot(mc, "kt_variant_chart"));
         s.add(() -> mc.gui.setScreen(null));
         s.add(() -> shot(mc, "kt_hud"));
+        s.add(() -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        s.add(() -> shot(mc, "kt_inventory"));
+        s.add(() -> mc.gui.setScreen(new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null)));
+        s.add(() -> shot(mc, "kt_settings"));
+        s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.TouchPadScreen(null)));
+        s.add(() -> shot(mc, "kt_touch"));
+        if (cat != null) {
+            s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.TouchPadScreen(cat)));
+            s.add(() -> shot(mc, "kt_touch_twined"));
+            s.add(() -> {
+                mc.gui.setScreen(null);
+                var server = mc.getSingleplayerServer();
+                if (server != null) server.execute(() -> {
+                    ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+                    if (player.level().getEntity(cat.getId()) instanceof TalentedCat c) {
+                        c.snapTo(player.getX(), player.getY() + 3.0D, player.getZ(), player.getYRot(), 0.0F); // out of the crowd
+                        com.kittytalents.entity.TwineManager.start(player, c);
+                    }
+                });
+            });
+            s.add(() -> { });
+            s.add(() -> shot(mc, "kt_twine"));
+            s.add(() -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+            s.add(() -> shot(mc, "kt_twine_front")); // the cat's face
+            s.add(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        }
         return s;
     }
 }

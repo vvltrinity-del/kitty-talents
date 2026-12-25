@@ -68,6 +68,8 @@ public final class ClientTwineState {
             }
             activeCatId = catEntityId;
             desyncTicks = 0;
+            TRAIL.clear();
+            TwineInput.reset();
             TwineCamera.reset();
             TalentedCat cat = activeCat(mc);
             if (cat != null) {
@@ -85,6 +87,35 @@ public final class ClientTwineState {
             }
             end(mc);
         }
+    }
+
+    private static final com.kittytalents.util.PathTrail TRAIL = new com.kittytalents.util.PathTrail();
+
+    /** Called every tick while Twined, after the cat has moved. */
+    static void recordPosition(TalentedCat cat) {
+        TRAIL.add(cat.position());
+    }
+
+    /**
+     * The server's word on where the cat is. This client moves the cat ahead of the server and nothing ever put a
+     * difference right (lag, a bump only one side saw, a blink ability): the body followed the server's cat until the
+     * view was outside the drawn chunks and only sky was left.
+     */
+    public static void handlePosition(int catEntityId, net.minecraft.world.phys.Vec3 server) {
+        if (!isTwinedWith(catEntityId)) return;
+        TalentedCat cat = activeCat(Minecraft.getInstance());
+        if (cat == null) return;
+        var offset = TRAIL.correction(server);
+        if (offset.lengthSqr() == 0.0D) return;
+        if (offset.lengthSqr() < 16.0D) offset = offset.scale(0.5D); // small differences ease away
+        var to = cat.position().add(offset);
+        if (!cat.level().noCollision(cat, cat.getDimensions(cat.getPose()).makeBoundingBox(to))) {
+            offset = server.subtract(cat.position());
+            to = server;
+        }
+        cat.setPos(to);
+        if (offset.lengthSqr() >= 16.0D) cat.setOldPosAndRot(); // a jump, not a slide
+        TRAIL.shift(offset);
     }
 
     /** Ask the server to end the session. The client view switches back when the server confirms. */
@@ -133,6 +164,7 @@ public final class ClientTwineState {
         activeCatId = -1;
         desyncTicks = 0;
         TwineInput.reset();
+        TwineInput.clearViewEffects(mc);
         TwineCamera.restorePlayerView(mc);
     }
 }
