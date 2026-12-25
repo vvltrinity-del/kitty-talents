@@ -81,7 +81,7 @@ public class TreatOvenMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (com.kittytalents.util.Sided.burnTime(stackInSlot, null) > 0) {
+                if (com.kittytalents.util.Sided.isFuel(stackInSlot)) {
                     if (!this.moveItemStackTo(stackInSlot, TreatOvenBlockEntity.SLOT_FUEL, TreatOvenBlockEntity.SLOT_FUEL + 1, false) &&
                         !this.moveItemStackTo(stackInSlot, 0, 3, false)) {
                         return ItemStack.EMPTY;

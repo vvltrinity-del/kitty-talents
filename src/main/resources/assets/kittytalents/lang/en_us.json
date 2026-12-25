@@ -233,6 +233,7 @@
   "message.kittytalents.cat_downed": "%s has been incapacitated! Feed them Warm Milk to revive them!",
   "message.kittytalents.needs_milk": "Your cat is down! Nurse them back with Warm Milk or a Golden Apple.",
   "message.kittytalents.treat_too_low": "Your cat has outgrown this treat! Use a higher tier treat.",
+  "message.kittytalents.cat_max_level": "%s is already at the highest level!",
   "message.kittytalents.morning_gift": "%s brought you a morning gift: %s!",
   "message.kittytalents.mode_switched": "Cat mode switched to: %s",
   "message.kittytalents.no_pack": "This cat needs at least 1 point in Kitty Pack to carry items!",

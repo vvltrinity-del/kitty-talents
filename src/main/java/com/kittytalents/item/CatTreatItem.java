@@ -23,7 +23,12 @@ public class CatTreatItem extends Item {
 
     public boolean canLevelUp(TalentedCat cat) {
         int level = cat.getCatLevel();
-        return level >= minLevel && level <= maxLevel;
+        return level >= minLevel && level <= maxLevel && !isMaxLevel(cat);
+    }
+
+    /** At the level cap a treat has nothing left to give: no level, so no skill point either. */
+    public static boolean isMaxLevel(TalentedCat cat) {
+        return cat.getCatLevel() >= com.kittytalents.config.KittyTalentsConfig.COMMON.maxCatLevel.get();
     }
 
     public int getMinLevel() {

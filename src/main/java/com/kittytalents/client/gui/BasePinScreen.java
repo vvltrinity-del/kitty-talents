@@ -115,7 +115,7 @@ public class BasePinScreen extends Screen {
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
-        if (button != 0 || !(mouseY >= listTop())) return super.mouseDragged(event, dragX, dragY);
+        if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || !(mouseY >= listTop())) return super.mouseDragged(event, dragX, dragY);
         int rows = drag.rows(dragY, ROW_H);
         for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
         return true;

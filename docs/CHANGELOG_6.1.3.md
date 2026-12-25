@@ -28,6 +28,11 @@ A bug-fix version, with the things the first phone playtest asked for.
 - **Riding:** you sit on the cat, no longer partly inside it. Twined with F5, the front view shows the cat's face.
 - **Fabric:** Team synergy is on N by default (X did nothing: vanilla uses it; change it in Controls if you played before).
   Workers can use other mods' item storages, and grass inside a claim no longer drops catnip.
+- **Water:** a cat you ride or Twine with floats and swims instead of sinking. While Twined, Space swims up and Sneak dives.
+- **Dire Treats** and the other treats stop at the level cap (100, or whatever your config allows). A refused treat isn't used up.
+- **Companion screen:** the tabs can be clicked again, and Escape and Enter work in every screen.
+- **Treat Oven:** each fuel burns as long as in a furnace, so lava lasts 1000 seconds, not a few.
+- **Jade** is supported: cats, Habitats, Work Stations, ovens, and the Incubator with its countdown.
 - Many smaller fixes: hoppers, item loss, co-owner rules, the Whistle, the Clipboard and the Base Pin.
 
 ## Config

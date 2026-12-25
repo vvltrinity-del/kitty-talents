@@ -60,7 +60,7 @@ public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalent
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             if (slot == SLOT_OUTPUT) return false;
-            if (slot == SLOT_FUEL) return com.kittytalents.util.Sided.burnTime(stack, null) > 0;
+            if (slot == SLOT_FUEL) return com.kittytalents.util.Sided.isFuel(stack);
             return true;
         }
     };
@@ -130,7 +130,7 @@ public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalent
             // Consume fuel if not burning
             if (oven.burnTime <= 0) {
                 ItemStack fuel = oven.inventory.getStackInSlot(SLOT_FUEL);
-                int fuelBurn = com.kittytalents.util.Sided.burnTime(fuel, null);
+                int fuelBurn = com.kittytalents.util.Sided.burnTime(fuel, (net.minecraft.server.level.ServerLevel) level, oven);
                 if (fuelBurn > 0) {
                     oven.burnTime = fuelBurn;
                     oven.maxBurnTime = fuelBurn;
@@ -217,7 +217,7 @@ public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalent
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
         if (side == Direction.DOWN || slot == SLOT_OUTPUT) return false;
-        if (slot == SLOT_FUEL) return side != Direction.UP && com.kittytalents.util.Sided.burnTime(stack, null) > 0;
+        if (slot == SLOT_FUEL) return side != Direction.UP && com.kittytalents.util.Sided.isFuel(stack);
         // Fuel from the side only goes to the fuel slot: a hopper tries the ingredient slots first.
         return slot >= 0 && slot < 3 && (side == Direction.UP || !getInventory().isItemValid(SLOT_FUEL, stack));
     }

@@ -51,7 +51,7 @@ JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-
 
 - **GeckoLib 4 runtime dependency.** `GeckoLibReloadBridge` drives all 13 skeletal animation clips procedurally on
   `KTCatModel` directly (gated behind Cat Animations, default OFF), with classic gun recoil/reload fallbacks.
-- **TacZ, Curios, JEI, Jade, Create and Farmer's Delight integrations.** The hooks are inert stubs.
+- **TacZ, Curios, JEI, Create and Farmer's Delight integrations.** The hooks are inert stubs.
 - **The developer render/screenshot harnesses**, and the two Warden arena GameTest classes (they need TaCZ).
 - **The Patchouli handbook.**
 - **Claim protection for worker cats.** Worker cats break and place blocks directly, so they raise none of the player

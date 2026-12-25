@@ -2022,6 +2022,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                     speed *= 1.35F;
                 }
                 this.setSpeed(speed);
+                swimWithPlayer();
                 super.travel(new Vec3(this.twineXxa, travelVector.y, this.twineZza));
                 return;
             }
@@ -2074,11 +2075,28 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 }
 
                 this.setSpeed((float) speed);
+                swimWithPlayer();
                 super.travel(new Vec3(strafe, travelVector.y, forward));
                 return;
             }
         }
         super.travel(travelVector);
+    }
+
+    /**
+     * Ridden or Twined, the player moves the cat and its own FloatGoal does nothing, so it sank. This keeps its head and
+     * back above water. While Twined, jump swims up (and out at a shore) and sneak dives.
+     */
+    private void swimWithPlayer() {
+        if (!this.isInWater()) return;
+        double below = this.getFluidHeight(net.minecraft.tags.FluidTags.WATER) - this.getBbHeight() * 0.3D;
+        double push;
+        if (isTwined() && this.isShiftKeyDown()) push = -0.04D;
+        else if (isTwined() && this.twineJump) push = 0.04D;
+        else if (below > 0.0D) push = Math.min(0.04D, below * 0.1D);
+        else return;
+        this.setDeltaMovement(this.getDeltaMovement().add(0.0D, push, 0.0D));
+        this.resetFallDistance();
     }
 
     /** Set by the stress tests on the cats they spawn, so TickCost times only those (transient, never saved). */

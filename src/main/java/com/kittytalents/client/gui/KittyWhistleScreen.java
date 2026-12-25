@@ -119,7 +119,7 @@ public class KittyWhistleScreen extends Screen {
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
-        if (button == 1) {
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
             for (var e : commandButtons.entrySet()) {
                 if (e.getKey().isMouseOver(mouseX, mouseY)) {
                     com.kittytalents.client.ClientPrefs.toggleWhistleFavourite(e.getValue().name());
@@ -138,7 +138,7 @@ public class KittyWhistleScreen extends Screen {
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
-        if (button != 0 || !(mouseY >= gridY())) return super.mouseDragged(event, dragX, dragY);
+        if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || !(mouseY >= gridY())) return super.mouseDragged(event, dragX, dragY);
         int rows = drag.rows(dragY, ROW_H + GAP);
         for (int i = Math.abs(rows); i > 0; i--) mouseScrolled(mouseX, mouseY, 0, -Integer.signum(rows));
         return true;
@@ -178,7 +178,7 @@ public class KittyWhistleScreen extends Screen {
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         int keyCode = event.key(), scanCode = event.keycode(), modifiers = event.modifiers();
         if (searchBox != null && searchBox.isFocused()) {
-            if (keyCode == 256) {
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
                 searchBox.setFocused(false);
                 return true;
             }

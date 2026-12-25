@@ -379,7 +379,9 @@ public final class CatInteractions {
                 return InteractionResult.SUCCESS;
             } else {
                 if (!cat.level().isClientSide()) {
-                    player.sendSystemMessage(Component.translatable("message.kittytalents.treat_too_low"));
+                    player.sendSystemMessage(CatTreatItem.isMaxLevel(cat)
+                            ? Component.translatable("message.kittytalents.cat_max_level", cat.getName())
+                            : Component.translatable("message.kittytalents.treat_too_low"));
                 }
                 return InteractionResult.SUCCESS;
             }

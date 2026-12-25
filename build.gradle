@@ -19,8 +19,7 @@ java {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 sourceSets.main.java {
-    // Integrations with other mods are not ported to Fabric (their hooks are inert stubs).
-    exclude 'com/kittytalents/compat/jade/**'
+    // JEI is not ported; TacZ and Curios have no 26.3 build (their hooks are inert stubs). Jade is.
     exclude 'com/kittytalents/compat/jei/**'
     // Developer harnesses (render matrix, screenshots, perf scene, galleries) are not ported.
     exclude 'com/kittytalents/client/debug/**'
@@ -53,6 +52,10 @@ loom {
 }
 
 repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     mavenCentral()
 }
 
@@ -60,6 +63,10 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // Optional: the mod runs without it. -PwithJade puts it in the development client and server.
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    if (project.hasProperty('withJade')) localRuntime "maven.modrinth:jade:${jade_version}"
 
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
@@ -93,5 +100,5 @@ jar {
 }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky (as on 1.20.1)
+    doFirst { delete file('run-gametest/world'), file('run-gametest/config') } // leftovers from earlier runs make tests flaky
 }

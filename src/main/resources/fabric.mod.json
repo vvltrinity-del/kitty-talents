@@ -9,7 +9,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.kittytalents.KittyTalents"],
-    "client": ["com.kittytalents.client.KittyTalentsClient"]
+    "client": ["com.kittytalents.client.KittyTalentsClient"],
+    "jade": ["com.kittytalents.compat.jade.KittyJadePlugin"]
   },
   "mixins": ["kittytalents.mixins.json"],
   "accessWidener": "kittytalents.accesswidener",

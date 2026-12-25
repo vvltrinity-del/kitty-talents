@@ -1,6 +1,6 @@
 # Kitty Talents 6.1 (Minecraft 26.3, Fabric)
 
-> Other versions: [NeoForge 1.21.1](https://github.com/vvltrinity-del/kitty-talents/tree/main) (the main one) and [Forge 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3). See
+> Other versions: [NeoForge 1.21.1](https://github.com/vvltrinity-del/kitty-talents/tree/main) (the main one) and [NeoForge 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3-neoforge). See
 > [docs/PORT_26.3.md](docs/PORT_26.3.md) for what differs in this version.
 
 Kitty Talents turns cats into trainable companions. They level up, learn talents, wear gear, fight with their own
@@ -127,7 +127,7 @@ yours show their owner's name on the HUD, and other players see a label over a T
 
 ## Mod compatibility
 
-The TaCZ, Curios, JEI, Jade, Create and Farmer's Delight integrations are not in the 26.3 version, so cats can't use guns
+Jade works. The TaCZ, Curios, JEI, Create and Farmer's Delight integrations are not in the 26.3 version, so cats can't use guns
 and the Gunsmith job has nothing to do. Modded armor and resource-pack retextures do show on cats.
 
 ## Installing
