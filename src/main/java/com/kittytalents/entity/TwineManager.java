@@ -138,6 +138,15 @@ public final class TwineManager {
         return dx * dx + dz * dz > range * range || player.distanceToSqr(cat) > 32.0D * 32.0D;
     }
 
+    /**
+     * Moves the sleeping body to the cat without turning it.
+     * Relative rotation of zero = "leave the client's angles alone": the Twine camera reads them as mouse movement.
+     */
+    public static void bringBody(ServerPlayer player, TalentedCat cat) {
+        player.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(bodySpotNear(player, cat), Vec3.ZERO, 0.0F, 0.0F),
+                net.minecraft.world.entity.Relative.ROTATION);
+    }
+
     /** Behind the cat where a player fits, or else the cat's own place: never inside a wall. */
     public static Vec3 bodySpotNear(ServerPlayer player, TalentedCat cat) {
         Vec3 look = Vec3.directionFromRotation(0.0F, cat.getYRot());

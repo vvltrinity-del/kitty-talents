@@ -290,11 +290,8 @@ public class ForgeEvents {
         }
 
         // The client only draws the chunks around the body, so it stays close enough for the cat to be inside them.
-        // Relative X/Y rotation = "leave the client's angles alone".
         if (com.kittytalents.entity.TwineManager.bodyLeftBehind(sp, cat)) {
-            net.minecraft.world.phys.Vec3 at = com.kittytalents.entity.TwineManager.bodySpotNear(sp, cat);
-            sp.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(at, net.minecraft.world.phys.Vec3.ZERO, 0.0F, 0.0F),
-                    net.minecraft.world.entity.Relative.ROTATION);
+            com.kittytalents.entity.TwineManager.bringBody(sp, cat);
         }
     }
     public static void onLivingDamage(com.kittytalents.platform.event.LivingDamageEvent event) {
