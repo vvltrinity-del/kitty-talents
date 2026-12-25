@@ -3,7 +3,6 @@ package com.kittytalents.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.kittytalents.KittyTalents;
-import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,7 +27,7 @@ public final class ClientPrefs {
     private static Data data;
 
     private static Path file() {
-        return FMLPaths.CONFIGDIR.get().resolve("kittytalents-client-prefs.json");
+        return com.kittytalents.platform.Platform.configDir().resolve("kittytalents-client-prefs.json");
     }
 
     private static Data data() {

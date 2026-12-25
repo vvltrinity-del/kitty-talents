@@ -14,7 +14,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,7 +35,7 @@ public class TalentedCatAccessoryLayer extends KTCatLayer {
     }
 
     private Optional<AccessoryModel> model(ItemStack stack) {
-        Identifier key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        Identifier key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (key == null || !key.getNamespace().equals("kittytalents")) return Optional.empty();
         return models.computeIfAbsent(key.getPath(), id -> Optional.ofNullable(
                 Minecraft.getInstance().getResourceManager().getResource(
@@ -58,6 +59,20 @@ public class TalentedCatAccessoryLayer extends KTCatLayer {
                 if (!cosmetic.isEmpty()) renderOne(poseStack, buffer, packedLight, cat, cosmetic, limbSwingAmount, ageInTicks);
             }
         }
+    }
+
+    private static final java.util.function.Supplier<ItemStack> CAPTAIN_CROWN =
+            com.google.common.base.Suppliers.memoize(() -> new ItemStack(ModItems.CROWN.get()));
+
+    private static boolean wearsHat(TalentedCat cat) {
+        if (isHat(cat.getEquippedAccessory())) return true;
+        if (!cat.isCosmeticsVisible()) return false;
+        for (int i = 0; i < 3; i++) if (isHat(cat.getCosmeticSlot(i))) return true;
+        return false;
+    }
+
+    private static boolean isHat(ItemStack s) {
+        return s.getItem() instanceof CatAccessoryItem acc && acc.getAccessoryType() == CatAccessoryItem.AccessoryType.HAT;
     }
 
     private void renderOne(PoseStack pose, KTBuffers buffer, int light, TalentedCat cat, ItemStack stack,

@@ -42,7 +42,7 @@ public final class NbtCompat {
 
     /** The running server's registries, else the client level's. */
     public static net.minecraft.core.HolderLookup.Provider registries() {
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = com.kittytalents.platform.Platform.getCurrentServer();
         if (server != null) return server.registryAccess();
         var client = clientRegistries.get();
         return client != null ? client : net.minecraft.core.RegistryAccess.EMPTY;

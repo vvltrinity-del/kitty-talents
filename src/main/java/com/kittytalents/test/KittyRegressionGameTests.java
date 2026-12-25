@@ -278,12 +278,13 @@ public class KittyRegressionGameTests {
     }
 
     /** Test-only RegisterCatGoalsEvent listener (the way an addon would use the API). */
-    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = KittyTalents.MODID)
     public static final class ApiListener {
-        @net.minecraftforge.eventbus.api.listener.SubscribeEvent
+        /** GameTest runs only ({@link FabricGameTestRegistration#registerFunctions}): real games never get the marker goal. */
+        static void register() {
+            com.kittytalents.api.event.RegisterCatGoalsEvent.BUS.addListener(ApiListener::addMarker);
+        }
+
         public static void addMarker(com.kittytalents.api.event.RegisterCatGoalsEvent event) {
-            // GameTest runs only: this class ships in the jar, real games must not get the marker goal.
-            if (System.getProperty("forge.enabledGameTestNamespaces") == null) return;
             event.addGoal(com.kittytalents.api.CatGoalBand.NEEDS, new ApiMarkerGoal());
         }
     }

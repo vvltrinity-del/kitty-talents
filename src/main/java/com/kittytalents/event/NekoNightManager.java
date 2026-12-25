@@ -18,11 +18,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.TickEvent;
+import com.kittytalents.platform.event.EntityJoinLevelEvent;
+import com.kittytalents.platform.event.LivingDamageEvent;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -40,7 +38,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * 4. Chat alerts and mystical sound cues are broadcast.
  * 5. Full manual controls available via /kittytalents nekonight start/stop/status.
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class NekoNightManager {
 
     private static final Set<ResourceKey<Level>> ACTIVE_DIMENSIONS = Collections.synchronizedSet(new HashSet<>());
@@ -148,8 +145,6 @@ public class NekoNightManager {
             cat.setProductionTier(chosen);
         }
     }
-
-    @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent.Post event) {
         if (event.level().isClientSide()) return;
         if (!(event.level() instanceof ServerLevel level)) return;
@@ -183,8 +178,6 @@ public class NekoNightManager {
             if (isOver(start, dayTime)) stopNekoNight(level);
         }
     }
-
-    @SubscribeEvent
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         if (event.loadedFromDisk()) {
@@ -204,8 +197,6 @@ public class NekoNightManager {
             monster.addTag(BUFF_TAG);
         }
     }
-
-    @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         Level level = event.getEntity().level();

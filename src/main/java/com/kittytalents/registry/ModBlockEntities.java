@@ -3,13 +3,14 @@ package com.kittytalents.registry;
 import com.kittytalents.KittyTalents;
 import com.kittytalents.block.CatFoodBowlBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.platform.registry.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.kittytalents.platform.registry.RegistryObject;
 
 public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, KittyTalents.MODID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, KittyTalents.MODID);
 
     public static final RegistryObject<BlockEntityType<CatFoodBowlBlockEntity>> CAT_FOOD_BOWL =
             BLOCK_ENTITIES.register("cat_food_bowl",

@@ -12,19 +12,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 import java.util.List;
 import java.util.Locale;
 
-@Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class CinematicsClientCommands {
     private CinematicsClientCommands() {}
 
-    @SubscribeEvent
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
         register(event.getDispatcher());
     }

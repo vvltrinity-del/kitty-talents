@@ -3,14 +3,15 @@ package com.kittytalents.combat.status;
 import com.kittytalents.combat.FelineStatusType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.capabilities.AutoRegisterCapability;
-import net.minecraftforge.common.util.INBTSerializable;
 
-@AutoRegisterCapability
-public interface IFelineStatusCapability extends INBTSerializable<CompoundTag> {
+public interface IFelineStatusCapability {
+    CompoundTag serializeNBT(net.minecraft.core.HolderLookup.Provider registries);
+
+    void deserializeNBT(net.minecraft.core.HolderLookup.Provider registries, CompoundTag nbt);
+
     /** @param by the entity that caused it, or null */
-    void apply(FelineStatusType status, int power, int durationTicks, @javax.annotation.Nullable java.util.UUID by);
-    @javax.annotation.Nullable java.util.UUID getSource(FelineStatusType status);
+    void apply(FelineStatusType status, int power, int durationTicks, java.util.@org.jspecify.annotations.Nullable UUID by);
+    java.util.@org.jspecify.annotations.Nullable UUID getSource(FelineStatusType status);
     boolean has(FelineStatusType status);
     int getPower(FelineStatusType status);
     void remove(FelineStatusType status);

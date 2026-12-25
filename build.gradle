@@ -1,25 +1,21 @@
 plugins {
-    id 'java'
+    id 'java-library'
     id 'idea'
-    id 'eclipse'
-    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+    id 'net.neoforged.moddev' version '2.0.151'
 }
 
 version = mod_version
 group = mod_group_id
 
-base {
-    archivesName = "${mod_id}-${minecraft_version}"
-}
+base { archivesName = "${mod_id}-neoforge-${minecraft_version}" }
 
 // Minecraft 26.1+ ships Java 25.
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-// JEI and Jade plugins are 1.20.1-only for now (TacZ and Curios hooks are inert stubs on this branch).
 sourceSets.main.java {
-    exclude 'com/kittytalents/compat/jade/**'
+    // JEI is not ported; TacZ and Curios have no 26.3 build (their hooks are inert stubs). Jade is.
     exclude 'com/kittytalents/compat/jei/**'
     // Developer harnesses (render matrix, screenshots, perf scene, galleries) are not ported; gameplay doesn't use them.
     exclude 'com/kittytalents/client/debug/**'
@@ -28,46 +24,58 @@ sourceSets.main.java {
     exclude 'com/kittytalents/test/WardenArenaTacz.java'
 }
 
-minecraft {
+neoForge {
+    version = neo_version
+
     runs {
         configureEach {
-            workingDir = layout.projectDirectory.dir('run')
-            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
-            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+            gameDirectory = project.file('run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            logLevel = org.slf4j.event.Level.INFO
         }
-        register('client') {
+        client {
+            client()
             // -PtestWorld=<save>: start straight in run/saves/<save> (port testing).
             if (project.hasProperty('testWorld')) {
-                args '--quickPlaySingleplayer', project.property('testWorld'), '--width', '1280', '--height', '720'
+                programArguments.addAll '--quickPlaySingleplayer', project.property('testWorld').toString(), '--width', '1280', '--height', '720'
             }
             // -PportCheck: screenshot the cats and every Kitty Talents screen, then quit (client/PortCheck).
-            if (project.hasProperty('portCheck')) {
-                systemProperty 'kittytalents.portCheck', 'true'
-            }
+            if (project.hasProperty('portCheck')) systemProperty 'kittytalents.portCheck', 'true'
         }
-        register('server') {
-            workingDir = layout.projectDirectory.dir('run-server')
-            args '--nogui'
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+            programArgument '--nogui'
         }
-        register('gameTestServer') {
-            workingDir = layout.projectDirectory.dir('run-gametest')
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run-gametest')
             // JUnit-style results; -PgameTests=<selector> runs a subset (e.g. kittytalents:kittyproducerstickgametests.*).
-            args '--report', 'gametest-report.xml'
-            if (project.hasProperty('gameTests')) args '--tests', project.property('gameTests')
+            programArguments.addAll '--report', 'gametest-report.xml'
+            if (project.hasProperty('gameTests')) programArguments.addAll '--tests', project.property('gameTests').toString()
         }
     }
+
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+
+    // Puts Minecraft and NeoForge on the unit test classpath.
+    addModdingDependenciesTo sourceSets.test
 }
 
 repositories {
-    minecraft.mavenizer(it)
-    maven fg.forgeMaven
-    maven fg.minecraftLibsMaven
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     mavenCentral()
 }
 
 dependencies {
-    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
-    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.6'
+    // Optional: the mod runs without it. -PwithJade puts it in the development client and server.
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    if (project.hasProperty('withJade')) runtimeOnly "maven.modrinth:jade:${jade_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -76,18 +84,16 @@ dependencies {
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
             minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-            forge_version: forge_version, forge_version_range: forge_version_range,
-            loader_version_range: loader_version_range,
+            neo_version: neo_version, neo_version_range: neo_version_range, loader_version_range: loader_version_range,
             mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
             mod_authors: mod_authors, mod_description: mod_description,
     ]
     inputs.properties replaceProperties
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
-    }
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) { expand replaceProperties }
 }
 
 tasks.named('jar', Jar).configure {
+    from('LICENSE.txt') { rename { "${it}_${mod_id}" } }
     manifest {
         attributes([
                 'Specification-Title'   : mod_id,
@@ -111,5 +117,5 @@ tasks.named('test', Test).configure {
 }
 
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    doFirst { delete file('run-gametest/world') } // leftovers from earlier runs make tests flaky (as on 1.20.1)
+    doFirst { delete file('run-gametest/world'), file('run-gametest/config') } // leftovers from earlier runs make tests flaky
 }

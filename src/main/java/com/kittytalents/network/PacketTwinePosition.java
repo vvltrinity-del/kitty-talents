@@ -3,7 +3,6 @@ package com.kittytalents.network;
 import com.kittytalents.client.network.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
 
 /** Server -> the Twined player: where the cat really is. Its own client moves the cat itself and ignores vanilla's updates. */
 public class PacketTwinePosition extends PacketBase {

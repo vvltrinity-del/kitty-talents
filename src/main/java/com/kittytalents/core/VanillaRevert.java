@@ -13,10 +13,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.TickEvent;
+import com.kittytalents.platform.event.EntityJoinLevelEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +30,6 @@ import java.util.List;
  * Cats (same UUID, talents, level, bond) as they load.</li>
  * </ul>
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class VanillaRevert {
     private VanillaRevert() {}
 
@@ -98,7 +95,7 @@ public final class VanillaRevert {
         int n = 0;
         for (ServerLevel level : server.getAllLevels()) {
             List<Cat> marked = new ArrayList<>();
-            level.getEntities(net.minecraft.world.entity.EntityTypes.CAT, c -> c.getPersistentData().contains(TAG)).forEach(marked::add);
+            level.getEntities(net.minecraft.world.entity.EntityTypes.CAT, c -> com.kittytalents.platform.Attachments.persistentData(c).contains(TAG)).forEach(marked::add);
             for (Cat c : marked) if (fromVanilla(c)) n++;
         }
         return n;
@@ -125,7 +122,7 @@ public final class VanillaRevert {
         vanilla.setAge(cat.getAge());
         if (cat.hasCustomName()) vanilla.setCustomName(cat.getCustomName());
         vanilla.setPersistenceRequired();
-        vanilla.getPersistentData().put(TAG, data);
+        com.kittytalents.platform.Attachments.persistentData(vanilla).put(TAG, data);
         // 6.1: the vanilla cat now carries this cat; drop its Producer Stick snapshot so it can't be rebuilt twice.
         CatDirectory.get(level).forget(cat.getUUID());
         cat.discard();
@@ -136,7 +133,7 @@ public final class VanillaRevert {
     /** Turns a marked vanilla cat back into the Talented Cat it was. */
     public static boolean fromVanilla(Cat vanilla) {
         if (!(vanilla.level() instanceof ServerLevel level) || vanilla instanceof TalentedCat || vanilla.isRemoved()) return false;
-        CompoundTag data = vanilla.getPersistentData().getCompoundOrEmpty(TAG);
+        CompoundTag data = com.kittytalents.platform.Attachments.persistentData(vanilla).getCompoundOrEmpty(TAG);
         if (data.isEmpty()) return false;
         TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level, net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
         if (cat == null) return false;
@@ -147,8 +144,6 @@ public final class VanillaRevert {
         level.addFreshEntity(cat);
         return true;
     }
-
-    @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         boolean removing = removing(level.getServer());
@@ -156,7 +151,7 @@ public final class VanillaRevert {
         if (event.getEntity() instanceof TalentedCat cat && removing) {
             PENDING.add(() -> toVanilla(cat));
         } else if (!removing && event.getEntity() instanceof Cat vanilla && !(vanilla instanceof TalentedCat)
-                && vanilla.getPersistentData().contains(TAG)) {
+                && com.kittytalents.platform.Attachments.persistentData(vanilla).contains(TAG)) {
             PENDING.add(() -> fromVanilla(vanilla));
         }
     }
@@ -169,23 +164,20 @@ public final class VanillaRevert {
         PENDING.clear();
         now.forEach(Runnable::run);
     }
-
     /**
      * The world can be saved and closed before the force-load window ends. Forced chunks are saved with the world,
      * so without this they would stay loaded forever, even after Kitty Talents is removed.
      */
-    @SubscribeEvent
-    public static void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+    public static void onServerStopping() {
         runPending();
         for (Forced f : FORCED) f.level().setChunkForced(f.chunk().x(), f.chunk().z(), false);
         FORCED.clear();
     }
 
-    @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent.Post event) {
         if (!PENDING.isEmpty()) runPending();
         if (FORCED.isEmpty()) return;
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = com.kittytalents.platform.Platform.getCurrentServer();
         if (server == null) return;
         FORCED.removeIf(f -> {
             if (server.getTickCount() < f.until()) return false;

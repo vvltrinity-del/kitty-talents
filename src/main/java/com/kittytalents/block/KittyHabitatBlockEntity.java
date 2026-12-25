@@ -26,14 +26,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
-import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
+import com.kittytalents.platform.energy.EnergyStorage;
+import com.kittytalents.platform.energy.IEnergyStorage;
+import com.kittytalents.platform.Lazy;
+import com.kittytalents.platform.items.IItemHandler;
+import com.kittytalents.platform.items.ItemStackHandler;
+import com.kittytalents.platform.items.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,7 +47,7 @@ import java.util.UUID;
  * 8 = Food Input
  * 9 = Catalyst Input
  */
-public class KittyHabitatBlockEntity extends BlockEntity {
+public class KittyHabitatBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     public static final int SLOT_FOOD_IN = 8;
     public static final int SLOT_CATALYST_IN = 9;
     public static final int TOTAL_SLOTS = 10;
@@ -88,15 +86,14 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     };
 
     private final EnergyStorage energyStorage = new EnergyStorage(20000, 400, 400);
-    private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energyStorage);
-    private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
-    private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 4, 8) {
+    private final Lazy<IItemHandler> itemHandler = Lazy.of(() -> inventory);
+    private final Lazy<IItemHandler> bottomHandler = Lazy.of(() -> new RangedWrapper(inventory, 4, 8) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             return stack;
         }
     });
-    private final LazyOptional<IItemHandler> topSideHandler = LazyOptional.of(() -> new IItemHandler() {
+    private final Lazy<IItemHandler> topSideHandler = Lazy.of(() -> new IItemHandler() {
         @Override
         public int getSlots() {
             return TOTAL_SLOTS;
@@ -187,10 +184,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         return false;
     }
 
-    /**
-     * Smelter Upgrade (5.1): a raw ore (c:/forge:raw_materials or c:/forge:ores) becomes what a furnace (or blasting)
-     * would smelt it into, keeping the stack count.
-     */
+    /** Smelter Upgrade (5.1): smelts raw materials/ores via furnace or blasting recipes, keeping count. */
     public static ItemStack smelted(@Nullable Level level, ItemStack stack) {
         if (stack.isEmpty() || !(level instanceof ServerLevel sl)) return stack;
         boolean raw = stack.is(TAG_RAW_MATERIALS_C) || stack.is(TAG_RAW_MATERIALS_FORGE)
@@ -372,6 +366,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         super.onChunkUnloaded();
         com.kittytalents.core.living.HabitatModifiers.unloaded(level, worldPosition);
     }
+
     public CompoundTag getStoredCatTag() { return storedCat; }
 
     /**
@@ -429,7 +424,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             }
             cat.snapTo(target.getX() + 0.5D, target.getY() + 0.1D, target.getZ() + 0.5D, 0.0F, 0.0F);
             cat.setOrderedToSit(false);
-            if (sl.addFreshEntity(cat)) {
+            if (!com.kittytalents.core.CatDirectory.get(sl).isStale(cat) && sl.addFreshEntity(cat)) {
                 sl.playSound(null, target, com.kittytalents.util.CatSounds.purreow(), SoundSource.NEUTRAL, 1.0F, 1.1F);
             } else {
                 cat = null; // 6.1: refused as a stale copy (the cat was rebuilt with the Producer Stick)
@@ -493,14 +488,11 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, KittyHabitatBlockEntity habitat) {
         if (level.isClientSide()) return;
-        // Removal mode: a Habitat that loads after /kittytalents uninstall lets its housed cat out, so the cat
-        // converts to vanilla instead of vanishing with the block when the mod is removed.
         if (habitat.hasStoredCat() && com.kittytalents.core.VanillaRevert.removing(level.getServer())) {
             habitat.releaseHousedCat(pos.above());
             return;
         }
         Status before = habitat.status;
-        // 6.1: a housed cat that was rebuilt elsewhere with the Producer Stick is a stale copy; let it go.
         if (habitat.hasStoredCat() && level.getGameTime() % 100L == 0L && level instanceof ServerLevel sl
                 && com.kittytalents.util.NbtCompat.hasUUID(habitat.storedCat, "UUID")) {
             java.util.UUID housedId = com.kittytalents.util.NbtCompat.getUUID(habitat.storedCat, "UUID");
@@ -703,12 +695,13 @@ public class KittyHabitatBlockEntity extends BlockEntity {
                 made.setCount(Math.min(made.getMaxStackSize(), made.getCount() + add));
             }
             habitat.insertOutput(habitat.canInsertOutput(made) ? made : habitat.cachedProducedItem.copy());
-            // 5.1.1: the recipe's other outputs (outputs[1..]), each by its chance. A Nekomata's double cycle rolls them
-            // twice (as on 1.20.1). They never block the main product: no room, no extra.
             if (habitat.activeRecipe != null && habitat.activeRecipe.getOutputs().size() > 1) {
+                // 5.1.1: the recipe's other outputs (outputs[1..]), each by its chance. A Nekomata's double cycle rolls them
+                // twice (as on 1.20.1). They never block the main product: no room, no extra.
                 var extras = habitat.activeRecipe.getOutputs().subList(1, habitat.activeRecipe.getOutputs().size());
                 for (int roll = 0; roll < habitat.cachedCycleMultiplier; roll++) {
                     for (ItemStack extraStack : rollExtras(extras, level.getRandom())) {
+                        extraStack = extraStack.copy();
                         if (habitat.hasSmelter()) extraStack = smelted(level, extraStack);
                         if (!extraStack.isEmpty() && habitat.canInsertOutput(extraStack)) habitat.insertOutput(extraStack);
                     }
@@ -752,10 +745,6 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     /** Hunger of the cat housed inside (0..120). */
     public int getHousedHunger() { return housedHunger; }
 
-    /**
-     * Supplies (5.1): the food slot feeds the worker, housed or linked, one item at a time, whenever the whole meal fits
-     * or the cat is hungry (below 50).
-     */
     private void feedWorker(Level level) {
         ItemStack food = inventory.getStackInSlot(SLOT_FOOD_IN);
         if (food.isEmpty()) return;
@@ -783,17 +772,6 @@ public class KittyHabitatBlockEntity extends BlockEntity {
 
     private static boolean wantsMeal(int hunger, int gain) {
         return hunger < HUNGRY || hunger + gain <= MAX_HUNGER;
-    }
-
-    /** Each extra output by its chance (1 always, 0 never); fresh copies. */
-    public static List<ItemStack> rollExtras(List<HabitatProductionRecipe.WeightedOutput> extras, net.minecraft.util.RandomSource random) {
-        if (extras.isEmpty()) return List.of();
-        List<ItemStack> out = new java.util.ArrayList<>(extras.size());
-        for (HabitatProductionRecipe.WeightedOutput e : extras) {
-            ItemStack stack = e.stack();
-            if (!stack.isEmpty() && (e.chance() >= 1.0F || random.nextFloat() < e.chance())) out.add(stack);
-        }
-        return out;
     }
 
     /** Curious cats' bonus find: one of the tier below's product (a Diamond cat finds an Emerald). */
@@ -860,29 +838,45 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         }
     }
 
+    /** Each extra output by its chance (1 always, 0 never); fresh copies. */
+    public static List<ItemStack> rollExtras(List<HabitatProductionRecipe.WeightedOutput> extras, net.minecraft.util.RandomSource random) {
+        if (extras.isEmpty()) return List.of();
+        List<ItemStack> out = new java.util.ArrayList<>(extras.size());
+        for (HabitatProductionRecipe.WeightedOutput e : extras) {
+            ItemStack stack = e.stack();
+            if (!stack.isEmpty() && (e.chance() >= 1.0F || random.nextFloat() < e.chance())) out.add(stack.copy());
+        }
+        return out;
+    }
+
+    private static final int[] SLOTS_BOTTOM = { 4, 5, 6, 7 };
+    private static final int[] SLOTS_SIDE = { 4, 5, 6, 7, SLOT_FOOD_IN, SLOT_CATALYST_IN };
+
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ENERGY) {
-            return energyCap.cast();
-        }
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) {
-                return bottomHandler.cast();
-            } else if (side != null) {
-                return topSideHandler.cast();
-            }
-            return itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? SLOTS_BOTTOM : SLOTS_SIDE;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        energyCap.invalidate();
-        itemHandler.invalidate();
-        bottomHandler.invalidate();
-        topSideHandler.invalidate();
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        if (side == Direction.DOWN) return false;
+        return (slot == SLOT_FOOD_IN && CatFoodHelper.isEdibleByCat(stack, null))
+                || (slot == SLOT_CATALYST_IN && isCatalyst(level, stack));
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return slot >= 4 && slot <= 7;
+    }
+
+    @Override
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        if (side == Direction.DOWN) {
+            return bottomHandler.get();
+        } else if (side != null) {
+            return topSideHandler.get();
+        }
+        return itemHandler.get();
     }
 
     @Override

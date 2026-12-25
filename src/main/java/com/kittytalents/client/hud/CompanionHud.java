@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraftforge.client.gui.overlay.ForgeLayer;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 
 import java.util.Comparator;
 import java.util.List;
@@ -19,7 +19,7 @@ import java.util.List;
  * downed, within range. Name, level, HP bar and status badges. Hidden while Twined (the Twine HUD takes over) and
  * configurable in kittytalents-client.toml.
  */
-public final class CompanionHud implements ForgeLayer {
+public final class CompanionHud implements GuiLayer {
     public static final CompanionHud INSTANCE = new CompanionHud();
     private static final int X = 6, Y = 6, W = 118, H = 28;
 
@@ -61,7 +61,7 @@ public final class CompanionHud implements ForgeLayer {
     }
 
     @Override
-    public void extract(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker dt) {
+    public void render(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker dt) {
         render(g, dt.getGameTimeDeltaPartialTick(true), g.guiWidth(), g.guiHeight());
     }
 

@@ -9,7 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.SlotItemHandler;
+import com.kittytalents.platform.items.SlotItemHandler;
 
 public class KittyWorkStationMenu extends AbstractContainerMenu {
     private final KittyWorkStationBlockEntity station;
@@ -31,7 +31,7 @@ public class KittyWorkStationMenu extends AbstractContainerMenu {
         super(ModMenus.KITTY_WORK_STATION_MENU.get(), containerId);
         this.station = station;
         this.access = station != null ? ContainerLevelAccess.create(station.getLevel(), station.getBlockPos()) : ContainerLevelAccess.NULL;
-        var inv = station != null ? station.getInventory() : new net.minecraftforge.items.ItemStackHandler(KittyWorkStationBlockEntity.TOTAL_SLOTS);
+        var inv = station != null ? station.getInventory() : new com.kittytalents.platform.items.ItemStackHandler(KittyWorkStationBlockEntity.TOTAL_SLOTS);
 
         // 18 Output Buffer Slots (0..17): 2 rows of 9 at y = 52, 70
         for (int row = 0; row < 2; row++) {

@@ -305,7 +305,7 @@ public class KittyCombatAuditGameTests {
         });
         h.succeedWhen(() -> {
             if (c.getAbilityCooldown(a.getId()) <= 0) {
-                throw new net.minecraft.gametest.framework.GameTestAssertException(net.minecraft.network.chat.Component.literal("the AI never cast " + a.getId() + ": " + trail), h.getTickAsInt());
+                throw new net.minecraft.gametest.framework.GameTestAssertException(net.minecraft.network.chat.Component.literal("the AI never cast " + a.getId() + ": " + trail), (int) h.getTick());
             }
             KittyTalentGameTests.leave(h, owner);
         });

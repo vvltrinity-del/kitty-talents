@@ -312,7 +312,7 @@ public class KittyNetworkGameTests {
         h.assertFalse(TwineManager.isPlayerTwined(p.getUUID()), "player still twined " + when);
         h.assertFalse(c.isTwined(), "cat still twined " + when);
         h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "body not restored " + when);
-        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || p.getPersistentData().contains(TwineManager.BODY_TAG), "body record left " + when);
+        h.assertFalse(TwineManager.isBodyHidden(p.getUUID()) || com.kittytalents.platform.Attachments.persistentData(p).contains(TwineManager.BODY_TAG), "body record left " + when);
     }
 
     private static TalentedCat twine(GameTestHelper h, ServerPlayer p, BlockPos pos) {
@@ -346,16 +346,17 @@ public class KittyNetworkGameTests {
         ServerPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
             TalentedCat a = twine(h, p, new BlockPos(2, 2, 2));
-            net.minecraftforge.event.entity.living.LivingDeathEvent.BUS.post(new net.minecraftforge.event.entity.living.LivingDeathEvent(p, p.damageSources().genericKill()));
+            com.kittytalents.platform.event.KTEvents.LIVING_DEATH.post(new com.kittytalents.platform.event.LivingDeathEvent(p, p.damageSources().genericKill()));
             assertRestored(h, p, a, "after the player died");
 
             TalentedCat b = twine(h, p, new BlockPos(4, 2, 2));
-            net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.BUS.post(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+            com.kittytalents.event.ForgeEvents.onPlayerLogout(p); // what ServerPlayConnectionEvents.DISCONNECT calls
             assertRestored(h, p, b, "after logout");
 
             TalentedCat c = twine(h, p, new BlockPos(2, 2, 4));
-            net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent.BUS.post(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p,
-                    net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER));
+            // what AFTER_PLAYER_CHANGE_LEVEL calls
+            com.kittytalents.event.ForgeEvents.onPlayerChangeDim(p);
+            com.kittytalents.event.ForgeEvents.onPlayerChangedDimension(p, h.getLevel(), h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER));
             assertRestored(h, p, c, "after a dimension change");
             h.succeed();
         } finally {
@@ -389,10 +390,10 @@ public class KittyNetworkGameTests {
         ServerPlayer p = join(h, new BlockPos(3, 2, 2));
         try {
             TwineManager.hideDormantBody(p); // what a session does, then the server "crashes" before ending it
-            h.assertTrue(p.isInvisible() && p.isInvulnerable() && p.getPersistentData().contains(TwineManager.BODY_TAG), "body should be hidden");
+            h.assertTrue(p.isInvisible() && p.isInvulnerable() && com.kittytalents.platform.Attachments.persistentData(p).contains(TwineManager.BODY_TAG), "body should be hidden");
             TwineManager.restoreOnLogin(p);
             h.assertFalse(p.isInvisible() || p.isInvulnerable() || p.isNoGravity() || p.noPhysics, "login did not restore the body");
-            h.assertFalse(p.getPersistentData().contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
+            h.assertFalse(com.kittytalents.platform.Attachments.persistentData(p).contains(TwineManager.BODY_TAG) || TwineManager.isBodyHidden(p.getUUID()), "body record left after login");
             h.succeed();
         } finally {
             leave(h, p);

@@ -28,7 +28,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -177,7 +176,7 @@ public class KittyWorkClipboardItem extends Item {
         }
 
         // 3. Sneak + Right-click any container with ITEM_HANDLER: link as Input or Output
-        if (player != null && player.isShiftKeyDown() && be != null && be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).isPresent()) {
+        if (player != null && player.isShiftKeyDown() && be != null && com.kittytalents.platform.items.ItemHandlers.at(level, context.getClickedPos(), null) != null) {
             if (!level.isClientSide()) {
                 TalentedCat activeCat = resolveSelectedCat(level, player, tag);
                 if (activeCat != null) {
@@ -260,7 +259,6 @@ public class KittyWorkClipboardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
-        Level level = context.level();
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         CompoundTag tag = com.kittytalents.util.ItemNbt.get(stack);
         if (hasSelectedCat(tag)) {

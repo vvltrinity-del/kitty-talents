@@ -47,7 +47,6 @@ public class EmptyLocatorOrbItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
-        Level level = context.level();
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Right-click a Talented Cat to bind a locator tracker.").withStyle(ChatFormatting.GRAY));
     }

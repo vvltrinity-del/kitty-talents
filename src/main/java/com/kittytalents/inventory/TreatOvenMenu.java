@@ -9,8 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.items.SlotItemHandler;
+import com.kittytalents.platform.items.SlotItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 public class TreatOvenMenu extends AbstractContainerMenu {
@@ -33,7 +32,7 @@ public class TreatOvenMenu extends AbstractContainerMenu {
         super(ModMenus.TREAT_OVEN_MENU.get(), containerId);
         this.oven = oven;
         this.access = oven != null ? ContainerLevelAccess.create(oven.getLevel(), oven.getBlockPos()) : ContainerLevelAccess.NULL;
-        var inv = oven != null ? oven.getInventory() : new net.minecraftforge.items.ItemStackHandler(TreatOvenBlockEntity.TOTAL_SLOTS);
+        var inv = oven != null ? oven.getInventory() : new com.kittytalents.platform.items.ItemStackHandler(TreatOvenBlockEntity.TOTAL_SLOTS);
 
         // 3 Ingredient Slots (0..2)
         for (int i = 0; i < 3; i++) {
@@ -82,7 +81,7 @@ public class TreatOvenMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (com.kittytalents.util.Sided.burnTime(stackInSlot, null) > 0) {
+                if (com.kittytalents.util.Sided.isFuel(stackInSlot)) {
                     if (!this.moveItemStackTo(stackInSlot, TreatOvenBlockEntity.SLOT_FUEL, TreatOvenBlockEntity.SLOT_FUEL + 1, false) &&
                         !this.moveItemStackTo(stackInSlot, 0, 3, false)) {
                         return ItemStack.EMPTY;

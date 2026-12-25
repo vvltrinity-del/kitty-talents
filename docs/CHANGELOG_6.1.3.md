@@ -26,6 +26,11 @@ A bug-fix version, with the things the first phone playtest asked for.
 - **Behaviour:** cats skip bowls, items and torch spots they can't reach, a downed cat recovers on its own bed, carried and
   called cats hold their new place, and cats told to sit stay seated after loading.
 - **Riding:** you sit on the cat, no longer partly inside it. Twined with F5, the front view shows the cat's face.
+- **Water:** a cat you ride or Twine with floats and swims instead of sinking. While Twined, Space swims up and Sneak dives.
+- **Dire Treats** and the other treats stop at the level cap (100, or whatever your config allows). A refused treat isn't used up.
+- **Companion screen:** the tabs can be clicked again, and Escape and Enter work in every screen.
+- **Treat Oven:** each fuel burns as long as in a furnace, so lava lasts 1000 seconds, not a few.
+- **Jade** is supported: cats, Habitats, Work Stations, ovens, and the Incubator with its countdown.
 - Many smaller fixes: hoppers, item loss, co-owner rules, the Whistle, the Clipboard and the Base Pin.
 
 ## Config

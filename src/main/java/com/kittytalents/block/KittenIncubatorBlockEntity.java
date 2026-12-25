@@ -15,16 +15,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
-import net.minecraftforge.items.ItemStackHandler;
+import com.kittytalents.platform.Lazy;
+import com.kittytalents.platform.items.IItemHandler;
+import com.kittytalents.platform.items.ItemStackHandler;
+import com.kittytalents.platform.items.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class KittenIncubatorBlockEntity extends BlockEntity {
+public class KittenIncubatorBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     // 0 = Parent A / Input, 1 = Parent B / Catalyst, 2 = Output Kitten/Essence
     private final ItemStackHandler inventory = new ItemStackHandler(3) {
         @Override
@@ -54,9 +52,9 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
         return stack.is(CATNIP);
     }
 
-    private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
+    private final Lazy<IItemHandler> itemHandler = Lazy.of(() -> inventory);
     /** From below only the results: a hopper there would pull out the ingredients. */
-    private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 2, 3));
+    private final Lazy<IItemHandler> bottomHandler = Lazy.of(() -> new RangedWrapper(inventory, 2, 3));
     private int progress = 0;
 
     public KittenIncubatorBlockEntity(BlockPos pos, BlockState state) {
@@ -134,19 +132,27 @@ public class KittenIncubatorBlockEntity extends BlockEntity {
         }
     }
 
+    private static final int[] SLOTS_INPUT = { 0, 1 };
+    private static final int[] SLOTS_OUTPUT = { 2 };
+
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return side == Direction.DOWN ? bottomHandler.cast() : itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? SLOTS_OUTPUT : SLOTS_INPUT;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemHandler.invalidate();
-        bottomHandler.invalidate();
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return side != Direction.DOWN && (slot == 0 || slot == 1);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return side == Direction.DOWN && slot == 2;
+    }
+
+    @Override
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        return itemHandler.get();
     }
 
     @Override

@@ -13,12 +13,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
-import net.minecraftforge.eventbus.api.listener.Priority;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.LivingDeathEvent;
+import com.kittytalents.platform.event.LivingHurtEvent;
+import com.kittytalents.platform.event.LivingKnockBackEvent;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -41,7 +38,6 @@ import java.util.WeakHashMap;
  * Hybrid -> Paragon         +5% damage, reflects 5%, slowly regains Energy
  * </pre>
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RolePromotions {
     private RolePromotions() {}
 
@@ -117,8 +113,6 @@ public final class RolePromotions {
     }
 
     // ---------------------------------------------------------------- events
-
-    @SubscribeEvent(priority = Priority.LOW)
     public static void onHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide()) return;
@@ -176,15 +170,11 @@ public final class RolePromotions {
                 c -> c != cat && c.isPromoted() && c.getCatRole() == CatRole.SUPPORT && cat.getOwnerUUID().equals(c.getOwnerUUID())).isEmpty();
         return near ? 1.10F : 1.0F;
     }
-
-    @SubscribeEvent
     public static boolean onKnockback(LivingKnockBackEvent event) {
         boolean cancel = false;
         if (event.getEntity() instanceof TalentedCat cat && cat.isPromoted() && cat.getCatRole() == CatRole.BRUISER) cancel = true;
         return cancel;
     }
-
-    @SubscribeEvent(priority = Priority.HIGH)
     public static boolean onDeath(LivingDeathEvent event) {
         boolean cancel = false;
         LivingEntity dead = event.getEntity();

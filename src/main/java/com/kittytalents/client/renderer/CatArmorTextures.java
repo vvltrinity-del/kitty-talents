@@ -82,11 +82,11 @@ public final class CatArmorTextures {
     }
 
     /**
-     * Whether a pack with this id retextures things, rather than being the game or a mod's own files, which Forge calls
-     * {@code mod:<modid>} (all of them together: {@code mod_resources}).
+     * Whether a pack with this id retextures things, rather than being the game or a mod's own files. NeoForge calls a
+     * mod jar {@code mod/<modid>} and an optional resource pack bundled in a mod {@code mod/<modid>:<path>}.
      */
     public static boolean isRetexturePack(String id) {
-        return !BUILT_IN_PACKS.contains(id) && !id.startsWith("mod:");
+        return !BUILT_IN_PACKS.contains(id) && !(id.startsWith("mod/") && id.indexOf(':') < 0);
     }
 
     /**

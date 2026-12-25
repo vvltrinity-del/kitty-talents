@@ -149,10 +149,10 @@ public class CatArmorRecolorTest {
 
     @Test
     public void onlyRealResourcePacksCountAsRetextures() {
-        for (String id : new String[]{"vanilla", "mod_resources", "mod:kittytalents"}) {
+        for (String id : new String[]{"vanilla", "mod_resources", "mod/kittytalents"}) {
             assertFalse(CatArmorTextures.isRetexturePack(id), id);
         }
-        for (String id : new String[]{"file/My Pack.zip", "server/1", "somemod_fancy_armor"}) {
+        for (String id : new String[]{"file/My Pack.zip", "server/1", "mod/somemod:fancy_armor"}) {
             assertTrue(CatArmorTextures.isRetexturePack(id), id);
         }
     }

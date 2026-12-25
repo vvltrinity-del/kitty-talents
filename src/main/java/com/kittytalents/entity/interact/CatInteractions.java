@@ -80,7 +80,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import com.kittytalents.entity.*;
 
@@ -380,7 +379,9 @@ public final class CatInteractions {
                 return InteractionResult.SUCCESS;
             } else {
                 if (!cat.level().isClientSide()) {
-                    player.sendSystemMessage(Component.translatable("message.kittytalents.treat_too_low"));
+                    player.sendSystemMessage(CatTreatItem.isMaxLevel(cat)
+                            ? Component.translatable("message.kittytalents.cat_max_level", cat.getName())
+                            : Component.translatable("message.kittytalents.treat_too_low"));
                 }
                 return InteractionResult.SUCCESS;
             }

@@ -16,16 +16,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
-import net.minecraftforge.items.ItemStackHandler;
+import com.kittytalents.platform.Lazy;
+import com.kittytalents.platform.items.IItemHandler;
+import com.kittytalents.platform.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class CatRiceMillBlockEntity extends BlockEntity {
+public class CatRiceMillBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -34,17 +31,9 @@ public class CatRiceMillBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
-
-        /** The last slot is only for results: a hopper would fill it and stop the machine. */
-        @Override
-        public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return slot == 0 && isMillable(stack);
-        }
     };
 
-    private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> inventory);
-    /** From below only the results: a hopper there would pull out the ingredients. */
-    private final LazyOptional<IItemHandler> bottomHandler = LazyOptional.of(() -> new RangedWrapper(inventory, 1, 2));
+    private final Lazy<IItemHandler> itemHandler = Lazy.of(() -> inventory);
     private int waterLevel = 2;
     private int progress = 0;
     private static final int MAX_PROGRESS = 80;
@@ -130,19 +119,27 @@ public class CatRiceMillBlockEntity extends BlockEntity {
         }
     }
 
+    private static final int[] SLOTS_INPUT = { 0 };
+    private static final int[] SLOTS_OUTPUT = { 1 };
+
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            return side == Direction.DOWN ? bottomHandler.cast() : itemHandler.cast();
-        }
-        return super.getCapability(cap, side);
+    public int[] getSlotsForFace(Direction side) {
+        return side == Direction.DOWN ? SLOTS_OUTPUT : SLOTS_INPUT;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        itemHandler.invalidate();
-        bottomHandler.invalidate();
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        return side != Direction.DOWN && slot == 0 && isMillable(stack);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return side == Direction.DOWN && slot == 1;
+    }
+
+    @Override
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        return itemHandler.get();
     }
 
     @Override

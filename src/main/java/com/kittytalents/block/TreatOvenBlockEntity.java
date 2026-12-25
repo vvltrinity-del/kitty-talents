@@ -19,15 +19,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.EnergyStorage;
-import net.minecraftforge.energy.IEnergyStorage;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.wrapper.RangedWrapper;
+import com.kittytalents.platform.energy.EnergyStorage;
+import com.kittytalents.platform.energy.IEnergyStorage;
+import com.kittytalents.platform.Lazy;
+import com.kittytalents.platform.items.IItemHandler;
+import com.kittytalents.platform.items.ItemStackHandler;
+import com.kittytalents.platform.items.RangedWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,7 +37,7 @@ import java.util.Optional;
  * Slot 4: Output
  * Optional FE energy storage (10,000 FE): boosts baking speed up to +100%.
  */
-public class TreatOvenBlockEntity extends BlockEntity {
+public class TreatOvenBlockEntity extends BlockEntity implements com.kittytalents.platform.items.ItemHandlerWorldlyContainer {
     public static final int SLOT_ING_0 = 0;
     public static final int SLOT_ING_1 = 1;
     public static final int SLOT_ING_2 = 2;
@@ -63,23 +60,22 @@ public class TreatOvenBlockEntity extends BlockEntity {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             if (slot == SLOT_OUTPUT) return false;
-            if (slot == SLOT_FUEL) return com.kittytalents.util.Sided.burnTime(stack, null) > 0;
+            if (slot == SLOT_FUEL) return com.kittytalents.util.Sided.isFuel(stack);
             return true;
         }
     };
 
     private final EnergyStorage energyStorage = new EnergyStorage(10000, 200, 200);
-    private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energyStorage);
-    private final LazyOptional<IItemHandler> fullItemCap = LazyOptional.of(() -> inventory);
-    private final LazyOptional<IItemHandler> topInputCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 3));
-    private final LazyOptional<IItemHandler> sideFuelCap = LazyOptional.of(() -> new RangedWrapper(inventory, 0, 4) {
+    private final Lazy<IItemHandler> fullItemCap = Lazy.of(() -> inventory);
+    private final Lazy<IItemHandler> topInputCap = Lazy.of(() -> new RangedWrapper(inventory, 0, 3));
+    private final Lazy<IItemHandler> sideFuelCap = Lazy.of(() -> new RangedWrapper(inventory, 0, 4) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             // Fuel only goes to the fuel slot: a hopper tries the ingredient slots first and would fill them with coal.
             return slot != SLOT_FUEL && inventory.isItemValid(SLOT_FUEL, stack) ? stack : super.insertItem(slot, stack, simulate);
         }
     });
-    private final LazyOptional<IItemHandler> bottomOutputCap = LazyOptional.of(() -> new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
+    private final Lazy<IItemHandler> bottomOutputCap = Lazy.of(() -> new RangedWrapper(inventory, SLOT_OUTPUT, SLOT_OUTPUT + 1) {
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             return stack;
@@ -134,7 +130,7 @@ public class TreatOvenBlockEntity extends BlockEntity {
             // Consume fuel if not burning
             if (oven.burnTime <= 0) {
                 ItemStack fuel = oven.inventory.getStackInSlot(SLOT_FUEL);
-                int fuelBurn = com.kittytalents.util.Sided.burnTime(fuel, null);
+                int fuelBurn = com.kittytalents.util.Sided.burnTime(fuel, (net.minecraft.server.level.ServerLevel) level, oven);
                 if (fuelBurn > 0) {
                     oven.burnTime = fuelBurn;
                     oven.maxBurnTime = fuelBurn;
@@ -207,28 +203,36 @@ public class TreatOvenBlockEntity extends BlockEntity {
         }
     }
 
+    private static final int[] SLOTS_TOP = { 0, 1, 2 };
+    private static final int[] SLOTS_SIDE = { 0, 1, 2, SLOT_FUEL };
+    private static final int[] SLOTS_BOTTOM = { SLOT_OUTPUT };
+
     @Override
-    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == ForgeCapabilities.ENERGY) {
-            return energyCap.cast();
-        }
-        if (cap == ForgeCapabilities.ITEM_HANDLER) {
-            if (side == Direction.DOWN) return bottomOutputCap.cast();
-            if (side == Direction.UP) return topInputCap.cast();
-            if (side != null) return sideFuelCap.cast();
-            return fullItemCap.cast();
-        }
-        return super.getCapability(cap, side);
+    public int[] getSlotsForFace(Direction side) {
+        if (side == Direction.DOWN) return SLOTS_BOTTOM;
+        if (side == Direction.UP) return SLOTS_TOP;
+        return SLOTS_SIDE;
     }
 
     @Override
-    public void invalidateCaps() {
-        super.invalidateCaps();
-        energyCap.invalidate();
-        fullItemCap.invalidate();
-        topInputCap.invalidate();
-        sideFuelCap.invalidate();
-        bottomOutputCap.invalidate();
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
+        if (side == Direction.DOWN || slot == SLOT_OUTPUT) return false;
+        if (slot == SLOT_FUEL) return side != Direction.UP && com.kittytalents.util.Sided.isFuel(stack);
+        // Fuel from the side only goes to the fuel slot: a hopper tries the ingredient slots first.
+        return slot >= 0 && slot < 3 && (side == Direction.UP || !getInventory().isItemValid(SLOT_FUEL, stack));
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
+        return side == Direction.DOWN && slot == SLOT_OUTPUT;
+    }
+
+    @Override
+    public @Nullable IItemHandler getItemHandler(@Nullable Direction side) {
+        if (side == Direction.DOWN) return bottomOutputCap.get();
+        if (side == Direction.UP) return topInputCap.get();
+        if (side != null) return sideFuelCap.get();
+        return fullItemCap.get();
     }
 
     @Override

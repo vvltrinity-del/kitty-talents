@@ -20,22 +20,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.TickEvent;
 
 /**
  * Twine input: key mappings, and each client tick while twined, reading movement/combat keys, predicting the cat's
  * jump / pounce / dodge locally, and sending {@link PacketTwineInput} to the server (which is authoritative).
  * The player's own movement is suppressed and vanilla entity attacks are cancelled while twined.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineInput {
     public static KeyMapping KEY_TWINE;
     public static KeyMapping KEY_UNTWINE;
@@ -102,7 +94,7 @@ public final class TwineInput {
         KEY_TWINE = key("twine", com.mojang.blaze3d.platform.InputConstants.KEY_Z);
         KEY_UNTWINE = key("untwine", com.mojang.blaze3d.platform.InputConstants.KEY_U);
         KEY_DODGE = key("dodge", com.mojang.blaze3d.platform.InputConstants.KEY_LALT);
-        KEY_SYNERGY = key("synergy", com.mojang.blaze3d.platform.InputConstants.KEY_X);
+        KEY_SYNERGY = key("synergy", com.mojang.blaze3d.platform.InputConstants.KEY_N); // X loads a creative toolbar, and on Fabric a key does one thing only
         KEY_ABILITY_1 = key("ability_1", com.mojang.blaze3d.platform.InputConstants.KEY_V);
         KEY_ABILITY_2 = key("ability_2", com.mojang.blaze3d.platform.InputConstants.KEY_G);
         KEY_ABILITY_3 = key("ability_3", com.mojang.blaze3d.platform.InputConstants.KEY_B);
@@ -139,28 +131,24 @@ public final class TwineInput {
     }
 
     /** Leaving a server or world mid-session: drop the session so the next world starts clean. */
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void onLoggingOut() {
         ClientTwineState.endLocally(Minecraft.getInstance(), false);
         com.kittytalents.client.ClientBaseAreas.clear();
     }
-
-    @SubscribeEvent
-    public static void onMovementInput(MovementInputUpdateEvent event) {
+    /** After the local player's movement keys are read each tick (LocalPlayerMixin). */
+    public static void onMovementInput(net.minecraft.client.player.ClientInput input) {
         if (!ClientTwineState.isTwined()) return;
         // The sleeping body stays still while the player drives the cat.
-        net.minecraft.client.player.ClientInput input = event.getInput();
         input.keyPresses = net.minecraft.world.entity.player.Input.EMPTY;
         input.moveVector = net.minecraft.world.phys.Vec2.ZERO;
     }
-
-    @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
             return;
         }
+
         com.kittytalents.client.cinematics.CinematicsClientCommands.openPendingScreen(mc);
         com.kittytalents.item.BasePinItem.clientHeldTick(mc.level, mc.player);
         com.kittytalents.client.cinematics.ImpactFrameRenderer.tick();
@@ -360,18 +348,7 @@ public final class TwineInput {
     }
 
     /** The sleeping body can rest inside a block or water; its view must not cover the cat's. */
-    @SubscribeEvent
-    public static boolean onBlockOverlay(net.minecraftforge.client.event.RenderBlockScreenEffectEvent.BlockOverlayEvent event) {
-        return ClientTwineState.isTwined();
-    }
-
-    @SubscribeEvent
-    public static boolean onWaterOverlay(net.minecraftforge.client.event.RenderBlockScreenEffectEvent.WaterOverlayEvent event) {
-        return ClientTwineState.isTwined();
-    }
-
-    @SubscribeEvent
-    public static boolean onFireOverlay(net.minecraftforge.client.event.RenderBlockScreenEffectEvent.FireOverlayEvent event) {
+    public static boolean hidesOverlays() {
         return ClientTwineState.isTwined();
     }
 
@@ -379,21 +356,8 @@ public final class TwineInput {
      * While twined, the clicks belong to the cat (PacketTwineInput). The vanilla handling would have the sleeping body
      * throw, eat, build or mine with what it holds, and attacking that body itself gets the player kicked.
      */
-    @SubscribeEvent
-    public static boolean onAttackKey(InputEvent.InteractionKeyMappingTriggered.Attack event) {
-        if (ClientTwineState.isTwined()) event.setSwingHand(false);
-        return ClientTwineState.isTwined();
-    }
-
-    @SubscribeEvent
-    public static boolean onUseKey(InputEvent.InteractionKeyMappingTriggered.UseItem event) {
-        if (ClientTwineState.isTwined()) event.setSwingHand(false);
-        return ClientTwineState.isTwined();
-    }
-
-    @SubscribeEvent
-    public static boolean onPickKey(InputEvent.InteractionKeyMappingTriggered.PickBlock event) {
-        if (ClientTwineState.isTwined()) event.setSwingHand(false);
+    /** An attack, use or pick click (MinecraftMixin); true drops it, without a swing. */
+    public static boolean onClickKey() {
         return ClientTwineState.isTwined();
     }
 }

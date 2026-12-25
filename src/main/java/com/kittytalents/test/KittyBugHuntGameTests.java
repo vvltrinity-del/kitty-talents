@@ -1314,7 +1314,7 @@ public class KittyBugHuntGameTests {
             BlockPos at = h.absolutePos(AT);
             var grass = net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState();
             for (int i = 0; i < 150; i++) {
-                com.kittytalents.event.ForgeEvents.onBlockBreak(new net.minecraftforge.event.level.BlockEvent.BreakEvent(h.getLevel(), at, grass, owner, net.minecraftforge.common.util.Result.DEFAULT));
+                com.kittytalents.event.ForgeEvents.onBlockBreak(h.getLevel(), owner, at, grass);
             }
             h.assertTrue(onGround(h, ModItems.CATNIP.get()).isEmpty(), "no catnip");
         });
@@ -1376,4 +1376,112 @@ public class KittyBugHuntGameTests {
     }
 
     // The TaCZ tests of the other versions are left out: there is no TaCZ for 26.3.
+
+    // ---------------------------------------------------------------- the 26.3 Fabric playtest (2026-12-25)
+
+    /** At the cap every treat still gave a skill point, so a stack of Dire Treats gave as many as you liked. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testTreatsStopAtTheLevelCap(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            int cap = com.kittytalents.config.KittyTalentsConfig.COMMON.maxCatLevel.get();
+            c.setDireAwakened(true);
+            c.setCatLevel(cap - 1);
+            c.setSkillPoints(0);
+            ItemStack treats = new ItemStack(com.kittytalents.registry.ModItems.DIRE_TREAT.get(), 5);
+            click(owner, c, treats);
+            h.assertTrue(c.getCatLevel() == cap && c.getSkillPoints() == 1 && treats.getCount() == 4,
+                    "the last level: level " + c.getCatLevel() + ", " + c.getSkillPoints() + " points, " + treats.getCount() + " treats");
+            click(owner, c, treats);
+            click(owner, c, treats);
+            h.assertTrue(c.getCatLevel() == cap && c.getSkillPoints() == 1 && treats.getCount() == 4,
+                    "at the cap: level " + c.getCatLevel() + ", " + c.getSkillPoints() + " points, " + treats.getCount() + " treats");
+        });
+    }
+
+    /** The Treat Oven burns each fuel as long as a furnace does. On 26.3 every fuel lasted 200 ticks. */
+    @KTGameTest(template = "empty", timeoutTicks = 40)
+    public static void testOvenFuelsLastAsLongAsInAFurnace(GameTestHelper h) {
+        net.minecraft.world.item.Item[] fuels = { Items.LAVA_BUCKET, Items.COAL, Items.STICK };
+        int[] ticks = { 20000, 1600, 100 };
+        BlockPos[] at = { new BlockPos(1, 2, 1), new BlockPos(3, 2, 1), new BlockPos(1, 2, 3) };
+        var ovens = new com.kittytalents.block.TreatOvenBlockEntity[fuels.length];
+        for (int i = 0; i < fuels.length; i++) {
+            h.setBlock(at[i], com.kittytalents.registry.ModBlocks.TREAT_OVEN.get());
+            ovens[i] = (com.kittytalents.block.TreatOvenBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at[i]));
+            var inv = ovens[i].getInventory();
+            inv.setStackInSlot(0, new ItemStack(com.kittytalents.registry.ModItems.CATNIP.get(), 8));
+            inv.setStackInSlot(1, new ItemStack(Items.WHEAT, 8));
+            inv.setStackInSlot(2, new ItemStack(Items.COD, 8));
+            inv.setStackInSlot(com.kittytalents.block.TreatOvenBlockEntity.SLOT_FUEL, new ItemStack(fuels[i]));
+        }
+        h.runAfterDelay(10, () -> {
+            for (int i = 0; i < fuels.length; i++) {
+                h.assertTrue(ovens[i].getMaxBurnTime() == ticks[i] && ovens[i].getBurnTime() > ticks[i] - 20,
+                        fuels[i] + " should burn " + ticks[i] + " ticks, burns " + ovens[i].getMaxBurnTime() + ", left " + ovens[i].getBurnTime());
+            }
+            h.assertTrue(ovens[0].getInventory().getStackInSlot(com.kittytalents.block.TreatOvenBlockEntity.SLOT_FUEL).is(Items.BUCKET), "the bucket stays");
+            h.succeed();
+        });
+    }
+
+    /** A Twined cat floats up from the bottom, dives on sneak and stays at the surface without help. */
+    @KTGameTest(template = "arena", timeoutTicks = 260)
+    public static void testTwinedCatSwims(GameTestHelper h) {
+        for (int x = 3; x <= 7; x++) for (int z = 3; z <= 7; z++) for (int y = 2; y <= 5; y++) {
+            boolean wall = x == 3 || x == 7 || z == 3 || z == 7;
+            h.setBlock(new BlockPos(x, y, z), wall ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.WATER);
+        }
+        var owner = joinFakeOwner(h, new BlockPos(9, 2, 5));
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(5, 2, 5));
+        c.tame(owner);
+        double surface = h.absolutePos(new BlockPos(5, 5, 5)).getY() + 8.0D / 9.0D;
+        h.assertTrue(com.kittytalents.entity.TwineManager.start(owner, c), "twined");
+        double[] low = { Double.MAX_VALUE };
+        h.onEachTick(() -> {
+            if (c.tickCount > 80 && c.tickCount <= 130) low[0] = Math.min(low[0], c.getY());
+            if (c.tickCount == 131) c.setShiftKeyDown(true);
+        });
+        h.runAfterDelay(200, () -> {
+            double dived = c.getY();
+            com.kittytalents.entity.TwineManager.endForPlayer(owner, null);
+            leave(h, owner);
+            h.assertTrue(low[0] > surface - 0.45D && low[0] < surface, "it should float with its head out: feet " + (surface - low[0]) + " below the surface");
+            h.assertTrue(dived < surface - 1.5D, "sneak should dive, is " + (surface - dived) + " below the surface");
+            h.succeed();
+        });
+    }
+
+    /** The rider's own client moves a ridden cat, so this only checks that the cat pushes itself up. */
+    @KTGameTest(template = "arena", timeoutTicks = 40)
+    public static void testRiddenCatFloats(GameTestHelper h) {
+        for (int x = 3; x <= 7; x++) for (int z = 3; z <= 7; z++) for (int y = 2; y <= 5; y++) {
+            boolean wall = x == 3 || x == 7 || z == 3 || z == 7;
+            h.setBlock(new BlockPos(x, y, z), wall ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.WATER);
+        }
+        var owner = joinFakeOwner(h, new BlockPos(9, 2, 5));
+        TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), new BlockPos(5, 2, 5));
+        c.tame(owner);
+        c.setCatMode(CatMode.FOLLOW);
+        c.setOrderedToSit(false);
+        h.assertTrue(owner.startRiding(c), "riding");
+        h.runAfterDelay(5, () -> {
+            boolean riding = c.getControllingPassenger() == owner, wet = c.isInWater();
+            c.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            // The rider's client does this step; dev runs refuse it on the server
+            boolean ide = net.minecraft.SharedConstants.IS_RUNNING_IN_IDE;
+            net.minecraft.SharedConstants.IS_RUNNING_IN_IDE = false;
+            try {
+                c.travel(net.minecraft.world.phys.Vec3.ZERO);
+            } finally {
+                net.minecraft.SharedConstants.IS_RUNNING_IN_IDE = ide;
+            }
+            double up = c.getDeltaMovement().y;
+            owner.stopRiding();
+            leave(h, owner);
+            h.assertTrue(riding && wet, "ridden " + riding + ", in water " + wet);
+            h.assertTrue(up > 0.0D, "a ridden cat under water should go up, moves " + up);
+            h.succeed();
+        });
+    }
 }

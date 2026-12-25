@@ -1,46 +1,46 @@
 package com.kittytalents.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class KittyTalentsConfig {
-    public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec COMMON_SPEC;
     public static final Common COMMON;
 
     static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         COMMON = new Common(builder);
         COMMON_SPEC = builder.build();
     }
 
     public static class Common {
-        public final ForgeConfigSpec.IntValue maxCatLevel;
-        public final ForgeConfigSpec.IntValue direLevelRequirement;
-        public final ForgeConfigSpec.IntValue hungerTickRate;
-        public final ForgeConfigSpec.DoubleValue mountSpeedMultiplier;
-        public final ForgeConfigSpec.DoubleValue flightSpeedMultiplier;
-        public final ForgeConfigSpec.IntValue whistleRadius;
-        public final ForgeConfigSpec.BooleanValue friendlyFire;
-        public final ForgeConfigSpec.BooleanValue immortalCats;
-        public final ForgeConfigSpec.IntValue kittenSeconds;
-        public final ForgeConfigSpec.IntValue incubatorSeconds;
+        public final ModConfigSpec.IntValue maxCatLevel;
+        public final ModConfigSpec.IntValue direLevelRequirement;
+        public final ModConfigSpec.IntValue hungerTickRate;
+        public final ModConfigSpec.DoubleValue mountSpeedMultiplier;
+        public final ModConfigSpec.DoubleValue flightSpeedMultiplier;
+        public final ModConfigSpec.IntValue whistleRadius;
+        public final ModConfigSpec.BooleanValue friendlyFire;
+        public final ModConfigSpec.BooleanValue immortalCats;
+        public final ModConfigSpec.IntValue kittenSeconds;
+        public final ModConfigSpec.IntValue incubatorSeconds;
 
         // Work & Automation Config (2.0)
-        public final ForgeConfigSpec.BooleanValue allowWorkerBlockBreaking;
-        public final ForgeConfigSpec.IntValue workScanBlocksPerTick;
-        public final ForgeConfigSpec.IntValue maxWorkersPerPlayer;
-        public final ForgeConfigSpec.IntValue maxWorkersPerStation;
-        public final ForgeConfigSpec.IntValue maxStationRadius;
-        public final ForgeConfigSpec.IntValue habitatFePerTick;
-        public final ForgeConfigSpec.BooleanValue rancherCulling;
-        public final ForgeConfigSpec.IntValue rancherAnimalCap;
+        public final ModConfigSpec.BooleanValue allowWorkerBlockBreaking;
+        public final ModConfigSpec.IntValue workScanBlocksPerTick;
+        public final ModConfigSpec.IntValue maxWorkersPerPlayer;
+        public final ModConfigSpec.IntValue maxWorkersPerStation;
+        public final ModConfigSpec.IntValue maxStationRadius;
+        public final ModConfigSpec.IntValue habitatFePerTick;
+        public final ModConfigSpec.BooleanValue rancherCulling;
+        public final ModConfigSpec.IntValue rancherAnimalCap;
 
         // TacZ Integration Config (2.0)
-        public final ForgeConfigSpec.BooleanValue catGunsEnabled;
-        public final ForgeConfigSpec.DoubleValue catGunDamageMultiplier;
-        public final ForgeConfigSpec.IntValue requireArmoryRankForGuns;
-        public final ForgeConfigSpec.DoubleValue catBallisticReductionCap;
+        public final ModConfigSpec.BooleanValue catGunsEnabled;
+        public final ModConfigSpec.DoubleValue catGunDamageMultiplier;
+        public final ModConfigSpec.IntValue requireArmoryRankForGuns;
+        public final ModConfigSpec.DoubleValue catBallisticReductionCap;
 
-        public Common(ForgeConfigSpec.Builder builder) {
+        public Common(ModConfigSpec.Builder builder) {
             builder.push("general");
             maxCatLevel = builder.comment("Maximum level a Talented Cat can achieve.")
                     .defineInRange("maxCatLevel", 100, 10, 200);

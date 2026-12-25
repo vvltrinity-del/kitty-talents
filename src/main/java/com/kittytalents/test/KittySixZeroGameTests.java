@@ -240,4 +240,84 @@ public class KittySixZeroGameTests {
 
         h.succeed();
     }
+
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testFabricHopperWorldlyContainers(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos[] positions = {
+                new BlockPos(1, 2, 1), new BlockPos(2, 2, 1), new BlockPos(3, 2, 1),
+                new BlockPos(4, 2, 1), new BlockPos(1, 2, 3), new BlockPos(2, 2, 3), new BlockPos(3, 2, 3)
+        };
+        net.minecraft.world.level.block.Block[] blocks = {
+                com.kittytalents.registry.ModBlocks.CAT_FOOD_BOWL.get(),
+                com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get(),
+                com.kittytalents.registry.ModBlocks.TREAT_OVEN.get(),
+                com.kittytalents.registry.ModBlocks.KITTY_WORK_STATION.get(),
+                com.kittytalents.registry.ModBlocks.CAT_RICE_MILL.get(),
+                com.kittytalents.registry.ModBlocks.KITTEN_INCUBATOR.get(),
+                com.kittytalents.registry.ModBlocks.FEEDING_STATION.get()
+        };
+        for (int i = 0; i < blocks.length; i++) {
+            h.setBlock(positions[i], blocks[i]);
+            var c = net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(level, h.absolutePos(positions[i]));
+            h.assertTrue(c instanceof net.minecraft.world.WorldlyContainer,
+                    "HopperBlockEntity must resolve WorldlyContainer for " + blocks[i]);
+        }
+
+        // Verify TreatOven sided rules
+        var oven = (net.minecraft.world.WorldlyContainer) net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(level, h.absolutePos(positions[2]));
+        h.assertTrue(oven.canPlaceItemThroughFace(com.kittytalents.block.TreatOvenBlockEntity.SLOT_FUEL,
+                new ItemStack(net.minecraft.world.item.Items.COAL), net.minecraft.core.Direction.NORTH),
+                "TreatOven should accept coal fuel from side");
+        h.assertTrue(!oven.canPlaceItemThroughFace(com.kittytalents.block.TreatOvenBlockEntity.SLOT_OUTPUT,
+                new ItemStack(ModItems.CATNIP_TREAT.get()), net.minecraft.core.Direction.UP),
+                "TreatOven must reject insertion into output slot");
+        h.assertTrue(oven.canTakeItemThroughFace(com.kittytalents.block.TreatOvenBlockEntity.SLOT_OUTPUT,
+                new ItemStack(ModItems.CATNIP_TREAT.get()), net.minecraft.core.Direction.DOWN),
+                "TreatOven should allow extracting output from bottom");
+
+        // Verify KittyHabitat sided rules
+        var hab = (net.minecraft.world.WorldlyContainer) net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(level, h.absolutePos(positions[1]));
+        h.assertTrue(hab.canPlaceItemThroughFace(com.kittytalents.block.KittyHabitatBlockEntity.SLOT_FOOD_IN,
+                new ItemStack(net.minecraft.world.item.Items.COD), net.minecraft.core.Direction.UP),
+                "KittyHabitat should accept cat food from top");
+        h.assertTrue(!hab.canPlaceItemThroughFace(4,
+                new ItemStack(net.minecraft.world.item.Items.IRON_INGOT), net.minecraft.core.Direction.UP),
+                "KittyHabitat must reject insertion into output slot");
+        h.assertTrue(hab.canTakeItemThroughFace(4,
+                new ItemStack(net.minecraft.world.item.Items.IRON_INGOT), net.minecraft.core.Direction.DOWN),
+                "KittyHabitat should allow extracting output from bottom");
+
+        h.succeed();
+    }
+
+    /** The blocks are vanilla containers now, which drop their contents themselves: breaking one must not drop them twice. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testBrokenContainersDropContentsOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        net.minecraft.world.level.block.Block[] blocks = {
+                com.kittytalents.registry.ModBlocks.CAT_FOOD_BOWL.get(),
+                com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get(),
+                com.kittytalents.registry.ModBlocks.TREAT_OVEN.get(),
+                com.kittytalents.registry.ModBlocks.KITTY_WORK_STATION.get(),
+                com.kittytalents.registry.ModBlocks.CAT_RICE_MILL.get(),
+                com.kittytalents.registry.ModBlocks.KITTEN_INCUBATOR.get(),
+                com.kittytalents.registry.ModBlocks.FEEDING_STATION.get()
+        };
+        BlockPos pos = new BlockPos(3, 2, 3);
+        var area = new net.minecraft.world.phys.AABB(h.absolutePos(pos)).inflate(4.0D);
+        for (var block : blocks) {
+            h.setBlock(pos, block);
+            var be = (com.kittytalents.platform.items.ItemHandlerWorldlyContainer) level.getBlockEntity(h.absolutePos(pos));
+            be.getInventory().setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.COD, 40));
+            level.destroyBlock(h.absolutePos(pos), false);
+            int dropped = 0;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area)) {
+                if (item.getItem().is(net.minecraft.world.item.Items.COD)) dropped += item.getItem().getCount();
+                item.discard();
+            }
+            h.assertTrue(dropped == 40, block + " held 40 cod but dropped " + dropped);
+        }
+        h.succeed();
+    }
 }

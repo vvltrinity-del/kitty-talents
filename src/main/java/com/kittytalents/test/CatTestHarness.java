@@ -101,10 +101,10 @@ public class CatTestHarness {
         }
 
         // 6. Network Channel Verification
-        if (PacketHandler.INSTANCE != null) {
-            result.pass("Network Channel: SimpleChannel 'kittytalents:main' registered");
+        if (PacketHandler.packetCount() > 0) {
+            result.pass("Network Channel: " + PacketHandler.packetCount() + " packets registered on 'kittytalents:main'");
         } else {
-            result.fail("Network Channel PacketHandler.INSTANCE is null");
+            result.fail("Network Channel has no registered packets");
         }
 
         // 7. AI State & Cat Behavioral Verification

@@ -28,9 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
 
 import java.util.List;
 import java.util.UUID;
@@ -71,15 +69,15 @@ public class KittyFiveOneOneGameTests {
         try {
             TalentedCat c = ownedCat(h, fp, new BlockPos(2, 2, 2));
             c.setTalentLevel(Talents.MOUSER, 1);
-            for (int i = 0; i < 3; i++) ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, true)); // "Leave Bed"
-            ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, true, true)); // woken early
+            for (int i = 0; i < 3; i++) ForgeEvents.onPlayerWakeUp(fp, false, true); // "Leave Bed"
+            ForgeEvents.onPlayerWakeUp(fp, true, true); // woken early
             h.assertTrue(itemsNear(h, fp) == 0, "leaving the bed must not gift, got " + itemsNear(h, fp));
-            ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, false)); // the night passed
+            ForgeEvents.onPlayerWakeUp(fp, false, false); // the night passed
             h.assertTrue(itemsNear(h, fp) == 1, "one gift after the night, got " + itemsNear(h, fp));
-            ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, false));
+            ForgeEvents.onPlayerWakeUp(fp, false, false);
             h.assertTrue(itemsNear(h, fp) == 1, "a second wake the same day must not gift again, got " + itemsNear(h, fp));
-            fp.getPersistentData().putLong(ForgeEvents.GIFT_DAY_KEY, h.getLevel().getOverworldClockTime() / 24000L - 1); // last gifts: yesterday
-            ForgeEvents.onPlayerWakeUp(new PlayerWakeUpEvent(fp, false, false));
+            com.kittytalents.platform.Attachments.persistentData(fp).putLong(ForgeEvents.GIFT_DAY_KEY, h.getLevel().getOverworldClockTime() / 24000L - 1); // last gifts: yesterday
+            ForgeEvents.onPlayerWakeUp(fp, false, false);
             h.assertTrue(itemsNear(h, fp) == 2, "the next morning gifts again, got " + itemsNear(h, fp));
             h.succeed();
         } finally {
@@ -204,9 +202,7 @@ public class KittyFiveOneOneGameTests {
         be.assignWorker(UUID.randomUUID(), "Tester", CatVariant.TABBY, ProductionTier.STANDARD, 10, false, "");
         for (int s = 0; s <= 3; s++) be.getInventory().setStackInSlot(s, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_1.get()));
         be.getInventory().setStackInSlot(SLOT_CATALYST_IN, new ItemStack(ModItems.CATNIP_CATALYST.get()));
-        be.getCapability(ForgeCapabilities.ENERGY).ifPresent(e -> {
-            for (int i = 0; i < 50; i++) e.receiveEnergy(400, false);
-        });
+        for (int i = 0; i < 50; i++) be.getEnergyStorage().receiveEnergy(400, false);
         h.succeedWhen(() -> {
             boolean catnip = false, treat = false;
             for (int i = 4; i <= 7; i++) {

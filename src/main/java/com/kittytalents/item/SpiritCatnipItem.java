@@ -71,7 +71,6 @@ public class SpiritCatnipItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
-        Level level = context.level();
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal("Mystical spiritual catnip infused with ethereal soul essence.").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("Breeding Catalyst: Guarantees 100% Nekomata twin-tailed mutation on offspring.").withStyle(ChatFormatting.LIGHT_PURPLE));

@@ -3,7 +3,6 @@ package com.kittytalents.compat.curios;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
 
 /**
  * Optional Curios API integration.
@@ -15,7 +14,7 @@ public class CuriosCompat {
 
     public static boolean isLoaded() {
         if (loaded == null) {
-            loaded = ModList.isLoaded("curios");
+            loaded = com.kittytalents.platform.Platform.isModLoaded("curios");
         }
         return loaded;
     }

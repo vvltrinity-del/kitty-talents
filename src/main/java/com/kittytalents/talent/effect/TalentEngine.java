@@ -7,12 +7,9 @@ import com.kittytalents.talent.Talents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.listener.Priority;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.LivingDeathEvent;
+import com.kittytalents.platform.event.LivingFallEvent;
+import com.kittytalents.platform.event.LivingHurtEvent;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,7 +19,6 @@ import java.util.Map;
  * Registry of talent effects and the single dispatcher for their hooks (Phase 4).
  * TalentedCat calls in from tick / doHurtTarget / hurt / updateAttributes; owner and kill hooks come from events here.
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID)
 public final class TalentEngine {
     private static final Map<Talent, TalentEffect> EFFECTS = new LinkedHashMap<>();
 
@@ -52,9 +48,7 @@ public final class TalentEngine {
     // ---------------------------------------------------------------------------------------------------------
     // Dispatch from TalentedCat
     // ---------------------------------------------------------------------------------------------------------
-
-    @SubscribeEvent
-    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) {
+    public static void onServerTick(com.kittytalents.platform.event.TickEvent.ServerTickEvent.Post event) {
         if (event.server().getTickCount() % 20 == 0) UtilityTalents.GatePurr.closeForgotten();
     }
 
@@ -115,8 +109,6 @@ public final class TalentEngine {
     // ---------------------------------------------------------------------------------------------------------
     // Events: kills (any source) and owner protection
     // ---------------------------------------------------------------------------------------------------------
-
-    @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat == event.getEntity()) return;
@@ -130,8 +122,7 @@ public final class TalentEngine {
     }
 
     /** Hunter Cat: each rank gives 10% to double an animal's drops; mastered, always (and for hostiles too). */
-    @SubscribeEvent
-    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+    public static void onDrops(com.kittytalents.platform.event.LivingDropsEvent event) {
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat.level().isClientSide()) return;
         int rank = cat.getTalentLevel(Talents.HUNTER_CAT);
         if (rank <= 0) return;
@@ -146,8 +137,6 @@ public final class TalentEngine {
         return owner.level().getEntitiesOfClass(TalentedCat.class, owner.getBoundingBox().inflate(16.0D),
                 c -> c.isAlive() && !c.isIncapacitated() && owner.getUUID().equals(c.getOwnerUUID()));
     }
-
-    @SubscribeEvent(priority = Priority.LOW)
     public static void onOwnerHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide()) return;
         float amount = event.getAmount();
@@ -159,8 +148,6 @@ public final class TalentEngine {
         }
         event.setAmount(Math.max(0.0F, amount));
     }
-
-    @SubscribeEvent
     public static void onOwnerFall(LivingFallEvent event) {
         if (!(event.getEntity() instanceof Player owner) || owner.level().isClientSide()) return;
         float mult = event.getDamageMultiplier();

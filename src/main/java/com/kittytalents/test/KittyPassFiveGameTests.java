@@ -41,7 +41,7 @@ public class KittyPassFiveGameTests {
             AABB box = new AABB(h.absolutePos(BlockPos.ZERO)).inflate(8);
             h.assertTrue(VanillaRevert.toVanilla(c), "converted");
             var vanilla = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.feline.Cat.class, box,
-                    v -> !(v instanceof TalentedCat) && v.getPersistentData().contains(VanillaRevert.TAG));
+                    v -> !(v instanceof TalentedCat) && com.kittytalents.platform.Attachments.persistentData(v).contains(VanillaRevert.TAG));
             h.assertTrue(vanilla.size() == 1, "one vanilla cat with the data, found " + vanilla.size());
             h.assertTrue(vanilla.get(0).isTame() && (vanilla.get(0).getOwnerReference() != null && fp.getUUID().equals(vanilla.get(0).getOwnerReference().getUUID())), "still tame and owned");
             h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, box, i -> i.getItem().is(Items.IRON_SWORD)).isEmpty(), "the sword was dropped");
@@ -95,8 +95,8 @@ public class KittyPassFiveGameTests {
             h.assertTrue(h.getLevel().getEntitiesOfClass(TalentedCat.class, box).isEmpty(), "no Talented Cats left");
             var mine = java.util.Set.of(roamingId, housedId);
             var marked = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.feline.Cat.class, box,
-                    v -> !(v instanceof TalentedCat) && v.getPersistentData().contains(VanillaRevert.TAG)
-                            && mine.contains(v.getPersistentData().getCompoundOrEmpty(VanillaRevert.TAG).read("UUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null)));
+                    v -> !(v instanceof TalentedCat) && com.kittytalents.platform.Attachments.persistentData(v).contains(VanillaRevert.TAG)
+                            && mine.contains(com.kittytalents.platform.Attachments.persistentData(v).getCompoundOrEmpty(VanillaRevert.TAG).read("UUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null)));
             h.assertTrue(marked.size() == 2, "two vanilla cats carrying data, found " + marked.size());
             h.assertTrue(marked.stream().allMatch(v -> v.isTame() && (v.getOwnerReference() != null && fp.getUUID().equals(v.getOwnerReference().getUUID()))), "still tame and owned");
 
@@ -132,7 +132,7 @@ public class KittyPassFiveGameTests {
             h.assertTrue(back.getEquippedWeapon().isEmpty(), "no duplicated gear");
             h.assertTrue(((TalentedCat) h.getLevel().getEntity(housedId)).getCatLevel() == 12, "housed cat kept its level");
             h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.feline.Cat.class, box,
-                    v -> !(v instanceof TalentedCat) && v.getPersistentData().contains(VanillaRevert.TAG)).isEmpty(),
+                    v -> !(v instanceof TalentedCat) && com.kittytalents.platform.Attachments.persistentData(v).contains(VanillaRevert.TAG)).isEmpty(),
                     "no vanilla cats left carrying data");
             for (UUID id : new UUID[]{roamingId, housedId, lateId, housed2Id}) h.getLevel().getEntity(id).discard();
             h.getLevel().getEntitiesOfClass(ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard);

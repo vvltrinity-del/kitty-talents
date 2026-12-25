@@ -70,7 +70,8 @@ public class CatCarrierItem extends Item {
                 if (cat != null) {
                     com.kittytalents.util.NbtCompat.loadEntity(cat, catTag);
                     cat.snapTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player != null ? player.getYRot() : 0, 0);
-                    boolean added = level.addFreshEntity(cat);
+                    boolean stale = level instanceof net.minecraft.server.level.ServerLevel sl && com.kittytalents.core.CatDirectory.get(sl).isStale(cat);
+                    boolean added = !stale && level.addFreshEntity(cat);
                     if (added) cat.holdThisPlace();
 
                     com.kittytalents.util.ItemNbt.edit(stack, t -> t.remove("StoredCat"));
@@ -99,7 +100,6 @@ public class CatCarrierItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
-        Level level = context.level();
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         if (hasStoredCat(stack)) {
             String name = com.kittytalents.util.ItemNbt.get(stack).getStringOr("CatName", "");

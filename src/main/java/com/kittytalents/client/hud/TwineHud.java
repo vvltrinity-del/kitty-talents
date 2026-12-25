@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.gui.overlay.ForgeLayer;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +25,7 @@ import java.util.Map;
  * Ultimate bars, the four ability slots with cooldown sweeps, and status badges underneath. Registered as a GUI
  * overlay above the hotbar, so F1 and other HUD-hiding screens hide it too.
  */
-public final class TwineHud implements ForgeLayer {
+public final class TwineHud implements GuiLayer {
     public static final TwineHud INSTANCE = new TwineHud();
     private static final int X = 6, Y = 6, W = 158, H = 77, SLOT = 24;
     private static final Map<String, Identifier> ICONS = new HashMap<>();
@@ -33,7 +33,7 @@ public final class TwineHud implements ForgeLayer {
     private TwineHud() {}
 
     @Override
-    public void extract(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker dt) {
+    public void render(GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker dt) {
         render(g, dt.getGameTimeDeltaPartialTick(true), g.guiWidth(), g.guiHeight());
     }
 
@@ -165,7 +165,7 @@ public final class TwineHud implements ForgeLayer {
                     TacZCompat.getAmmoCount(gun), TacZCompat.getMaxAmmoCount(gun));
             color = reloading ? 0xFFF59E0B : 0xFF7DD3FC;
         } else {
-            text = KTText.s("hud.twine.controls", "[Alt] Dodge · [X] Synergy · [U] Untwine");
+            text = KTText.s("hud.twine.controls", "[Alt] Dodge · [N] Synergy · [U] Untwine");
             color = 0xCCC9C2B8;
         }
         g.text(font, text, X, y, com.kittytalents.client.gui.theme.KTColor.argb(color), true);

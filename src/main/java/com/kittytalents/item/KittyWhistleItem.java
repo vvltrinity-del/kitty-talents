@@ -58,7 +58,6 @@ public class KittyWhistleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<Component> tooltipOut, TooltipFlag flag) {
-        Level level = context.level();
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         WhistleCommand cmd = getCommand(stack);
         tooltip.add(Component.literal("Mode: ").withStyle(ChatFormatting.GRAY)

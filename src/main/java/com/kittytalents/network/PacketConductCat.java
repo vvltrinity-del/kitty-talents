@@ -66,7 +66,6 @@ public class PacketConductCat extends PacketBase {
         TELEPORT_FAILED
     }
 
-    /** How long a far-away cat's area gets to load its entities. */
     public static final int SEARCH_TICKS = 40;
     private static final String P = "[Producer Stick] ";
 
@@ -94,7 +93,6 @@ public class PacketConductCat extends PacketBase {
         request(player, catUUID, action);
     }
 
-    /** Server entry point for a conduct or rebuild request. */
     public static Result request(ServerPlayer player, UUID catUUID, Action action) {
         MinecraftServer server = player.level().getServer();
         CatDirectory dir = CatDirectory.get(player.level());
@@ -104,8 +102,6 @@ public class PacketConductCat extends PacketBase {
         if (action == Action.REBUILD) return requestRebuild(player, entry, loaded);
         if (loaded != null) return conduct(player, loaded, action);
 
-        // Not loaded anywhere. Only the owner may wake up an unloaded cat's area (a co-owner can't be verified until
-        // it loads), and the check happens BEFORE any chunk is loaded.
         if (entry == null || entry.retired) {
             return fail(player, Result.NOT_FOUND, "Cat not found! (Code: ERR_CAT_NOT_FOUND)");
         }
@@ -155,7 +151,6 @@ public class PacketConductCat extends PacketBase {
         Pending.add(player, entry.catUUID, action, player.level().getServer().getTickCount() + SEARCH_TICKS);
     }
 
-    /** Teleports a loaded cat, from any dimension, after the permission and safety checks. */
     public static Result conduct(ServerPlayer player, TalentedCat cat, Action action) {
         if (!CatPermissions.can(player, cat, CatAction.COMMAND)) {
             return fail(player, Result.UNAUTHORIZED, "You do not own or have trust with this cat! (Code: ERR_UNAUTHORIZED)");
@@ -193,7 +188,6 @@ public class PacketConductCat extends PacketBase {
             return Result.OK;
         }
 
-        // TO_SELF
         ServerLevel here = player.level();
         BlockPos safePos = findSafeSpotAround(here, player.blockPosition());
         if (safePos == null) {
@@ -210,10 +204,6 @@ public class PacketConductCat extends PacketBase {
         return Result.OK;
     }
 
-    /**
-     * Recreates the cat from its Cat Directory snapshot next to its owner, with the same UUID and everything it had at
-     * its last save. The generation is raised so any older copy that ever loads again is discarded.
-     */
     public static Result rebuild(ServerPlayer player, CatDirectory.Entry entry) {
         MinecraftServer server = player.level().getServer();
         TalentedCat loaded = findLoaded(server, entry.catUUID);
@@ -285,7 +275,6 @@ public class PacketConductCat extends PacketBase {
         return result;
     }
 
-    /** The live TalentedCat with this UUID in any loaded dimension, or null. */
     @Nullable
     public static TalentedCat findLoaded(MinecraftServer server, UUID catUUID) {
         for (ServerLevel level : server.getAllLevels()) {
@@ -294,7 +283,6 @@ public class PacketConductCat extends PacketBase {
         return null;
     }
 
-    /** The loaded level for a saved dimension id, or null if this server has no such dimension. */
     @Nullable
     public static ServerLevel levelOf(MinecraftServer server, String dimension) {
         Identifier id = dimension == null ? null : Identifier.tryParse(dimension);
@@ -335,8 +323,7 @@ public class PacketConductCat extends PacketBase {
         return best;
     }
 
-    /** Requests waiting for a far-away cat's area (in any dimension) to finish loading. */
-    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.kittytalents.KittyTalents.MODID)
+    /** Requests waiting for a far-away cat's area (in any dimension) to finish loading (ticked from KittyTalents). */
     public static final class Pending {
         private record Req(UUID playerId, ServerPlayer player, UUID cat, Action action, long deadline) {}
         private static final List<Req> QUEUE = new ArrayList<>();
@@ -350,8 +337,7 @@ public class PacketConductCat extends PacketBase {
             return QUEUE.stream().anyMatch(r -> r.cat().equals(cat));
         }
 
-        @net.minecraftforge.eventbus.api.listener.SubscribeEvent
-        public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) {
+        public static void onServerTick(com.kittytalents.platform.event.TickEvent.ServerTickEvent.Post event) {
             if (QUEUE.isEmpty()) return;
             MinecraftServer server = event.server();
             for (Req r : List.copyOf(QUEUE)) {

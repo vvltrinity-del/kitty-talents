@@ -3,9 +3,10 @@ package com.kittytalents.registry;
 import com.kittytalents.KittyTalents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.platform.registry.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.kittytalents.platform.registry.RegistryObject;
 
 /**
  * Sound Registry for Kitty Talents 3.0 (R32 SFX Polish).
@@ -14,7 +15,7 @@ import net.minecraftforge.registries.RegistryObject;
  */
 public class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
-            DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, KittyTalents.MODID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.SOUND_EVENT, KittyTalents.MODID);
 
     // Combat SFX
     public static final RegistryObject<SoundEvent> CAT_CLAW_SWIPE = register("cat_claw_swipe");

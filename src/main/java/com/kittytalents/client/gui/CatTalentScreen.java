@@ -88,6 +88,8 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     @javax.annotation.Nullable
     public net.minecraft.world.inventory.Slot hoveredSlot() { return hoveredSlot; }
 
+    public int currentTab() { return currentTab; }
+
     public void showTab(int index) {
         if (index == currentTab || index < 0 || index >= tabs.length) return;
         currentTab = index;
@@ -220,7 +222,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
-        if (button == 0 && mouseY >= py - TAB_H && mouseY < py) {
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && mouseY >= py - TAB_H && mouseY < py) {
             for (int i = 0; i < tabs.length; i++) {
                 int x = tabX(i);
                 if (mouseX >= x && mouseX < x + tabW()) {
@@ -233,7 +235,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
                 }
             }
         }
-        if (cat != null && button == 0 && tabs[currentTab].mouseClicked(this, mouseX, mouseY)) return true;
+        if (cat != null && button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && tabs[currentTab].mouseClicked(this, mouseX, mouseY)) return true;
         boolean handled = super.mouseClicked(event, doubleClick);
         if (nameEditBox != null && !nameEditBox.isMouseOver(mouseX, mouseY)) nameEditBox.setFocused(false);
         if (trustEditBox != null && !trustEditBox.isMouseOver(mouseX, mouseY)) trustEditBox.setFocused(false);
@@ -244,7 +246,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dragX, double dragY) {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
-        if (cat != null && button == 0 && tabs[currentTab].mouseDragged(this, mouseX, mouseY, dragY)) return true;
+        if (cat != null && button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && tabs[currentTab].mouseDragged(this, mouseX, mouseY, dragY)) return true;
         return super.mouseDragged(event, dragX, dragY);
     }
 
@@ -258,14 +260,14 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         int keyCode = event.key(), scanCode = event.keycode(), modifiers = event.modifiers();
         if (nameEditBox != null && nameEditBox.isFocused()) {
-            if (keyCode == 257 || keyCode == 335) submitName();
-            if (keyCode == 256 || keyCode == 257 || keyCode == 335) { nameEditBox.setFocused(false); return true; }
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) submitName();
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) { nameEditBox.setFocused(false); return true; }
             nameEditBox.keyPressed(event);
             return true; // swallow everything else (don't close the screen or swap hotbar slots while typing)
         }
         if (trustEditBox != null && trustEditBox.isFocused()) {
-            if (keyCode == 257 || keyCode == 335) submitTrust();
-            if (keyCode == 256 || keyCode == 257 || keyCode == 335) { trustEditBox.setFocused(false); return true; }
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) submitTrust();
+            if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) { trustEditBox.setFocused(false); return true; }
             trustEditBox.keyPressed(event);
             return true;
         }

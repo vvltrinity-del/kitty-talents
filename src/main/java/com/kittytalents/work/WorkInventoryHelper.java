@@ -9,10 +9,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
+import com.kittytalents.platform.items.IItemHandler;
+import com.kittytalents.platform.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -26,16 +24,11 @@ public final class WorkInventoryHelper {
     @Nullable
     public static IItemHandler getHandlerAt(Level level, @Nullable BlockPos pos, @Nullable Direction side) {
         if (level == null || pos == null || !level.isLoaded(pos)) return null;
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be == null) return null;
-        LazyOptional<IItemHandler> cap = be.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
-        if (cap.isPresent()) {
-            return cap.orElse(null);
+        IItemHandler handler = com.kittytalents.platform.items.ItemHandlers.at(level, pos, side);
+        if (handler == null && side != null) {
+            handler = com.kittytalents.platform.items.ItemHandlers.at(level, pos, null);
         }
-        if (side != null) {
-            return be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
-        }
-        return null;
+        return handler;
     }
 
     public static ItemStack insertIntoHandler(@Nullable IItemHandler handler, ItemStack stack, boolean simulate) {

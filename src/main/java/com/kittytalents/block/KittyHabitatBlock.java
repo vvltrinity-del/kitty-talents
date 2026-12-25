@@ -108,7 +108,7 @@ public class KittyHabitatBlock extends BaseEntityBlock {
             }
 
             if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                com.kittytalents.platform.menu.Menus.open(serverPlayer, new net.minecraft.world.SimpleMenuProvider(
                         (id, inv, p) -> new com.kittytalents.inventory.KittyHabitatMenu(id, inv, habitat),
                         Component.literal("Kitty Production Habitat")
                 ), pos);

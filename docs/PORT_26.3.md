@@ -1,8 +1,9 @@
 # Kitty Talents on Minecraft 26.3
 
-> **Minecraft 26.3 (Wilderness Bound) · Forge 66.1.8 · Java 25.** Branch `mc-26.3`. `main` is the 1.21.1 version.
+> **Minecraft 26.3 (Wilderness Bound) · NeoForge 26.3.0.119 · Java 25.** Branch `mc-26.3-neoforge`. `main` is the 1.21.1 version.
 
-This is a port of **Kitty Talents 6.1.3** from Forge 1.20.1 to Forge 26.3. The talents, worker jobs, combat, Twine, cat
+This is a port of **Kitty Talents 6.1.3** to NeoForge 26.3. It started as a copy of the MinecraftForge 66 branch `mc-26.3`, which it replaces
+(NeoForge can't load a MinecraftForge jar). The talents, worker jobs, combat, Twine, cat
 care, blocks, companion screens, cinematics, Producer Stick recovery and modded armor rendering match the main version; the code
 underneath was moved to the new Minecraft 26.3 APIs.
 
@@ -33,8 +34,10 @@ JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.3.j
 ## How it was tested
 
 - `./gradlew build`: compiles, unit tests pass.
-- `./gradlew runGameTestServer`: the 1.20.1 GameTest suite, ported (245 tests, all but the TaCZ Warden arena), passes
-  245/245 on a fresh world, several runs in a row. It found six port bugs, fixed: see
+- `./gradlew runGameTestServer`: the GameTest suite (342 tests, all but the TaCZ Warden arena) passes 342/342.
+- `./gradlew runClient -PtestWorld=<save> -PportCheck [-PwithJade]`: clicks every tab, opens the screens, shows a working
+  Incubator, sinks a Twined cat in a tank, and saves screenshots to `run/screenshots`.
+- The first 26.3 port and its bugs (written on the MinecraftForge branch):
   `docs/notes/2026-12-20-gametests-26.3.md` for the list, how the tests are wired on 26.x, and how to run one test.
 - **Block use, menus and emotes (22 December):** `docs/notes/2026-12-22-block-use-menus-emotes.md`.
 
@@ -54,11 +57,11 @@ JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.3.j
 
 - **GeckoLib 4 runtime dependency.** `GeckoLibReloadBridge` drives all 13 skeletal animation clips procedurally on
   `KTCatModel` directly (gated behind Cat Animations, default OFF), with classic gun recoil/reload fallbacks.
-- **TacZ, Curios, JEI, Jade, Create and Farmer's Delight integrations.** The hooks are inert stubs: no 26.3 builds of
+- **TacZ, Curios, JEI, Create and Farmer's Delight integrations.** The hooks are inert stubs: no 26.3 builds of
   those mods were targeted. Cats still use swords, tools and armor.
 - **The developer render/screenshot harnesses**, and the two Warden arena GameTest classes (they need TaCZ).
 - **The Patchouli handbook.**
-- **Claim protection for worker cats.** Forge 66 removed FakePlayer, so worker cats no longer raise the player
+- **Claim protection for worker cats.** Worker cats do not raise the player
   break/place events claim mods listen to. The `allowWorkerBlockBreaking` config still turns block breaking off.
 
 ## Saves

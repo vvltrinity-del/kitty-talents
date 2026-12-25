@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.UUID;
 
@@ -27,15 +28,8 @@ public final class TestPlayers {
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        ServerGamePacketListenerImpl listener = new ServerGamePacketListenerImpl(level.getServer(), connection, player, cookie); // sets player.connection
-        connection.setupInboundProtocol(
-                net.minecraft.network.protocol.game.GameProtocols.SERVERBOUND_TEMPLATE.bind(
-                        net.minecraft.network.RegistryFriendlyByteBuf.decorator(level.registryAccess()),
-                        new net.minecraft.network.protocol.game.GameProtocols.Context() {
-                            @Override public boolean hasInfiniteMaterials() { return false; }
-                            @Override public boolean canUseCommandBlocks() { return false; }
-                        }),
-                listener);
+        NetworkRegistry.configureMockConnection(connection); // or NeoForge refuses to open menus with extra data
+        new ServerGamePacketListenerImpl(level.getServer(), connection, player, cookie); // sets player.connection
         // The game test server defaults to creative, where nothing is used up; the 1.20.1 FakePlayer was survival.
         player.setGameMode(GameType.SURVIVAL);
         return player;

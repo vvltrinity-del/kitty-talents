@@ -5,10 +5,15 @@ import com.kittytalents.combat.FelineElement;
 import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.network.PacketCinematicEvent;
 import com.kittytalents.network.PacketHandler;
+import com.kittytalents.platform.Attachments;
+import com.kittytalents.platform.event.LivingDamageEvent;
+import com.kittytalents.platform.event.LivingDeathEvent;
+import com.kittytalents.platform.event.LivingEvent;
 import com.kittytalents.talent.Talents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -19,12 +24,6 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.util.Locale;
 import java.util.Map;
@@ -35,7 +34,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * Watches Kitty Talents milestones, Ultimate casts, Captain Focus-Fire rallies, combat strikes, Boss Finishers,
  * and optional Apothecat Ascensions (via NBT), broadcasting cinematic packets to nearby clients.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents")
 public final class CinematicTriggers {
     private static final TagKey<EntityType<?>> BOSSES_C =
             TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath("c", "bosses"));
@@ -76,7 +74,7 @@ public final class CinematicTriggers {
                 CinematicEventType.NINE_LIVES_CLUTCH, cat.getId(), 0xFFFDE047, "NINE LIVES", sub, 1.3F, true));
     }
 
-    public static void onOwnerSaved(TalentedCat cat, net.minecraft.server.level.ServerPlayer owner) {
+    public static void onOwnerSaved(TalentedCat cat, ServerPlayer owner) {
         if (cat == null || owner == null || cat.level().isClientSide()) return;
         String sub = cat.getDisplayName().getString() + " saved " + owner.getDisplayName().getString() + "!";
         PacketHandler.sendNear(owner, 32.0D, new PacketCinematicEvent(
@@ -110,14 +108,12 @@ public final class CinematicTriggers {
                 || e.typeHolder().is(BOSSES_C) || e.typeHolder().is(BOSSES_FORGE);
     }
 
-    @SubscribeEvent
-    public static void onEntityLeave(EntityLeaveLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.getEntity() instanceof TalentedCat cat) {
+    public static void onEntityLeave(Entity entity, ServerLevel level) {
+        if (entity instanceof TalentedCat cat) {
             SNAPSHOTS.remove(cat.getUUID());
         }
     }
 
-    @SubscribeEvent
     public static void onCatTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof TalentedCat cat) || cat.level().isClientSide() || !cat.isAlive()) return;
         CatSnapshot prev = SNAPSHOTS.get(cat.getUUID());
@@ -165,7 +161,6 @@ public final class CinematicTriggers {
         SNAPSHOTS.put(cat.getUUID(), new CatSnapshot(level, dire, tame, incap, rarity, shot));
     }
 
-    @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide()) return;
@@ -180,7 +175,6 @@ public final class CinematicTriggers {
                 cat.getId(), impact.defaultAccentArgb(), "", "", event.getAmount(), false));
     }
 
-    @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide() || !isMajorBoss(victim)) return;
@@ -210,7 +204,7 @@ public final class CinematicTriggers {
     }
 
     private static String apothecatRarity(TalentedCat cat) {
-        CompoundTag root = cat.getPersistentData().getCompoundOrEmpty("kittytalentscompat");
+        CompoundTag root = Attachments.persistentData(cat).getCompoundOrEmpty("kittytalentscompat");
         CompoundTag ap = root.getCompoundOrEmpty("apothecat");
         return ap.getStringOr("rarity", "");
     }

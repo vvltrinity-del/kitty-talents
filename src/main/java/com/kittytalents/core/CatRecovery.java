@@ -3,11 +3,7 @@ package com.kittytalents.core;
 import com.kittytalents.KittyTalents;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.listener.Priority;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import com.kittytalents.platform.event.EntityJoinLevelEvent;
 
 /**
  * Keeps the Cat Directory's snapshots in step with the world (6.1).
@@ -17,11 +13,10 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>Every level save ends by scheduling a directory save if entity saves refreshed any snapshot.</li>
  * </ul>
  */
-@Mod.EventBusSubscriber(modid = KittyTalents.MODID)
 public final class CatRecovery {
     private CatRecovery() {}
 
-    @SubscribeEvent(priority = Priority.HIGHEST)
+    /** True refuses the entity. */
     public static boolean onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof TalentedCat cat)) return false;
         CatDirectory dir = CatDirectory.get(level);
@@ -35,9 +30,7 @@ public final class CatRecovery {
         return false;
     }
 
-    @SubscribeEvent
-    public static void onLevelSave(LevelEvent.Save event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
+    public static void onLevelSave(ServerLevel level) {
         ServerLevel overworld = level.getServer().overworld();
         if (CatDirectory.get(level).isDirty()) overworld.getDataStorage().scheduleSave();
     }

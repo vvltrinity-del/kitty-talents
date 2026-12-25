@@ -1,4 +1,4 @@
-# Kitty Talents 6.1 (Minecraft 26.3, Forge 66)
+# Kitty Talents 6.1 (Minecraft 26.3, NeoForge)
 
 > Other versions: [NeoForge 1.21.1](https://github.com/vvltrinity-del/kitty-talents/tree/main) (the main one) and [Fabric 26.3](https://github.com/vvltrinity-del/kitty-talents/tree/mc-26.3-fabric). See
 > [docs/PORT_26.3.md](docs/PORT_26.3.md) for what differs in this version.
@@ -128,11 +128,11 @@ yours show their owner's name on the HUD, and other players see a label over a T
 
 ## Mod compatibility
 
-The TaCZ, Curios, JEI, Jade, Create and Farmer's Delight integrations are not in the 26.3 version, so cats can't use guns
+Jade works. The TaCZ, Curios, JEI, Create and Farmer's Delight integrations are not in the 26.3 version, so cats can't use guns
 and the Gunsmith job has nothing to do. Modded armor and resource-pack retextures do show on cats.
 
 ## Installing
 
 Build with `./gradlew build` (JDK 25) and put `build/libs/kittytalents-26.3-6.1.3.jar` in your `mods` folder with
-Forge 66 for Minecraft 26.3. Server and clients must run the same build. Worlds from older Minecraft versions are not supported.
+NeoForge 26.3.0.119 or newer for Minecraft 26.3 (MinecraftForge is a different loader and will not load it). Server and clients must run the same build. Worlds from older Minecraft versions are not supported.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

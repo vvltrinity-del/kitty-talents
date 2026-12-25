@@ -3,7 +3,6 @@ package com.kittytalents.talent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.fml.ModList;
 
 import java.util.function.Supplier;
 
@@ -93,7 +92,7 @@ public class Talent {
     public boolean isAvailable() {
         if (requiredModId == null || requiredModId.isEmpty()) return true;
         try {
-            return ModList.isLoaded(requiredModId);
+            return com.kittytalents.platform.Platform.isModLoaded(requiredModId);
         } catch (Throwable ignored) {
             return true;
         }

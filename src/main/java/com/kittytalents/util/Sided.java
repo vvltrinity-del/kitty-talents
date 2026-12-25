@@ -1,9 +1,6 @@
 package com.kittytalents.util;
 
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.loading.FMLEnvironment;
-import org.jspecify.annotations.Nullable;
 
 /** Small helpers that replaced Forge APIs removed after 1.20.1 (DistExecutor, ForgeHooks#getBurnTime). */
 public final class Sided {
@@ -14,7 +11,7 @@ public final class Sided {
      * mentions are never loaded on a dedicated server.
      */
     public static void client(Runnable clientCode) {
-        if (FMLEnvironment.dist == Dist.CLIENT) clientCode.run();
+        if (com.kittytalents.platform.Platform.isClient()) clientCode.run();
     }
 
     /** A sound only this player hears (1.20.1's Player#playNotifySound). Server side; ignored for other players. */
@@ -26,15 +23,24 @@ public final class Sided {
         }
     }
 
-    /** Furnace fuel time of a stack in ticks (0 = not a fuel). */
-    public static int burnTime(ItemStack stack, @Nullable Object unused) {
-        if (stack.isEmpty()) return 0;
-        int own = stack.getBurnTime(null); // -1: the item leaves it to vanilla
-        if (own >= 0) return own;
-        var fuel = stack.get(net.minecraft.core.component.DataComponents.COOKING_FUEL);
+    /** Whether a furnace would burn this. How long is only known on the server: {@link #burnTime}. */
+    public static boolean isFuel(ItemStack stack) {
+        return !stack.isEmpty() && stack.has(net.minecraft.core.component.DataComponents.COOKING_FUEL);
+    }
+
+    /**
+     * How many ticks a furnace here would burn this (0 = not a fuel): 20000 for a lava bucket, 1600 for coal. Since 26.3
+     * these times are data that only a machine in a server level can look up.
+     */
+    public static int burnTime(ItemStack stack, net.minecraft.server.level.ServerLevel level, net.minecraft.world.level.block.entity.BlockEntity machine) {
+        var fuel = stack.isEmpty() ? null : stack.get(net.minecraft.core.component.DataComponents.COOKING_FUEL);
         if (fuel == null) return 0;
-        // 26.3 fuel times can be data-driven references that need a furnace's loot context; those count as one item (200).
-        return fuel.burnTime() instanceof net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.Constant c
-                ? Math.max(0, c.value()) : 200;
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_STATE, machine.getBlockState())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY, machine)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(machine.getBlockPos()))
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.CONTAINER, (net.minecraft.world.Container) machine)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CONTAINER_PROCESS);
+        return Math.max(0, fuel.burnTime().get(new net.minecraft.world.level.storage.loot.LootContext.Builder(params).create(java.util.Optional.empty()), 0));
     }
 }

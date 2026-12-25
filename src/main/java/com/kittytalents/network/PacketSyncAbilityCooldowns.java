@@ -5,7 +5,6 @@ import com.kittytalents.entity.TalentedCat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.api.distmarker.Dist;
 
 /** When each of a cat's abilities was last cast, for the Twine HUD. Without it the client only guessed. */
 public class PacketSyncAbilityCooldowns extends PacketBase {

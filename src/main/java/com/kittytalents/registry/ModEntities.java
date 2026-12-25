@@ -4,13 +4,14 @@ import com.kittytalents.KittyTalents;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.platform.registry.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.kittytalents.platform.registry.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, KittyTalents.MODID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, KittyTalents.MODID);
 
     public static final RegistryObject<EntityType<TalentedCat>> TALENTED_CAT = ENTITIES.register("talented_cat",
             () -> EntityType.Builder.of(TalentedCat::new, MobCategory.CREATURE)

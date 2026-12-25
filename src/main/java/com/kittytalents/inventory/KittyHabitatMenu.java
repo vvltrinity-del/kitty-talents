@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.SlotItemHandler;
+import com.kittytalents.platform.items.SlotItemHandler;
 
 public class KittyHabitatMenu extends AbstractContainerMenu {
     private final KittyHabitatBlockEntity habitat;
@@ -45,7 +45,7 @@ public class KittyHabitatMenu extends AbstractContainerMenu {
         this.data = data;
         this.access = habitat != null ? ContainerLevelAccess.create(habitat.getLevel(), habitat.getBlockPos()) : ContainerLevelAccess.NULL;
         addDataSlots(data);
-        var inv = habitat != null ? habitat.getInventory() : new net.minecraftforge.items.ItemStackHandler(10);
+        var inv = habitat != null ? habitat.getInventory() : new com.kittytalents.platform.items.ItemStackHandler(10);
 
         // 4 Upgrade slots (0..3), left panel
         for (int i = 0; i < 4; i++) {

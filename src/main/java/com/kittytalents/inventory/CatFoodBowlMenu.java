@@ -10,8 +10,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
+import com.kittytalents.platform.items.ItemStackHandler;
+import com.kittytalents.platform.items.SlotItemHandler;
 
 public class CatFoodBowlMenu extends AbstractContainerMenu {
     private final CatFoodBowlBlockEntity blockEntity;

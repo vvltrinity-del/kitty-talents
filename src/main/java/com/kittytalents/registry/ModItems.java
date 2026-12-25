@@ -6,13 +6,14 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import com.kittytalents.platform.registry.DeferredRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import com.kittytalents.platform.registry.RegistryObject;
 
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistries.ITEMS, KittyTalents.MODID);
+            DeferredRegister.create(net.minecraft.core.registries.Registries.ITEM, KittyTalents.MODID);
 
     // Treat Progression
     public static final RegistryObject<Item> CATNIP = ITEMS.register("catnip",
@@ -131,15 +132,6 @@ public class ModItems {
     public static final RegistryObject<Item> PHANTOM_MASK = ITEMS.register("phantom_mask",
             () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("phantom_mask")).stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
 
-    public static final RegistryObject<Item> TACTICAL_VISOR = ITEMS.register("tactical_visor",
-            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("tactical_visor")).stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
-
-    public static final RegistryObject<Item> KITSUNE_MASK = ITEMS.register("kitsune_mask",
-            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("kitsune_mask")).stacksTo(1).rarity(Rarity.EPIC), CatAccessoryItem.AccessoryType.GLASSES));
-
-    public static final RegistryObject<Item> COMBAT_BANDANA = ITEMS.register("combat_bandana",
-            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("combat_bandana")).stacksTo(1).rarity(Rarity.UNCOMMON), CatAccessoryItem.AccessoryType.BOW));
-
     // Additional Toys & Interactive Items
     public static final RegistryObject<Item> TOY_MOUSE = ITEMS.register("toy_mouse",
             () -> new YarnBallItem(new Item.Properties().setId(ITEMS.key("toy_mouse")).stacksTo(16)));
@@ -216,9 +208,18 @@ public class ModItems {
     public static final RegistryObject<Item> UPGRADE_PRODUCTIVITY_6 = ITEMS.register("upgrade_productivity_6",
             () -> new ProductivityUpgradeItem(new Item.Properties().setId(ITEMS.key("upgrade_productivity_6")), ProductivityUpgradeItem.Tier.DIRE));
 
-    /** 5.1: Habitat upgrade that smelts the raw ores a worker produces (one is enough, so it doesn't stack). */
     public static final RegistryObject<Item> UPGRADE_SMELTER = ITEMS.register("upgrade_smelter",
             () -> new SmelterUpgradeItem(new Item.Properties().setId(ITEMS.key("upgrade_smelter")).stacksTo(1).rarity(Rarity.UNCOMMON)));
+
+    // 6.0 Tactical & Cosmetic Accessories
+    public static final RegistryObject<Item> TACTICAL_VISOR = ITEMS.register("tactical_visor",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("tactical_visor")).stacksTo(1).rarity(Rarity.RARE), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> KITSUNE_MASK = ITEMS.register("kitsune_mask",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("kitsune_mask")).stacksTo(1).rarity(Rarity.EPIC), CatAccessoryItem.AccessoryType.GLASSES));
+
+    public static final RegistryObject<Item> COMBAT_BANDANA = ITEMS.register("combat_bandana",
+            () -> new CatAccessoryItem(new Item.Properties().setId(ITEMS.key("combat_bandana")).stacksTo(1).rarity(Rarity.UNCOMMON), CatAccessoryItem.AccessoryType.BOW));
 
     // Craftable Production Tier Upgrade Treats
     public static final RegistryObject<Item> COAL_CAT_TREAT = ITEMS.register("coal_cat_treat",

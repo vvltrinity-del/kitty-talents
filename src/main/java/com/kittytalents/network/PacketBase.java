@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.network.CustomPayloadEvent;
 
 import javax.annotation.Nullable;
 
@@ -75,17 +74,14 @@ public abstract class PacketBase {
         return map;
     }
 
-    public final void handle(CustomPayloadEvent.Context ctx) {
-        boolean toServer = ctx.isServerSide();
-        ctx.enqueueWork(() -> {
-            if (toServer) {
-                ServerPlayer sender = ctx.getSender();
-                if (sender != null) handleServer(sender);
-            } else {
-                handleClient();
-            }
-        });
-        ctx.setPacketHandled(true);
+    /** Called on the server thread for a packet a client sent. */
+    public final void handleServerPacket(ServerPlayer sender) {
+        if (sender != null) handleServer(sender);
+    }
+
+    /** Called on the client thread for a packet the server sent. */
+    public final void handleClientPacket() {
+        handleClient();
     }
 
     // ------------------------------------------------------------------ shared validation helpers

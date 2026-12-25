@@ -3,11 +3,6 @@ package com.kittytalents.client.twine;
 import com.kittytalents.entity.TalentedCat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.eventbus.api.listener.Priority;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -19,7 +14,6 @@ import java.lang.reflect.Proxy;
  * added to the continuous (unwrapped) {@link #yaw} and clamped {@link #pitch}, and reset to (0, 0). Keeping the cat's
  * yRot and yRotO in step stops Camera.setup() spinning across -180/+180 or rubber-banding.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineCamera {
     private static float yaw = 0.0F;
     private static float pitch = 0.0F;
@@ -89,13 +83,15 @@ public final class TwineCamera {
         mc.player.yBodyRot = ClientTwineState.dormantBodyYaw;
         mc.player.yBodyRotO = ClientTwineState.dormantBodyYaw;
     }
-
-    @SubscribeEvent(priority = Priority.LOWEST)
-    public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+    /**
+     * The camera's yaw and pitch while Twined, or null to keep vanilla's. Called after the camera is placed each frame
+     * (CameraMixin), where Forge fired ViewportEvent.ComputeCameraAngles.
+     */
+    public static float @org.jspecify.annotations.Nullable [] computeCameraAngles() {
         Minecraft mc = Minecraft.getInstance();
-        if (!ClientTwineState.isTwined() || mc.player == null) return;
+        if (!ClientTwineState.isTwined() || mc.player == null) return null;
         TalentedCat cat = ClientTwineState.activeCat(mc);
-        if (cat == null) return;
+        if (cat == null) return null;
 
         bind(mc, cat);
         float yawDelta = mc.player.getYRot();
@@ -112,9 +108,7 @@ public final class TwineCamera {
 
         // Asked after the camera is placed: seen from the front (F5 twice) it has already turned around to look back.
         boolean front = mc.options.getCameraType().isMirrored();
-        event.setYaw(front ? yaw + 180.0F : yaw);
-        event.setPitch(front ? -pitch : pitch);
-        event.setRoll(0.0F);
+        return front ? new float[]{yaw + 180.0F, -pitch} : new float[]{yaw, pitch};
     }
 
     /**

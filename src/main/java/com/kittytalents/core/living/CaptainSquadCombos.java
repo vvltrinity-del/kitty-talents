@@ -4,6 +4,8 @@ import com.kittytalents.ai.CatTargeting;
 import com.kittytalents.cinematics.CinematicTriggers;
 import com.kittytalents.entity.CatMode;
 import com.kittytalents.entity.TalentedCat;
+import com.kittytalents.platform.event.LivingDeathEvent;
+import com.kittytalents.platform.event.LivingHurtEvent;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -14,11 +16,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
 import java.util.Map;
@@ -28,7 +25,6 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Captain Squad Combos & Tactical Focus-Fire (6.0+): marks elites/bosses/hostiles while rallying for +20% squad damage.
  */
-@Mod.EventBusSubscriber(modid = "kittytalents")
 public final class CaptainSquadCombos {
     public static final double RALLY_RADIUS = 24.0D;
     public static final float FOCUS_FIRE_BONUS = 0.20F;
@@ -96,7 +92,6 @@ public final class CaptainSquadCombos {
         return rallied;
     }
 
-    @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide()) return;
@@ -118,18 +113,14 @@ public final class CaptainSquadCombos {
         }
     }
 
-    @SubscribeEvent
     public static void onEntityDeath(LivingDeathEvent event) {
         if (!event.getEntity().level().isClientSide()) MARKED.remove(event.getEntity().getUUID());
     }
 
-    @SubscribeEvent
-    public static void onEntityLeave(EntityLeaveLevelEvent event) {
-        if (!event.getLevel().isClientSide()) {
-            UUID id = event.getEntity().getUUID();
-            MARKED.remove(id);
-            CAPTAIN_COOLDOWN.remove(id);
-        }
+    public static void onEntityLeave(Entity entity, ServerLevel level) {
+        UUID id = entity.getUUID();
+        MARKED.remove(id);
+        CAPTAIN_COOLDOWN.remove(id);
     }
 
     private static void spawnTargetRing(ServerLevel level, LivingEntity target) {

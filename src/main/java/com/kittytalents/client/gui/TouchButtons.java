@@ -10,20 +10,15 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.client.event.ScreenEvent;
 
 /** The small paw button in the player's inventory that opens {@link TouchPadScreen}. */
-@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TouchButtons {
     private TouchButtons() {}
-
-    @SubscribeEvent
-    public static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof InventoryScreen || event.getScreen() instanceof CreativeModeInventoryScreen)) return;
+    public static void onScreenInit(net.neoforged.neoforge.client.event.ScreenEvent.Init.Post event) {
+        var opened = event.getScreen();
+        if (!(opened instanceof InventoryScreen || opened instanceof CreativeModeInventoryScreen)) return;
         if (!KittyTalentsClientConfig.SPEC.isLoaded() || !KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get()) return;
-        event.addListener(new Paw((AbstractContainerScreen<?>) event.getScreen()));
+        event.addListener(new Paw((AbstractContainerScreen<?>) opened));
     }
 
     private static final class Paw extends KTButton {
@@ -44,7 +39,7 @@ public final class TouchButtons {
         /** Right of the recipe book button; the creative inventory has no room inside, so left of its frame. */
         private void place() {
             boolean creative = screen instanceof CreativeModeInventoryScreen;
-            setPosition(screen.getGuiLeft() + (creative ? -22 : 128), screen.getGuiTop() + (creative ? 4 : 61));
+            setPosition(screen.leftPos + (creative ? -22 : 128), screen.topPos + (creative ? 4 : 61));
         }
 
         /** The recipe book moves the inventory sideways. */
