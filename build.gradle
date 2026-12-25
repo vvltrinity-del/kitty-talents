@@ -41,6 +41,8 @@ neoForge {
             }
             // -PportCheck: screenshot the cats and every Kitty Talents screen, then quit (client/PortCheck).
             if (project.hasProperty('portCheck')) systemProperty 'kittytalents.portCheck', 'true'
+            // -PmorphShot: film the Twine animation, then quit (client/MorphShot).
+            if (project.hasProperty('morphShot')) systemProperty 'kittytalents.morphShot', 'true'
         }
         server {
             server()

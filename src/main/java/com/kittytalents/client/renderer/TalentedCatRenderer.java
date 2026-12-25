@@ -38,7 +38,8 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, TalentedCatRen
         state.partialTick = partialTicks;
         Minecraft mc = Minecraft.getInstance();
         state.hiddenFirstPerson = mc.options.getCameraType().isFirstPerson()
-                && (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()));
+                && (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()) && !com.kittytalents.client.twine.TwineMorph.cameraActive())
+                || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks);
         // 4.0 Phase 7: a cat another player is Twined with says so.
         state.twiner = com.kittytalents.client.twine.TwineMarkers.enabled() && mc.player != null && mc.player.distanceToSqr(cat) < 48 * 48
                 ? com.kittytalents.client.twine.TwineMarkers.twinerOf(cat.getUUID()) : null;
@@ -68,6 +69,8 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, TalentedCatRen
         if (cat != null) {
             float scale = cat.getCatScale() * cat.getAgeScale(); // steed size x growth stage (kittens are small)
             poseStack.scale(scale, scale, scale);
+            float[] pop = com.kittytalents.client.twine.TwineMorph.pop(cat, state.partialTick);
+            if (pop != null) poseStack.scale(pop[0], pop[1], pop[0]);
         }
         super.scale(state, poseStack);
     }

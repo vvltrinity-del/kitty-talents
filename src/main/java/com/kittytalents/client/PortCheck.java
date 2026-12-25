@@ -34,6 +34,7 @@ public final class PortCheck {
     private static int ticks;
     private static List<Runnable> steps;
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
+        MorphShot.onClientTick();
         if (!ENABLED) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
