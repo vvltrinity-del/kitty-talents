@@ -24,3 +24,7 @@ In testing, not released.
   open menu did. Now it stays captured there, and a tap on hotbar slot 1 to 9 presses the button with that number, so you can
   move at the same time. Double tap a slot to press it again.
 - **Twine:** water around a swimming cat looked like clear air. It has the same blue as when you swim yourself.
+- **Menus:** the cat was cut off in its previews: tail, feet or the tip of a held gun. The whole cat fits now.
+- **Paw button:** off by default, and on by itself in Android launchers such as Mojo Launcher. The Paw setting switches
+  between Auto, On and Off; everyone starts at Auto, older installs too. In the creative inventory it sits left of the first
+  tab.
