@@ -335,6 +335,8 @@ public class ForgeEvents {
         // client as a fake mouse delta and turns the camera on its own. (The old "bodyguard AI" called lookAt every
         // tick, which is exactly what made the camera drift.) The body is invulnerable while twined, so it needs no AI.
         sp.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        // Asleep in mid-air under a flying cat is not cheating. Newer versions excuse a body without gravity themselves.
+        sp.connection.aboveGroundTickCount = 0;
 
         if (sp.tickCount % com.kittytalents.network.PacketTwinePosition.INTERVAL == 0) {
             com.kittytalents.network.PacketHandler.sendTo(sp, new com.kittytalents.network.PacketTwinePosition(cat.getId(), cat.position()));

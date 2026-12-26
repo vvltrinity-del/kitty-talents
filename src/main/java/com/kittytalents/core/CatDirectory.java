@@ -117,11 +117,19 @@ public class CatDirectory extends SavedData {
         );
     }
 
+    /** 6.1.3 also listed kittens that were still on the way. They were never in the world, so their place is exactly 0, 0, 0. */
+    private static boolean isUnborn(Entry e) {
+        if (e.snapshot == null || e.generation > 0 || !e.heldIn.isEmpty()) return false;
+        ListTag at = e.snapshot.getList("Pos", Tag.TAG_DOUBLE);
+        return at.size() == 3 && at.getDouble(0) == 0.0D && at.getDouble(1) == 0.0D && at.getDouble(2) == 0.0D;
+    }
+
     public static CatDirectory load(CompoundTag tag) {
         CatDirectory dir = new CatDirectory();
         ListTag list = tag.getList("Cats", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             Entry e = Entry.load(list.getCompound(i));
+            if (isUnborn(e)) continue;
             dir.entries.put(e.catUUID, e);
         }
         return dir;

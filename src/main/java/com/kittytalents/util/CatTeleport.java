@@ -47,6 +47,16 @@ public final class CatTeleport {
         });
     }
 
+    /**
+     * Client: whether a cat has to be put at its new place at once instead of sliding there. Entities only slide while they
+     * tick, and outside the loaded chunks they don't. Minecraft 1.21 announces a cat called from afar at its old place
+     * first, so it stayed out there and was invisible beside its owner until it was rebuilt (6.1.3 playtest).
+     */
+    public static boolean mustJump(Entity entity, double x, double y, double z) {
+        return entity.distanceToSqr(x, y, z) > 64.0D * 64.0D
+                || entity.level().getChunkSource().getChunkNow(entity.getBlockX() >> 4, entity.getBlockZ() >> 4) == null;
+    }
+
     /** The dimension the cat's bed is in. Beds saved before dimensions were stored count as the cat's own. */
     public static ResourceKey<Level> homeDimension(TalentedCat cat) {
         String dim = cat.getHomeBedDimension();
