@@ -64,7 +64,7 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
   or the **Smelter Upgrade** (auto-smelts raw ores into ingots), and supply 40 FE/t (shown on the Habitat energy bar)
   for double speed. Personality and bond affect output.
 - **Kittens take time:** about five minutes, bred or from the Kitten Incubator (`kittenSeconds`, `incubatorSeconds` in the config).
-- **Touchscreens:** the paw button in the inventory opens a small panel of tap buttons for everything that needs a key. You can keep moving while it is open.
+- **Touchscreens:** on phones (Android launchers such as Mojo Launcher), the paw button in the inventory opens a small panel of tap buttons for everything that needs a key. You can keep moving while it is open.
 - **Nekomata:** feed Spirit Catnip to a parent before breeding for a guaranteed two-tailed Nekomata kitten with circling spirit fire.
 
 ## Living cats

@@ -16,7 +16,7 @@ public final class KittyTalentsClientConfig {
     public static final ForgeConfigSpec.IntValue COMPANION_HUD_RANGE;
     public static final ForgeConfigSpec.BooleanValue SHOW_FRIEND_CATS;
     public static final ForgeConfigSpec.BooleanValue SHOW_TWINE_MARKERS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_TOUCH_BUTTON;
+    public static final ForgeConfigSpec.EnumValue<PawButton> PAW_BUTTON;
     public static final ForgeConfigSpec.BooleanValue TWINE_ANIMATION;
 
     // Cinematics (6.0 — all defaulted to OFF, live in-game toggles)
@@ -30,6 +30,15 @@ public final class KittyTalentsClientConfig {
     public static final ForgeConfigSpec.EnumValue<ImpactTriggerMode> IMPACT_TRIGGER_MODE;
     public static final ForgeConfigSpec.EnumValue<ImpactIntensity> IMPACT_INTENSITY;
     public static final ForgeConfigSpec.IntValue IMPACT_COOLDOWN_TICKS;
+
+    /** AUTO: only where there are no keys, in an Android launcher. */
+    public enum PawButton {
+        AUTO, ON, OFF;
+
+        public PawButton next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
 
     public enum ImpactTriggerMode {
         CRITS_AND_KILLS("Crits & Kills"),
@@ -99,8 +108,9 @@ public final class KittyTalentsClientConfig {
                 .define("showFriendCats", false);
         SHOW_TWINE_MARKERS = b.comment("Show a small label over cats other players are Twined with, and where their body rests.")
                 .define("showTwineMarkers", true);
-        SHOW_TOUCH_BUTTON = b.comment("Show a small paw button in the inventory that opens tap buttons for everything that otherwise needs a key.")
-                .define("showTouchButton", true);
+        // Not the old "showTouchButton": that was on by default, so every older file says true without anyone having chosen it.
+        PAW_BUTTON = b.comment("The small paw button in the inventory that opens tap buttons for everything that otherwise needs a key. AUTO = only in Android launchers such as Mojo Launcher.")
+                .defineEnum("pawButton", PawButton.AUTO);
         TWINE_ANIMATION = b.comment("Twining and untwining show the player streaming into the cat and bursting out of it, with a short camera glide. Off = switch at once.")
                 .define("twineAnimation", true);
         b.pop();
@@ -135,6 +145,12 @@ public final class KittyTalentsClientConfig {
     }
 
     private KittyTalentsClientConfig() {}
+
+    public static boolean isPawButtonOn() {
+        if (!SPEC.isLoaded()) return false;
+        PawButton paw = PAW_BUTTON.get();
+        return paw == PawButton.ON || paw == PawButton.AUTO && com.kittytalents.util.Android.is();
+    }
 
     public static boolean isTwineAnimationOn() {
         return SPEC.isLoaded() && TWINE_ANIMATION.get();
