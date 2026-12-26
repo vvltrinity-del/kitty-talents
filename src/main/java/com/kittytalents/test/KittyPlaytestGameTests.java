@@ -338,4 +338,124 @@ public class KittyPlaytestGameTests {
         }
         h.succeed();
     }
+
+    // ---------------------------------------------------------------- the code audit of 2026-12-25
+
+    /** The last item of a stack empties the hand after the click: what came back must not be in that slot. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testLastOrbAndMilkGiveTheirItemBack(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            net.minecraft.world.item.Item[][] pairs = {{ModItems.EMPTY_LOCATOR_ORB.get(), ModItems.FELINE_LOCATOR_ORB.get()}, {ModItems.CATNIP_MILK_BUCKET.get(), ModItems.CATNIP_BUCKET.get()}};
+            for (var pair : pairs) {
+                owner.getInventory().clearContent();
+                owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(pair[0]));
+                owner.interactOn(c, InteractionHand.MAIN_HAND, c.position());
+                h.assertTrue(owner.getInventory().countItem(pair[0]) == 0, pair[0] + " was not used");
+                h.assertTrue(owner.getInventory().countItem(pair[1]) == 1, pair[1] + " is gone");
+            }
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** The kitten on the way was in the Producer Stick's list and could be rebuilt into a second one. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testUnbornKittenIsNotInTheCatList(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        int seconds = KittyTalentsConfig.COMMON.kittenSeconds.get();
+        try {
+            KittyTalentsConfig.COMMON.kittenSeconds.set(300);
+            TalentedCat mother = cat(h, owner, AT, true), father = cat(h, owner, new BlockPos(3, 2, 2), false);
+            var dir = com.kittytalents.core.CatDirectory.get(h.getLevel());
+            mother.spawnChildFromBreeding(h.getLevel(), father);
+            h.assertTrue(mother.isExpecting(), "a kitten is on the way");
+            CompoundTag kitten = com.kittytalents.util.NbtCompat.saveEntity(mother).getCompoundOrEmpty("Kitten");
+            java.util.UUID id = com.kittytalents.util.NbtCompat.getUUID(kitten, "UUID");
+            h.assertTrue(id != null && dir.getEntry(id) == null, "the unborn kitten is listed");
+        } finally {
+            KittyTalentsConfig.COMMON.kittenSeconds.set(seconds);
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** With PvP off (or on the same team) the cat's claw and pounce leave players alone, like the player's own hand. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testTwineClawFollowsThePvpRule(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        var stranger = joinFakeOwner(h, new BlockPos(2, 2, 3));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setYRot(0.0F);
+            c.setXRot(0.0F);
+            boolean hit = com.kittytalents.combat.CatDamage.twineStrikeTarget(c, owner, 2.2D, 0.35D) == stranger;
+            h.assertTrue(hit == owner.canHarmPlayer(stranger), "the claw " + (hit ? "hits" : "misses") + ", but the player may" + (owner.canHarmPlayer(stranger) ? "" : " not"));
+        } finally {
+            leave(h, stranger);
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** Vanilla moves the rider first, whose arrival brought the cat along a second time: the rider sat on a copy outside the world. */
+    @KTGameTest(template = "empty", timeoutTicks = 800)
+    public static void testRiddenCatChangesDimensionOnce(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        BlockPos at = h.absolutePos(AT);
+        // The arrival chunk has to be running, or no entity can be looked up in it.
+        nether.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        h.runAfterDelay(5, () -> rideThroughThePortal(h, nether, at));
+    }
+
+    private static void rideThroughThePortal(GameTestHelper h, net.minecraft.server.level.ServerLevel nether, BlockPos at) {
+        if (!nether.isPositionEntityTicking(at)) {
+            h.runAfterDelay(5, () -> rideThroughThePortal(h, nether, at));
+            return;
+        }
+        var owner = joinFakeOwner(h, new BlockPos(2, 2, 2));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            h.assertTrue(owner.startRiding(c, true, false), "mounted");
+            var there = com.kittytalents.util.CatTeleport.moveTo(c, nether, net.minecraft.world.phys.Vec3.atBottomCenterOf(at));
+            h.assertTrue(owner.level() == nether, "the rider arrived");
+            h.assertTrue(there != null && nether.getEntity(there.getUUID()) == there, "the cat that arrived is not in the world");
+            h.assertTrue(owner.getVehicle() == there, "still mounted on it");
+            owner.stopRiding();
+            there.discard();
+        } finally {
+            nether.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+            ((net.minecraft.server.level.ServerLevel) owner.level()).removePlayerImmediately(owner, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+        h.succeed();
+    }
+
+    /** Six servings, for the player or by hand for a cat, then the empty bucket. Bowls and packs would use it up in one meal. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testChickenBucketHoldsSixServings(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            ItemStack bucket = new ItemStack(ModItems.DEEP_FRIED_CHICKEN_BUCKET.get());
+            h.assertTrue(bucket.getMaxStackSize() == 1 && !com.kittytalents.util.CatFoodHelper.isEdibleByCat(bucket, c), "one per slot, and not for bowls or packs");
+            for (int i = 1; i <= 6; i++) {
+                owner.getFoodData().setFoodLevel(2);
+                bucket = bucket.getItem().finishUsingItem(bucket, h.getLevel(), owner);
+                h.assertTrue(owner.getFoodData().getFoodLevel() == 10, "serving " + i + " fed the player to " + owner.getFoodData().getFoodLevel());
+                h.assertTrue(i < 6 ? bucket.is(ModItems.DEEP_FRIED_CHICKEN_BUCKET.get()) && bucket.getDamageValue() == i : bucket.is(Items.BUCKET), "after serving " + i + ": " + bucket);
+            }
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DEEP_FRIED_CHICKEN_BUCKET.get()));
+            for (int i = 1; i <= 6; i++) {
+                c.setHealth(1.0F);
+                owner.interactOn(c, InteractionHand.MAIN_HAND, c.position());
+                h.assertTrue(c.getHealth() > 1.0F, "serving " + i + " healed the cat");
+            }
+            h.assertTrue(owner.getMainHandItem().is(Items.BUCKET), "the bucket is left, not " + owner.getMainHandItem());
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
 }

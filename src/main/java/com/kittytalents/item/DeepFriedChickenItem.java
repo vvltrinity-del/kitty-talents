@@ -100,6 +100,9 @@ public class DeepFriedChickenItem extends Item {
         List<Component> tooltip = new com.kittytalents.util.TooltipList(tooltipOut);
         tooltip.add(Component.literal(meal.flavor()).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("Nutrition: " + meal.food().nutrition() + " | Cat hunger: +" + meal.catHunger()).withStyle(ChatFormatting.YELLOW));
-        tooltip.add(Component.literal("For players, Talented Cats and Food Bowls.").withStyle(ChatFormatting.GREEN));
+        tooltip.add(Component.literal(uses(stack)).withStyle(ChatFormatting.GREEN));
     }
+
+    /** Last tooltip line. */
+    protected String uses(ItemStack stack) { return "For players, Talented Cats and Food Bowls."; }
 }

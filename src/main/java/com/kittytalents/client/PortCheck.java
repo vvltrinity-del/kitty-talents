@@ -200,11 +200,12 @@ public final class PortCheck {
         s.add(() -> shot(mc, "kt_inventory"));
         s.add(() -> mc.gui.setScreen(new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null)));
         s.add(() -> shot(mc, "kt_settings"));
-        s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.TouchPadScreen(null)));
+        s.add(() -> pawPanel(mc, null));
         s.add(() -> shot(mc, "kt_touch"));
         if (cat != null) {
-            s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.TouchPadScreen(cat)));
+            s.add(() -> pawPanel(mc, cat));
             s.add(() -> shot(mc, "kt_touch_twined"));
+            s.add(() -> tapClose(mc));
             s.add(() -> {
                 mc.gui.setScreen(null);
                 var server = mc.getSingleplayerServer();
@@ -226,5 +227,25 @@ public final class PortCheck {
             s.add(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         }
         return s;
+    }
+
+    private static void pawPanel(Minecraft mc, TalentedCat cat) {
+        mc.gui.setScreen(null);
+        com.kittytalents.client.gui.PawPanel.preview = cat;
+        if (!com.kittytalents.client.gui.PawPanel.isOpen()) com.kittytalents.client.gui.PawPanel.toggle();
+    }
+
+    /** Taps Close, the eighth button of a Twined cat without a gun (ninth in creative), through vanilla's own mouse handling. */
+    private static void tapClose(Minecraft mc) {
+        double[] at = com.kittytalents.client.gui.PawPanel.rowCentre(mc.player.isCreative() ? 9 : 8);
+        var w = mc.getWindow();
+        double x = at[0] * w.getScreenWidth() / w.getGuiScaledWidth(), y = at[1] * w.getScreenHeight() / w.getGuiScaledHeight();
+        var left = new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0);
+        mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
+        mc.mouseHandler.onButton(w.handle(), left, 1);
+        mc.mouseHandler.onButton(w.handle(), left, 0);
+        com.kittytalents.KittyTalents.LOGGER.info("[PortCheck] {} tapping Close on the paw panel", com.kittytalents.client.gui.PawPanel.isOpen() ? "FAIL" : "PASS");
+        com.kittytalents.client.gui.PawPanel.preview = null;
+        com.kittytalents.client.gui.PawPanel.close();
     }
 }

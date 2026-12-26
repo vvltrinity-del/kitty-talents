@@ -23,7 +23,7 @@ Fabric API and small platform shims under `com.kittytalents.platform`.
 ## Build
 
 ```
-JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-6.1.3+fabric.jar
+JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-fabric-26.3-6.1.4+fabric.jar
 ./gradlew runServer                       # dev server in run-server/
 ./gradlew runGameTestServer               # the GameTest suite (report in run-gametest/)
 ```

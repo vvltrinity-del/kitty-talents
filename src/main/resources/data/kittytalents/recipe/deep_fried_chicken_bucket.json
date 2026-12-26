@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CCC",
+    " B "
+  ],
+  "key": {
+    "C": "kittytalents:deep_fried_chicken",
+    "B": "minecraft:bucket"
+  },
+  "result": {
+    "id": "kittytalents:deep_fried_chicken_bucket"
+  }
+}

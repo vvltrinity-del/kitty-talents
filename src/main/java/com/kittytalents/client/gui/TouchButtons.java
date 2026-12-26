@@ -4,14 +4,13 @@ import com.kittytalents.client.gui.theme.KTButton;
 import com.kittytalents.client.gui.theme.KTText;
 import com.kittytalents.client.gui.theme.KTTheme;
 import com.kittytalents.config.KittyTalentsClientConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 
-/** The small paw button in the player's inventory that opens {@link TouchPadScreen}. */
+/** The small paw button in the player's inventory that opens and closes the {@link PawPanel}. */
 public final class TouchButtons {
     private TouchButtons() {}
     public static void onScreenInit(net.minecraft.client.gui.screens.Screen opened) {
@@ -28,7 +27,7 @@ public final class TouchButtons {
         Paw(AbstractContainerScreen<?> screen) {
             super(0, 0, 18, 18, Component.empty(), b -> {
                 screen.onClose(); // drops what the cursor holds back into the inventory
-                Minecraft.getInstance().gui.setScreen(new TouchPadScreen(com.kittytalents.client.twine.ClientTwineState.activeCat(Minecraft.getInstance())));
+                PawPanel.toggle();
             });
             this.screen = screen;
             tip(KTText.t("touch.open", "Kitty Talents buttons"));

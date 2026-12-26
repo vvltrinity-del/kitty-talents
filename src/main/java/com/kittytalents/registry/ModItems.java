@@ -90,6 +90,9 @@ public class ModItems {
     /** 5.0: the top meal (Deep Fried Chicken + Steamed Rice Bowl). */
     public static final RegistryObject<Item> CHICKEN_AND_RICE = ITEMS.register("chicken_and_rice",
             () -> new DeepFriedChickenItem(new Item.Properties().setId(ITEMS.key("chicken_and_rice")), DeepFriedChickenItem.CHICKEN_AND_RICE));
+    /** Six servings of Deep Fried Chicken. */
+    public static final RegistryObject<Item> DEEP_FRIED_CHICKEN_BUCKET = ITEMS.register("deep_fried_chicken_bucket",
+            () -> new com.kittytalents.item.ChickenBucketItem(new Item.Properties().setId(ITEMS.key("deep_fried_chicken_bucket"))));
 
     // Milk Buckets
     public static final RegistryObject<Item> CATNIP_BUCKET = ITEMS.register("catnip_bucket",

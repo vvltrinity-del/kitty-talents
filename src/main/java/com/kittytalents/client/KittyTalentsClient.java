@@ -60,6 +60,8 @@ public final class KittyTalentsClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "companion_hud"), CompanionHud.INSTANCE);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "twine_hud"), TwineHud.INSTANCE);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "paw_panel"),
+                (g, dt) -> com.kittytalents.client.gui.PawPanel.render(g, dt.getGameTimeDeltaPartialTick(true)));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "impact_frames"),
                 (g, dt) -> com.kittytalents.client.cinematics.ImpactFrameRenderer.renderOverlay(g, dt.getGameTimeDeltaPartialTick(true)));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KittyTalents.MODID, "cutscenes"),

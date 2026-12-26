@@ -73,6 +73,7 @@ public final class ClientTwineState {
             TwineCamera.reset();
             TalentedCat cat = activeCat(mc);
             if (cat != null) {
+                cat.setTwineFlying(false);
                 if (mc.player != null) TwineMorph.startCamera(mc, cat, true, mc.player.getEyePosition(), mc.player.getEyeHeight());
                 if (TwineMorph.cameraActive()) TwineCamera.keepLooking(mc, cat);
                 TwineCamera.bind(mc, cat);
@@ -110,9 +111,8 @@ public final class ClientTwineState {
         if (!isTwinedWith(catEntityId)) return;
         TalentedCat cat = activeCat(Minecraft.getInstance());
         if (cat == null) return;
-        var offset = TRAIL.correction(server);
+        var offset = TRAIL.step(server, cat.position());
         if (offset.lengthSqr() == 0.0D) return;
-        if (offset.lengthSqr() < 16.0D) offset = offset.scale(0.5D); // small differences ease away
         var to = cat.position().add(offset);
         if (!cat.level().noCollision(cat, cat.getDimensions(cat.getPose()).makeBoundingBox(to))) {
             offset = server.subtract(cat.position());

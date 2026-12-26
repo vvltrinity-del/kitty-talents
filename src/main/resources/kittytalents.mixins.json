@@ -14,6 +14,7 @@
   "client": [
     "client.LocalPlayerMixin",
     "client.MinecraftMixin",
+    "client.MouseHandlerMixin",
     "client.CameraMixin",
     "client.ScreenEffectRendererMixin",
     "client.HandRendererMixin",

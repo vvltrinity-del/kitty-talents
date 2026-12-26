@@ -92,7 +92,7 @@ public final class BaseAreas extends SavedData {
     private int nextId = 1;
 
     public static BaseAreas get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+        return com.kittytalents.util.NbtCompat.worldData(server, TYPE);
     }
 
     private static BaseAreas load(CompoundTag tag) {

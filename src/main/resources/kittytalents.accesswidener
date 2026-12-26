@@ -6,3 +6,5 @@ accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScr
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen topPos I
 # Game test servers only: add test instances while the datapack registries load.
 accessible field net/minecraft/resources/RegistryLoadTask registry Lnet/minecraft/core/WritableRegistry;
+# The paw panel frees the cursor but still lets a finger beside it look around and mine (client/gui/PawPanel)
+accessible field net/minecraft/client/MouseHandler mouseGrabbed Z
