@@ -54,6 +54,14 @@ loom {
             vmArg "-Dkittytalents.twineShot=${file("run-render/twine").absolutePath}"
             programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // Water as the player and as a Twined cat see it; writes run-render/water and quits.
+        waterShot {
+            client()
+            name 'Water Shot'
+            runDir "run-render"
+            vmArg "-Dkittytalents.waterShot=${file("run-render/water").absolutePath}"
+            programArgs '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         // Films the Twine animation tick by tick; writes run-render/morph and quits.
         morphShot {
             client()

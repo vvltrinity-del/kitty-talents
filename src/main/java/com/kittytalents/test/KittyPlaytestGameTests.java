@@ -413,6 +413,7 @@ public class KittyPlaytestGameTests {
         var nether = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
         BlockPos at = h.absolutePos(AT);
         // The arrival chunk has to be running, or no entity can be looked up in it.
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) nether.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z); // not in time on a busy computer
         nether.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
         h.runAfterDelay(5, () -> rideThroughThePortal(h, nether, at));
     }
