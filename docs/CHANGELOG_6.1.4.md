@@ -18,3 +18,4 @@ In testing, not released.
 - **Twine:** flying a Sky Feline no longer gets you kicked from servers that do not allow flying.
 - **Gunsmith:** it emptied its whole pack into the Work Station after each craft. Now only what it made goes there, and your gear
   stays in the pack.
+- **Catnip Milk:** the message for a cat that is still resting from Frenzy says its name instead of "%s".

@@ -29,7 +29,7 @@ public class CatnipMilkBucketItem extends Item {
             Level level = cat.level();
             if (!level.isClientSide) {
                 if (!cat.canConsumeFrenzyMilk()) {
-                    player.sendSystemMessage(Component.translatable("message.kittytalents.frenzy_cooldown"));
+                    player.sendSystemMessage(Component.translatable("message.kittytalents.frenzy_cooldown", cat.getName()));
                     return InteractionResult.FAIL;
                 }
 
