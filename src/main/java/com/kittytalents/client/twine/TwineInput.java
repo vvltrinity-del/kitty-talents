@@ -166,6 +166,7 @@ public final class TwineInput {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         TwineMorph.tick(mc);
+        TwineWater.tick(mc);
         com.kittytalents.client.gui.PawPanel.tick(mc);
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);

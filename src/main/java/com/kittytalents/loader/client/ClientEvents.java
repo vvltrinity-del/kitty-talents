@@ -25,6 +25,7 @@ public final class ClientEvents {
     private ClientEvents() {}
 
     public static void init() {
+        ClientTickEvents.START_CLIENT_TICK.register(com.kittytalents.client.gui.PawPanel::readHotbar);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> MinecraftForge.EVENT_BUS.post(new TickEvent.ClientTickEvent(TickEvent.Phase.END)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> MinecraftForge.EVENT_BUS.post(new ClientPlayerNetworkEvent.LoggingOut())));
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> MinecraftForge.EVENT_BUS.post(new EntityLeaveLevelEvent(entity, level)));
