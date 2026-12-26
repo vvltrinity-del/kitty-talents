@@ -101,13 +101,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
 
     /** The live cat model, following the mouse, sized to fill and clipped to the given box. */
     public void drawCat(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
-        // Scale is pixels per block; a cat is ~0.7 tall and ~1 long side-on.
-        int scale = (int) Math.min(h * 1.1F, w * 0.8F);
-        int footX = x + w / 2, footY = y + h - Math.max(6, h / 7);
-        g.enableScissor(x, y, x + w, y + h);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, footX, footY, scale,
-                (float) footX - mouseX, (float) (footY - scale) - mouseY, cat);
-        g.disableScissor();
+        CatPortrait.inBox(g, x, y, w, h, mouseX, mouseY, cat);
     }
 
     // ------------------------------------------------------------------ refresh hooks (ClientPacketHandlers)
