@@ -150,13 +150,10 @@ public class TacZGunsmith {
             }
         }
 
-        ItemStack result = recipe.getOutput().copy();
-        // If output is ammo and ammoPouch has space, or deposit into pack
-        ItemStack rem = cat.getCatPack().addItem(result);
-        if (!rem.isEmpty()) {
-            cat.spawnAtLocation(rem);
-        }
-        WorkInventoryHelper.depositPackToStationOrOutputs(cat, null);
+        // Only what it made leaves for the station: the pack may hold the owner's own things.
+        ItemStack rem = WorkInventoryHelper.insertIntoDepot(cat, recipe.getOutput().copy());
+        if (!rem.isEmpty()) rem = cat.getCatPack().addItem(rem);
+        if (!rem.isEmpty()) cat.spawnAtLocation(rem);
         return true;
     }
 
