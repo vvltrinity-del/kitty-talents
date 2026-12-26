@@ -13,6 +13,7 @@
     "client.MouseHandlerMixin",
     "client.CameraMixin",
     "client.ScreenEffectRendererMixin",
+    "client.WaterFogMixin",
     "client.HandRendererMixin",
     "client.LivingEntityRendererMixin"
   ],

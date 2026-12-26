@@ -18,3 +18,7 @@ In testing, not released.
 - **Twine:** the cat's claw and pounce follow the server's PvP and team rules.
 - **Older worlds:** bases, Captain records and the cat list are taken over when you open a world from an older Minecraft version.
 - **Catnip Milk:** the message for a cat that is still resting from Frenzy says its name instead of "%s".
+- **Paw menu on phones:** Android launchers hide their movement controls whenever the game lets go of the mouse, which the
+  open menu did. Now it stays captured there, and a tap on hotbar slot 1 to 9 presses the button with that number, so you can
+  move at the same time. Double tap a slot to press it again.
+- **Twine:** water around a swimming cat looked like clear air. It has the same blue as when you swim yourself.

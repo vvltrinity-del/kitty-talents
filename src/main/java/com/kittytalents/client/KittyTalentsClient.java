@@ -61,6 +61,7 @@ public final class KittyTalentsClient {
         IEventBus bus = NeoForge.EVENT_BUS;
         bus.addListener(RegisterClientCommandsEvent.class, e -> CinematicsClientCommands.register(e.getDispatcher()));
         bus.addListener(ScreenEvent.Init.Post.class, TouchButtons::onScreenInit);
+        bus.addListener(ClientTickEvent.Pre.class, e -> com.kittytalents.client.gui.PawPanel.readHotbar(net.minecraft.client.Minecraft.getInstance()));
         bus.addListener(ClientTickEvent.Post.class, e -> {
             var post = new TickEvent.ClientTickEvent.Post();
             TwineInput.onClientTick(post);
