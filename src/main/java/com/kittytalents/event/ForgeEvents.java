@@ -355,7 +355,7 @@ public class ForgeEvents {
         List<TalentedCat> followers = new java.util.ArrayList<>();
         for (net.minecraft.world.entity.Entity entity : fromLevel.getAllEntities()) {
             if (entity instanceof TalentedCat cat && cat.isAlive() && !cat.isIncapacitated() && !cat.isOrderedToSit()
-                    && !cat.isTwined() && !cat.isPassenger() && cat.isPrimaryOwner(player)
+                    && !cat.isTwined() && !cat.isPassenger() && !cat.isChangingDimension() && cat.isPrimaryOwner(player)
                     && cat.getCatMode().followsOwner()) {
                 followers.add(cat);
             }

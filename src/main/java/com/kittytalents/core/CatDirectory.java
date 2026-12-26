@@ -117,7 +117,14 @@ public class CatDirectory extends SavedData {
     private final Map<UUID, Entry> entries = new HashMap<>();
 
     public static CatDirectory get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE);
+        return NbtCompat.worldData(level.getServer(), TYPE);
+    }
+
+    /** 6.1.3 also listed kittens that were still on the way. They were never in the world, so their place is exactly 0, 0, 0. */
+    private static boolean isUnborn(Entry e) {
+        if (e.snapshot == null || e.generation > 0 || !e.heldIn.isEmpty()) return false;
+        ListTag at = e.snapshot.getListOrEmpty("Pos");
+        return at.size() == 3 && at.getDoubleOr(0, 1.0D) == 0.0D && at.getDoubleOr(1, 1.0D) == 0.0D && at.getDoubleOr(2, 1.0D) == 0.0D;
     }
 
     public static CatDirectory load(CompoundTag tag) {
@@ -125,6 +132,7 @@ public class CatDirectory extends SavedData {
         ListTag list = tag.getListOrEmpty("Cats");
         for (int i = 0; i < list.size(); i++) {
             Entry e = Entry.load(list.getCompoundOrEmpty(i));
+            if (isUnborn(e)) continue;
             if (e.catUUID != null) dir.entries.put(e.catUUID, e);
         }
         return dir;

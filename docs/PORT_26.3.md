@@ -24,7 +24,7 @@ underneath was moved to the new Minecraft 26.3 APIs.
 ## Build
 
 ```
-JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.3.jar
+JAVA_HOME=<JDK 25> ./gradlew build test   # build/libs/kittytalents-26.3-6.1.4.jar
 ./gradlew runServer                       # dev server in run-server/
 ./gradlew runClient -PtestWorld=<save>    # dev client, optionally straight into run/saves/<save>
 ```

@@ -104,6 +104,7 @@ public final class KittyTalentsClient {
     private static void hud(RegisterGuiLayersEvent event) {
         event.registerAboveAll(id("companion_hud"), CompanionHud.INSTANCE);
         event.registerAboveAll(id("twine_hud"), TwineHud.INSTANCE);
+        event.registerAboveAll(id("paw_panel"), (g, dt) -> com.kittytalents.client.gui.PawPanel.render(g, dt.getGameTimeDeltaPartialTick(true)));
         event.registerAboveAll(id("impact_frames"), (g, dt) -> ImpactFrameRenderer.renderOverlay(g, dt.getGameTimeDeltaPartialTick(true)));
         event.registerAboveAll(id("cutscenes"), (g, dt) -> CutsceneDirector.renderOverlay(g, dt.getGameTimeDeltaPartialTick(true)));
     }

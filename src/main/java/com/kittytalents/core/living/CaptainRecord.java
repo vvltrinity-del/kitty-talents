@@ -16,7 +16,7 @@ public final class CaptainRecord extends SavedData {
     private final Map<UUID, UUID> captainOf = new HashMap<>();
 
     public static CaptainRecord get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE);
+        return com.kittytalents.util.NbtCompat.worldData(level.getServer(), TYPE);
     }
 
     private static CaptainRecord load(CompoundTag tag) {

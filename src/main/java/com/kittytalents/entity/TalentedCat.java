@@ -1016,6 +1016,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.twineXxa = 0.0F;
         this.twineZza = 0.0F;
         this.twineJump = false;
+        this.twineFlying = false;
         if (!this.level().isClientSide()) updateControlFlags(); // hand control back to the AI immediately
     }
 
@@ -1027,6 +1028,24 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     /** Jump/Space held while Twined (Sky Feline climb). Set by PacketTwineInput and by the client's own prediction. */
     private boolean twineJump;
     public void setTwineJump(boolean held) { this.twineJump = held; }
+
+    /** Creative flight while Twined. Set on both sides (PacketTwineAction FLY and the client's own prediction), never saved. */
+    private boolean twineFlying;
+    public boolean isTwineFlying() { return this.twineFlying && isTwined(); }
+
+    public void setTwineFlying(boolean flying) {
+        if (flying && !this.twineFlying && this.onGround()) { // off the ground, or it would land at once
+            Vec3 m = this.getDeltaMovement();
+            this.setDeltaMovement(m.x, 0.42D, m.z);
+            this.needsSync = true;
+        }
+        this.twineFlying = flying;
+    }
+
+    @Override
+    public boolean isAffectedByFluids() {
+        return !isTwineFlying() && super.isAffectedByFluids();
+    }
 
     /** A Twined cat can range this far (horizontally) from the player's sleeping body: chunks and tracking follow the body. */
     public static final double TWINE_LEASH = 64.0D;
@@ -1062,6 +1081,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     @Override
     protected float getFlyingSpeed() {
+        if (isTwineFlying()) return SkyFlight.creativeAcceleration(this);
         // Twined Sky Feline: real air control (vanilla mobs get almost none in the air).
         if (isTwined() && !this.onGround() && getTalentLevel(Talents.SKY_FELINE) > 0) return SkyFlight.airAcceleration(this);
         return super.getFlyingSpeed();
@@ -1118,6 +1138,10 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void customServerAiStep(ServerLevel level) {
         if (isTwined()) {
             // Player drives the cat: skip goals/navigation so AI cannot zero or fight the input.
+            if (this.twineFlying) {
+                Player pilot = twinedPlayerUUID == null ? null : this.level().getPlayerByUUID(twinedPlayerUUID);
+                if (pilot == null || !pilot.isCreative()) this.twineFlying = false; // left creative mode in the air
+            }
             this.getNavigation().stop();
             this.setOrderedToSit(false);
             this.setInSittingPose(false);
@@ -1142,6 +1166,21 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                     this.needsSync = true;
                 }
             }
+        }
+    }
+
+    /** On its way to another dimension. Its rider arrives first, and must not bring this cat along a second time. */
+    private boolean changingDimension;
+    public boolean isChangingDimension() { return this.changingDimension; }
+
+    @Nullable
+    @Override
+    public Entity teleport(net.minecraft.world.level.portal.TeleportTransition transition) {
+        this.changingDimension = true;
+        try {
+            return super.teleport(transition);
+        } finally {
+            this.changingDimension = false;
         }
     }
 
@@ -2030,13 +2069,22 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public void travel(Vec3 travelVector) {
         if (this.isAlive()) {
             if (isTwined()) {
-                SkyFlight.twined(this, twineJump);
+                if (!twineFlying) SkyFlight.twined(this, twineJump);
                 applyTwineLeash();
                 float speed = (float) this.getAttributeValue(Attributes.MOVEMENT_SPEED);
                 if (this.isSprinting()) {
                     speed *= 1.35F;
                 }
                 this.setSpeed(speed);
+                if (twineFlying) { // as Player#travel does it
+                    this.setDeltaMovement(this.getDeltaMovement().add(0.0D, SkyFlight.creativeRise(this, twineJump), 0.0D));
+                    double y = this.getDeltaMovement().y;
+                    super.travel(new Vec3(this.twineXxa, travelVector.y, this.twineZza));
+                    Vec3 m = this.getDeltaMovement();
+                    this.setDeltaMovement(m.x, y * 0.6D, m.z);
+                    this.resetFallDistance();
+                    return;
+                }
                 swimWithPlayer();
                 super.travel(new Vec3(this.twineXxa, travelVector.y, this.twineZza));
                 return;
@@ -2672,6 +2720,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         TalentedCat mother = !this.isFemale() && partner instanceof TalentedCat other && other.isFemale() ? other : this;
         CompoundTag saved = com.kittytalents.util.NbtCompat.saveEntity(child);
         saved.putString("id", net.minecraft.world.entity.EntityType.getKey(child.getType()).toString());
+        // Saving it put it in the cat list, where it could be rebuilt into a second kitten.
+        com.kittytalents.core.CatDirectory.get(level).forget(child.getUUID());
         mother.setKitten(saved, seconds * 20);
         this.finalizeSpawnChildFromBreeding(level, partner, child);
         if (mother.getOwner() instanceof Player owner) {

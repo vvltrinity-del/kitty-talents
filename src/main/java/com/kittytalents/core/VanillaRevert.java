@@ -46,7 +46,7 @@ public final class VanillaRevert {
                 }, State::save);
         boolean removing;
         static State get(MinecraftServer server) {
-            return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+            return com.kittytalents.util.NbtCompat.worldData(server, TYPE);
         }
         public CompoundTag save(CompoundTag tag) {
             tag.putBoolean("Removing", removing);

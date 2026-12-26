@@ -53,6 +53,7 @@ ITEM_INFO = {
     "tuna_bowl": ("Food & treats", "Cat food."),
     "premium_feast": ("Food & treats", "The most filling cat meal."),
     "deep_fried_chicken": ("Food & treats", "Food for players, cats and Food Bowls (nutrition 8, +27 cat hunger)."),
+    "deep_fried_chicken_bucket": ("Food & treats", "Six servings of Deep Fried Chicken in one slot, for you or (by hand) your cats; the bucket comes back."),
     "chicken_and_rice": ("Food & treats", "The best meal: Deep Fried Chicken + Steamed Rice Bowl. Nutrition 15, +50 cat hunger; the bowl comes back."),
     "base_pin": ("Tools", "Marks out bases (right-click two corners), gives cats guard posts (sneak-click a cat, then a block), and opens the base menu (right-click the air)."),
     "rice_grain": ("Food & treats", "From the Rice Mill."),
