@@ -143,9 +143,7 @@ public class StyleTab implements CatTab {
         KTTheme.inset(g, rx, y, rw, TOP_H);
         int r = 32, ccx = rx + 8 + r + 3, ccy = y + TOP_H / 2;
         KTTheme.roundFrame(g, ccx, ccy, r);
-        g.enableScissor(ccx - r + 4, ccy - r + 4, ccx + r - 4, ccy + r - 2);
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, ccx, ccy + r - 12, 48, (float) ccx - mouseX, (float) (ccy - 10) - mouseY, cat);
-        g.disableScissor();
+        com.kittytalents.client.gui.CatPortrait.inBox(g, ccx - r + 4, ccy - r + 4, 2 * r - 8, 2 * r - 8, mouseX, mouseY, cat);
 
         int ix = ccx + r + 12, iy = y + 9, maxW = rx + rw - 8 - ix;
         int tierColor = cat.getProductionTier().getColorValue() | 0xFF000000;
