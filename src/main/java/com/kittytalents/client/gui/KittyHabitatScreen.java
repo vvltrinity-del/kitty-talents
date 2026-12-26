@@ -129,10 +129,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         KTTheme.portrait(g, px, py, pw, ph);
         TalentedCat cat = portrait();
         if (cat != null) {
-            g.enableScissor(px + 4, py + 4, px + pw - 4, py + ph - 4);
-            int footX = px + pw / 2, footY = py + ph - 7;
-            CatPortrait.draw(g, footX, footY, 30, (float) footX - mouseX, (float) (footY - 20) - mouseY, cat);
-            g.disableScissor();
+            CatPortrait.inBox(g, px + 4, py + 4, pw - 8, ph - 8, mouseX, mouseY, cat);
         } else {
             g.drawCenteredString(font, "?", px + pw / 2, py + ph / 2 - 4, KTTheme.TEXT_DIM);
         }
