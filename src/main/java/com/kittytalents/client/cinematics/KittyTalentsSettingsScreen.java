@@ -60,11 +60,12 @@ public final class KittyTalentsSettingsScreen extends Screen {
         }).bounds(x1, top + 28, halfW / 2 + 16, 20).build());
 
         btnTouch = addRenderableWidget(Button.builder(Component.empty(), b -> {
-            KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.set(!KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get());
+            KittyTalentsClientConfig.PAW_BUTTON.set(KittyTalentsClientConfig.PAW_BUTTON.get().next());
+            if (!KittyTalentsClientConfig.isPawButtonOn()) com.kittytalents.client.gui.PawPanel.close(); // nothing would close it any more
             KittyTalentsClientConfig.save();
             refreshLabels();
         }).bounds(x1 + halfW / 2 + 20, top + 28, halfW / 2 - 20, 20)
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Paw button in the inventory: tap buttons for everything that needs a key"))).build());
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Paw button in the inventory: tap buttons for everything that needs a key. Auto: only on phones (Android launchers)"))).build());
 
         btnMaster = addRenderableWidget(Button.builder(Component.empty(), b -> {
             boolean next = !KittyTalentsClientConfig.CINEMATICS_MASTER.get();
@@ -211,7 +212,11 @@ public final class KittyTalentsSettingsScreen extends Screen {
         boolean sounds = KittyTalentsClientConfig.CINEMATICS_SOUND_CUES.get();
 
         btnHud.setMessage(Component.literal("Cat HUD: ").append(onOff(hud)));
-        btnTouch.setMessage(Component.literal("Paw: ").append(onOff(KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get())));
+        btnTouch.setMessage(Component.literal("Paw: ").append(switch (KittyTalentsClientConfig.PAW_BUTTON.get()) {
+            case AUTO -> Component.literal("Auto").withStyle(ChatFormatting.AQUA);
+            case ON -> onOff(true);
+            case OFF -> onOff(false);
+        }));
         btnTwine.setMessage(Component.literal("Twine: ").append(onOff(KittyTalentsClientConfig.TWINE_ANIMATION.get())));
         btnMaster.setMessage(Component.literal("Cinematics: ").append(onOff(master)));
         btnCutscenes.setMessage(Component.literal("Cutscenes: ").append(onOff(cutscenes)));
