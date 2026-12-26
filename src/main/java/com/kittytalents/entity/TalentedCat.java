@@ -125,6 +125,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> DATA_WORK_STATUS =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_STOCK_LIMIT =
+            SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LAST_SHOT_TICK =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
     /** Active statuses for the HUDs: {TYPE: {End, Power}} (see FelineStatusEffects#syncToClient). */
@@ -325,6 +327,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         builder.define(DATA_JOB, (byte) com.kittytalents.work.CatJob.NONE.ordinal());
         builder.define(DATA_CLOCKED_IN, true);
         builder.define(DATA_WORK_STATUS, "Idle");
+        builder.define(DATA_STOCK_LIMIT, com.kittytalents.work.JobData.DEFAULT_STOCK);
         builder.define(DATA_LAST_SHOT_TICK, -100);
         builder.define(DATA_ENERGY, 100);
         builder.define(DATA_XP, 0);
@@ -1715,6 +1718,14 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public SimpleContainer getAmmoPouch() { return equipment.ammoPouch(); }
     public com.kittytalents.work.JobData getJobData() { return jobData; }
 
+    /** A Gunsmith stops at this many of what it makes. Known on both sides. */
+    public int getStockLimit() { return this.entityData.get(DATA_STOCK_LIMIT); }
+
+    public void setStockLimit(int limit) {
+        jobData.setStockTarget(limit);
+        this.entityData.set(DATA_STOCK_LIMIT, jobData.getStockTarget());
+    }
+
     public com.kittytalents.work.CatJob getCatJob() {
         if (!this.level().isClientSide) {
             return jobData.getJob();
@@ -2704,6 +2715,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             this.entityData.set(DATA_JOB, (byte) jobData.getJob().ordinal());
             this.entityData.set(DATA_CLOCKED_IN, jobData.isClockedIn());
             this.entityData.set(DATA_WORK_STATUS, jobData.getStatusMessage());
+            this.entityData.set(DATA_STOCK_LIMIT, jobData.getStockTarget());
         }
         if (sitting) {
             this.setOrderedToSit(true);

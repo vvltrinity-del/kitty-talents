@@ -225,6 +225,28 @@ public final class WorkInventoryHelper {
         return n;
     }
 
+    /**
+     * Moves material from the pack into the station's supply slots, except the number of each item that {@code keep} names.
+     * One slot for each kind, so that one material does not take the place of the others; the rest waits in the pack.
+     */
+    public static void restockSupplies(TalentedCat cat, com.kittytalents.block.KittyWorkStationBlockEntity station, Predicate<ItemStack> material, ToIntFunction<ItemStack> keep) {
+        SimpleContainer pack = cat.getCatPack();
+        var slots = station.getInventory();
+        for (int i = 0; i < pack.getContainerSize(); i++) {
+            ItemStack s = pack.getItem(i);
+            if (s.isEmpty() || !material.test(s)) continue;
+            int to = -1;
+            for (int slot = com.kittytalents.block.KittyWorkStationBlockEntity.SUPPLY_END - 1; slot >= com.kittytalents.block.KittyWorkStationBlockEntity.SUPPLY_START; slot--) {
+                ItemStack there = slots.getStackInSlot(slot);
+                if (there.isEmpty() && (to < 0 || slots.getStackInSlot(to).isEmpty()) || ItemStack.isSameItemSameComponents(there, s)) to = slot;
+            }
+            int spare = Math.min(s.getCount(), countInPack(cat, p -> p.is(s.getItem())) - keep.applyAsInt(s));
+            if (to < 0 || spare <= 0) continue;
+            int moved = spare - slots.insertItem(to, s.copyWithCount(spare), false).getCount();
+            if (moved > 0) pack.removeItem(i, moved);
+        }
+    }
+
     /** Puts one stack into the station's output slots, then the linked outputs. Returns what did not fit. */
     public static ItemStack insertIntoDepot(TalentedCat cat, ItemStack stack) {
         JobData data = cat.getJobData();
