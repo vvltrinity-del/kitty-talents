@@ -55,7 +55,11 @@ public final class PlaytestShot {
 
     private static void step(Minecraft mc, int t) throws Exception {
         switch (t) {
-            case 20 -> {
+            case 2 -> server(mc, (level, player) -> { // a dry place of its own, away from the other scenes
+                level.setBlockAndUpdate(new BlockPos(0, 99, 600), Blocks.STONE.defaultBlockState());
+                player.connection.teleport(0.5D, 100.0D, 600.5D, 0.0F, 0.0F);
+            });
+            case 60 -> {
                 mc.options.renderDistance().set(2);
                 mc.options.pauseOnLostFocus = false;
                 server(mc, (level, player) -> {
@@ -147,6 +151,25 @@ public final class PlaytestShot {
             case 660 -> { check("letting go stops mining", !mc.gameMode.isDestroying() && !mc.options.keyAttack.isDown(), "still mining"); tapRow(mc, 5); }
             case 670 -> {
                 check("tapped Close", !PawPanel.isOpen(), "still open");
+                mc.setWindowActive(true);
+                mc.mouseHandler.grabMouse();
+                PawPanel.byHotbar = true; // as on a phone
+                PawPanel.toggle();
+                mc.player.setXRot(0);
+                mc.player.getInventory().selected = 0;
+                server(mc, (level, player) -> player.setGameMode(GameType.CREATIVE));
+            }
+            case 675 -> { shot(mc, "phone_panel"); x0 = mc.player.getX(); z0 = mc.player.getZ(); mc.options.keyUp.setDown(true); }
+            case 685 -> net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[2].getKey()); // Twine: no cat in view, only a message
+            case 695 -> {
+                check("phone: the mouse stays captured", mc.mouseHandler.isMouseGrabbed(), "free, so the launcher hides its movement controls");
+                check("phone: walks on while a slot is tapped", Math.hypot(mc.player.getX() - x0, mc.player.getZ() - z0) > 2.5, "stood still");
+                check("phone: the tap was the panel's", mc.player.getInventory().selected == 0 && PawPanel.isOpen(), "slot " + mc.player.getInventory().selected);
+                mc.options.keyUp.setDown(false);
+                net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[PawPanel.rows() - 1].getKey());
+            }
+            case 700 -> {
+                check("phone: the last slot closes it", !PawPanel.isOpen(), "still open");
                 KittyTalents.LOGGER.info("[Playtest] done, {} failed", failed);
                 mc.options.renderDistance().set(12);
                 mc.stop();
