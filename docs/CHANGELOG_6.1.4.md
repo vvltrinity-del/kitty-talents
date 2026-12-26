@@ -16,3 +16,5 @@ In testing, not released.
 - **Your last Empty Locator Orb or Catnip Milk Bucket:** the new orb or the empty bucket could vanish.
 - **Twine:** the cat's claw and pounce follow the server's PvP and team rules.
 - **Twine:** flying a Sky Feline no longer gets you kicked from servers that do not allow flying.
+- **Gunsmith:** it emptied its whole pack into the Work Station after each craft. Now only what it made goes there, and your gear
+  stays in the pack.
