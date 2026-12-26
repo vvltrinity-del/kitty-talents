@@ -80,20 +80,24 @@ public final class PawPanel {
 
     // ------------------------------------------------------------------ buttons
 
-    private record Contents(int width, int height, TalentedCat cat, List<String> abilities, boolean gun, boolean creative, boolean flying) {}
+    private record Contents(int width, int height, TalentedCat cat, List<String> abilities, boolean gun, boolean creative, boolean flying, int tools, boolean carrying) {}
 
     private static void layout(Minecraft mc, int width, int height) {
         TalentedCat cat = preview != null ? preview : ClientTwineState.activeCat(mc);
-        Contents now = cat == null ? new Contents(width, height, null, List.of(), false, false, false)
+        Contents now = cat == null ? new Contents(width, height, null, List.of(), false, false, false, tools(mc), com.kittytalents.core.HandsFree.carriedBy(mc.player) != null)
                 : new Contents(width, height, cat, java.util.Arrays.asList(cat.getAbilitySlot1(), cat.getAbilitySlot2(), cat.getAbilitySlot3(), cat.getAbilityUltimate()),
-                cat.hasEquippedGun(), mc.player.isCreative(), cat.isTwineFlying());
+                cat.hasEquippedGun(), mc.player.isCreative(), cat.isTwineFlying(), 0, false);
         if (now.equals(builtFor)) return;
         builtFor = now;
         BUTTONS.clear();
         rows = 0;
         // Nine hotbar slots: with a tenth button Fly goes, as a double jump does the same.
         boolean fly = now.creative && !(byHotbar && now.gun);
-        int count = cat != null ? 8 + (now.gun ? 1 : 0) + (fly ? 1 : 0) : CuriosCompat.isLoaded() ? 6 : 5;
+        int count = cat != null ? 8 + (now.gun ? 1 : 0) + (fly ? 1 : 0) : 6 + Integer.bitCount(now.tools) + (CuriosCompat.isLoaded() ? 1 : 0);
+        boolean curios = cat == null && CuriosCompat.isLoaded() && !(byHotbar && count > 9); // it has a key and a button of its own
+        if (cat == null && CuriosCompat.isLoaded() && !curios) count--;
+        boolean emotes = cat == null && !(byHotbar && count > 9);
+        if (cat == null && !emotes) count--;
         row = Math.min(ROW, (height - 33) / count); // low windows: tighter rows instead of buttons off the screen
         px = width - W - 8;
         ph = 26 + count * row + 3;
@@ -110,12 +114,25 @@ public final class PawPanel {
             add(KTText.t("touch.untwine", "Untwine"), () -> TwineInput.tap(TwineInput.Tap.UNTWINE)).style(KTButton.Style.PURPLE);
         } else {
             add(KTText.t("touch.whistle", "Whistle"), () -> TwineInput.openWhistle(mc)).icon(new ItemStack(ModItems.KITTY_WHISTLE.get()));
-            add(KTText.t("touch.emotes", "Emotes"), () -> mc.setScreen(new CatEmoteScreen(null))).icon(new ItemStack(Items.CAKE));
+            if (emotes) add(KTText.t("touch.emotes", "Emotes"), () -> mc.setScreen(new CatEmoteScreen(null))).icon(new ItemStack(Items.CAKE));
             add(KTText.t("touch.twine", "Twine"), () -> TwineInput.tap(TwineInput.Tap.TWINE)).style(KTButton.Style.PURPLE);
-            if (CuriosCompat.isLoaded()) add(KTText.t("touch.curios", "Curios"), CuriosCompat::openScreen);
+            add(now.carrying ? KTText.t("touch.put_down", "Put down") : KTText.t("touch.carry", "Carry"), () -> TwineInput.tap(TwineInput.Tap.CARRY)).icon(new ItemStack(ModItems.CAT_CARRIER.get()));
+            if ((now.tools & 1) != 0) add(KTText.t("touch.tracker", "Tracker"), () -> TwineInput.tap(TwineInput.Tap.TRACKER)).icon(new ItemStack(ModItems.KITTY_TRACKER.get()));
+            if ((now.tools & 2) != 0) add(KTText.t("touch.orb", "Locator"), () -> TwineInput.tap(TwineInput.Tap.ORB)).icon(new ItemStack(ModItems.FELINE_LOCATOR_ORB.get()));
+            if ((now.tools & 4) != 0) add(KTText.t("touch.treats", "Treats"), () -> TwineInput.tap(TwineInput.Tap.TREATS)).icon(new ItemStack(ModItems.TREAT_BAG.get()));
+            if ((now.tools & 8) != 0) add(KTText.t("touch.clipboard", "Clipboard"), () -> TwineInput.tap(TwineInput.Tap.CLIPBOARD)).icon(new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get()));
+            if (curios) add(KTText.t("touch.curios", "Curios"), CuriosCompat::openScreen);
             add(KTText.t("touch.settings", "Settings"), () -> mc.setScreen(new KittyTalentsSettingsScreen(null)));
         }
         add(KTText.t("touch.close", "Close"), PawPanel::close).style(KTButton.Style.RED);
+    }
+
+    /** Which of the tools the player has on them. */
+    private static int tools(Minecraft mc) {
+        var kinds = com.kittytalents.core.HandsFree.Kind.values();
+        int bits = 0;
+        for (int i = 1; i < kinds.length; i++) if (!com.kittytalents.core.HandsFree.find(mc.player, kinds[i]).isEmpty()) bits |= 1 << i - 1;
+        return bits;
     }
 
     private static KTButton add(Component label, Runnable action) {

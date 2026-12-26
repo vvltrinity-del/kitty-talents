@@ -551,7 +551,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 </ol>
 {jobs_table()}
 <h3>Production tiers and the Habitat</h3>
-<p>Every cat has a production tier. A tier treat raises it one step (Coal Cat Treat turns a Standard cat into a Coal cat, and so on). Higher tiers are tougher and hit harder, and two cats of the same tier breed a kitten of the next tier. A cat housed in a <b>Kitty Habitat</b> (use the clipboard on the Habitat) produces its tier's resource over time; <b>Productivity Upgrades</b> (up to 4 per Habitat) speed it up.</p>
+<p>Every cat has a production tier. A tier treat raises it one step (Coal Cat Treat turns a Standard cat into a Coal cat, and so on). Higher tiers are tougher and hit harder, and two cats of the same tier breed a kitten of the next tier. A cat housed in a <b>Kitty Habitat</b> (use the clipboard on the Habitat) produces its tier's resource over time and uses up food from its supplies: one food makes 10 products for a Standard cat, one less with every tier, and 1 for Netherite. <b>Productivity Upgrades</b> (up to 4 per Habitat) speed it up.</p>
 {simple_rows(tier_rows, ["Tier", "Habitat output"])}
 <h3>Personality and bond in the Habitat</h3>
 <p>A housed cat's trait changes how it works, and its neighbours matter, so plan the layout of your colony. The Habitat screen shows the total speed next to the cycle count; hover it for the list.</p>

@@ -162,6 +162,7 @@ public class PacketConductCat extends PacketBase {
         if (!CatPermissions.can(player, cat, CatAction.COMMAND)) {
             return fail(player, Result.UNAUTHORIZED, "You do not own or have trust with this cat! (Code: ERR_UNAUTHORIZED)");
         }
+        cat.putDown(null);
         if (cat.isTwined() || cat.isPassenger() || cat.isVehicle()) {
             return fail(player, Result.BUSY, cat.getName().getString() + " is being twined or ridden! (Code: ERR_BUSY)");
         }

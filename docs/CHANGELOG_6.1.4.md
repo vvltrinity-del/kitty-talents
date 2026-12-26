@@ -12,6 +12,14 @@ In testing, not released.
   has enough, its status says "Stock full"; without material, "Needs materials".
 - **Workers refill their station from the kitty pack:** put material in a working cat's pack and it fills the Work Station's
   supply slots, one stack of each kind, and the rest waits in the pack. Hoppers work as before.
+- **Inventory while Twined:** the picture of you shows your cat.
+- **Habitats use supplies:** producing uses up food from the supplies slot. One food makes 10 products for a Standard cat,
+  one less with every tier, and 1 for Netherite. Without food the Habitat stops and says "Needs Food". Higher tiers make no
+  more than lower ones: Lapis and Redstone cats make one at a time now, not two.
+- **Carry a cat on your head:** look at your cat and press K (or Carry in the paw menu); press again to put it down where you
+  look. Works for downed cats: put one on its bed.
+- **Tracker (J), Locator Orb (O), Treat Bag (Y) and Work Clipboard (I)** work from a worn slot or anywhere in your inventory,
+  and from the paw menu.
 
 ## Fixed
 - **Twine:** after a long fall on a slow game the cat was lifted back into the air and fell again, over and over.
