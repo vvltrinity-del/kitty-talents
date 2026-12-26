@@ -18,8 +18,8 @@ public enum ProductionTier {
     COPPER("copper", "Copper", 0xD97706, ChatFormatting.GOLD, () -> new ItemStack(Items.RAW_COPPER), 200),
     IRON("iron", "Iron", 0xE6DAC8, ChatFormatting.GRAY, () -> new ItemStack(Items.RAW_IRON), 240),
     GOLD("gold", "Gold", 0xFACC15, ChatFormatting.YELLOW, () -> new ItemStack(Items.RAW_GOLD), 280),
-    LAPIS("lapis", "Lapis", 0x1E40AF, ChatFormatting.BLUE, () -> new ItemStack(Items.LAPIS_LAZULI, 2), 260),
-    REDSTONE("redstone", "Redstone", 0xDC2626, ChatFormatting.RED, () -> new ItemStack(Items.REDSTONE, 2), 260),
+    LAPIS("lapis", "Lapis", 0x1E40AF, ChatFormatting.BLUE, () -> new ItemStack(Items.LAPIS_LAZULI), 260),
+    REDSTONE("redstone", "Redstone", 0xDC2626, ChatFormatting.RED, () -> new ItemStack(Items.REDSTONE), 260),
     EMERALD("emerald", "Emerald", 0x16A34A, ChatFormatting.GREEN, () -> new ItemStack(Items.EMERALD), 340),
     DIAMOND("diamond", "Diamond", 0x38BDF8, ChatFormatting.AQUA, () -> new ItemStack(Items.DIAMOND), 420),
     NETHERITE("netherite", "Netherite", 0x581C87, ChatFormatting.DARK_PURPLE, () -> new ItemStack(Items.NETHERITE_SCRAP), 600);
@@ -56,6 +56,9 @@ public enum ProductionTier {
     public int getColorValue() { return colorValue; }
     public ChatFormatting getFormatting() { return formatting; }
     public int getBaseIntervalTicks() { return baseIntervalTicks; }
+
+    /** How many times a Habitat produces with one food from its supplies: 10 for Standard down to 1 for Netherite. */
+    public int cyclesPerFood() { return values().length - ordinal(); }
 
     public ItemStack getProductionResult() {
         return productionSupplier.get().copy();

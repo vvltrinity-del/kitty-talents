@@ -60,7 +60,8 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
   A job only runs while the cat is clocked in.
 - **Production tiers:** Standard, Coal, Copper, Iron, Gold, Lapis, Redstone, Emerald, Diamond and Netherite. Breeding two
   cats of the same tier gives the next tier. Higher tiers are tougher and hit harder.
-- **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
+- **Kitty Habitat:** house a cat and it produces its tier's resource over time. That uses up food from
+  its supplies: one food makes 10 products for a Standard cat, one less with every tier, 1 for Netherite. Add catalysts, Productivity Upgrades,
   or the **Smelter Upgrade** (auto-smelts raw ores into ingots), and supply 40 FE/t (shown on the Habitat energy bar)
   for double speed. Personality and bond affect output.
 - **Kittens take time:** about five minutes, bred or from the Kitten Incubator (`kittenSeconds`, `incubatorSeconds` in the config).
