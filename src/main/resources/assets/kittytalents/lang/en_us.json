@@ -585,6 +585,7 @@
   "gui.kittytalents.screen.home.rename": "Rename",
   "gui.kittytalents.screen.home.sit": "Sit",
   "gui.kittytalents.screen.home.stand": "Stand",
+  "gui.kittytalents.screen.home.stock.tip": "Stock limit: it stops when it has this many of what it makes, in the station, its pack and linked outputs.",
   "gui.kittytalents.screen.home.tier": "Tier",
   "gui.kittytalents.screen.home.trust": "Trust",
   "gui.kittytalents.screen.home.trust.add": "+ Trust",

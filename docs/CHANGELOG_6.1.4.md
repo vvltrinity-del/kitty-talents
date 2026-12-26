@@ -8,6 +8,10 @@ In testing, not released.
 - **Paw menu:** a small panel over the game instead of a screen, so you can keep moving while it is open. Beside it, drag to look
   around, tap to hit and hold to mine. The paw button in the inventory opens and closes it.
 - **Creative flight while Twined:** in creative mode, double jump to fly. Jump rises, sneak sinks, landing stops it.
+- **Gunsmith stock limit:** 100 instead of 64, and you can change it: - and + beside the job on the cat's Home tab. When it
+  has enough, its status says "Stock full"; without material, "Needs materials".
+- **Workers refill their station from the kitty pack:** put material in a working cat's pack and it fills the Work Station's
+  supply slots, one stack of each kind, and the rest waits in the pack. Hoppers work as before.
 
 ## Fixed
 - **Twine:** after a long fall on a slow game the cat was lifted back into the air and fell again, over and over.
