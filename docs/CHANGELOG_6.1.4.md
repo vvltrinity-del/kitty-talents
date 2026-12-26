@@ -17,3 +17,4 @@ In testing, not released.
 - **Your last Empty Locator Orb or Catnip Milk Bucket:** the new orb or the empty bucket could vanish.
 - **Twine:** the cat's claw and pounce follow the server's PvP and team rules.
 - **Older worlds:** bases, Captain records and the cat list are taken over when you open a world from an older Minecraft version.
+- **Catnip Milk:** the message for a cat that is still resting from Frenzy says its name instead of "%s".
