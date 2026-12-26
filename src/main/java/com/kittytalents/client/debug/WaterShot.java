@@ -80,7 +80,9 @@ public final class WaterShot {
             case 185 -> { shot(mc, "cat_2"); look(mc, 20.0F); mc.options.keyUp.setDown(true); mc.options.keyShift.setDown(true); }
             case 215 -> { shot(mc, "cat_3"); look(mc, -75.0F); }
             case 245 -> shot(mc, "cat_4");
-            case 250 -> { mc.options.keyUp.setDown(false); mc.options.keyShift.setDown(false); mc.stop(); }
+            case 250 -> { mc.options.keyUp.setDown(false); mc.options.keyShift.setDown(false); server(mc, (level, player) -> player.setGameMode(GameType.SURVIVAL)); }
+            case 260 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            case 266 -> { shot(mc, "cat_inventory"); mc.stop(); } // the cat in the player's place
             default -> { }
         }
     }

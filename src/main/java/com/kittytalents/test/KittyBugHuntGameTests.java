@@ -1482,6 +1482,35 @@ public class KittyBugHuntGameTests {
         });
     }
 
+    /** Producing uses food, more for a higher tier, and makes no more of the better things. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void testHabitatUsesFoodByTier(GameTestHelper h) {
+        int[] left = new int[2];
+        var tiers = List.of(com.kittytalents.entity.ProductionTier.STANDARD, com.kittytalents.entity.ProductionTier.NETHERITE);
+        for (int t = 0; t < 2; t++) {
+            BlockPos at = new BlockPos(2 + 3 * t, 2, 2);
+            h.setBlock(at, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get());
+            var be = (com.kittytalents.block.KittyHabitatBlockEntity) h.getBlockEntity(at);
+            TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), at.above());
+            c.setHunger(120); // so that it is not the worker who eats
+            be.assignWorker(c.getUUID(), "Worker", com.kittytalents.entity.CatVariant.TABBY, tiers.get(t), 1, false, "");
+            c.setProductionTier(tiers.get(t));
+            BlockPos abs = h.absolutePos(at);
+            for (int i = 0; i < 50; i++) com.kittytalents.block.KittyHabitatBlockEntity.tick(h.getLevel(), abs, be.getBlockState(), be);
+            h.assertTrue(be.getProgress() == 0 && be.getStatus() == com.kittytalents.block.KittyHabitatBlockEntity.Status.NO_SUPPLIES, "nothing without food, but " + be.getStatus());
+            be.getInventory().setStackInSlot(com.kittytalents.block.KittyHabitatBlockEntity.SLOT_FOOD_IN, new ItemStack(Items.COOKED_COD, 64));
+            for (int i = 0; i < 20000 && be.getTotalCycles() < 20; i++) {
+                c.setHunger(120);
+                com.kittytalents.block.KittyHabitatBlockEntity.tick(h.getLevel(), abs, be.getBlockState(), be);
+            }
+            h.assertTrue(be.getTotalCycles() == 20, "worked, " + be.getTotalCycles() + " cycles, " + be.getStatus());
+            left[t] = 64 - be.getInventory().getStackInSlot(com.kittytalents.block.KittyHabitatBlockEntity.SLOT_FOOD_IN).getCount();
+        }
+        h.assertTrue(left[0] == 2 && left[1] == 20, "20 products use 2 food for Standard and 20 for Netherite, not " + left[0] + " and " + left[1]);
+        for (var tier : com.kittytalents.entity.ProductionTier.values()) h.assertTrue(tier.getProductionResult().getCount() == 1, tier + " makes one");
+        h.succeed();
+    }
+
     // ---------------------------------------------------------------- the 26.3 Fabric playtest (2026-12-25)
 
     /** At the cap every treat still gave a skill point, so a stack of Dire Treats gave as many as you liked. */
