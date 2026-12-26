@@ -43,6 +43,12 @@ public class FarmerJobGoal extends AbstractCatJobGoal {
         return isSeedItem(s, false) || s.is(Items.COCOA_BEANS) || s.is(Items.NETHER_WART) ? 16 : 0;
     }
 
+    /** Not carrots, potatoes, wart or cocoa: those are the harvest, too, and belong in the output. */
+    @Override
+    protected java.util.function.Predicate<ItemStack> materials() {
+        return s -> s.is(Items.BONE_MEAL) || net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().contains("seeds");
+    }
+
     @Override
     protected boolean shouldDeposit() {
         return hasSurplus();

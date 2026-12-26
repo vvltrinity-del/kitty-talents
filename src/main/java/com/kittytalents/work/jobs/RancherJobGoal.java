@@ -64,6 +64,15 @@ public class RancherJobGoal extends AbstractCatJobGoal {
                 && !(a instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse && horse.isTamed());
     }
 
+    private static final java.util.Set<net.minecraft.world.item.Item> FEED = java.util.Set.of(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT,
+            net.minecraft.world.item.Items.POTATO, net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.WHEAT_SEEDS, net.minecraft.world.item.Items.BEETROOT_SEEDS,
+            net.minecraft.world.item.Items.MELON_SEEDS, net.minecraft.world.item.Items.PUMPKIN_SEEDS, net.minecraft.world.item.Items.DANDELION);
+
+    @Override
+    protected java.util.function.Predicate<net.minecraft.world.item.ItemStack> materials() {
+        return s -> FEED.contains(s.getItem());
+    }
+
     @Override
     @Nullable
     protected BlockPos findNextTask(int scanBudget) {

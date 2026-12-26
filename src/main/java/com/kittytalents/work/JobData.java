@@ -29,7 +29,9 @@ public class JobData {
     private int jobXp = 0;
     private String statusMessage = "Idle";
     private String selectedRecipeId = "";
-    private int stockTarget = 64;
+    /** How many of what it makes a Gunsmith keeps in stock. */
+    public static final int DEFAULT_STOCK = 100, MAX_STOCK = 4000;
+    private int stockTarget = DEFAULT_STOCK;
     private boolean minerTunnelMode = false;
     private Direction tunnelDirection = Direction.NORTH;
 
@@ -116,7 +118,14 @@ public class JobData {
     }
 
     public int getStockTarget() { return stockTarget; }
-    public void setStockTarget(int stockTarget) { this.stockTarget = Math.max(1, Math.min(4096, stockTarget)); }
+    public void setStockTarget(int stockTarget) { this.stockTarget = Math.max(1, Math.min(MAX_STOCK, stockTarget)); }
+
+    /** The next limit up or down: by 10 to 100, by 50 to 500, by 100 to 1000, then by 500. */
+    public static int stepStock(int from, boolean up) {
+        int at = up ? from : from - 1;
+        int step = at < 100 ? 10 : at < 500 ? 50 : at < 1000 ? 100 : 500;
+        return Math.max(10, Math.min(MAX_STOCK, up ? (from / step + 1) * step : (from - 1) / step * step));
+    }
 
     public boolean isMinerTunnelMode() { return minerTunnelMode; }
     public void setMinerTunnelMode(boolean minerTunnelMode) { this.minerTunnelMode = minerTunnelMode; }
@@ -152,7 +161,7 @@ public class JobData {
         tag.putInt("JobXp", jobXp);
         tag.putString("StatusMessage", statusMessage);
         tag.putString("SelectedRecipeId", selectedRecipeId);
-        tag.putInt("StockTarget", stockTarget);
+        tag.putInt("StockLimit", stockTarget);
         tag.putBoolean("MinerTunnelMode", minerTunnelMode);
         tag.putString("TunnelDirection", tunnelDirection.getName());
         return tag;
@@ -192,7 +201,8 @@ public class JobData {
         this.jobXp = tag.getInt("JobXp");
         this.statusMessage = tag.contains("StatusMessage") ? tag.getString("StatusMessage") : "Idle";
         this.selectedRecipeId = tag.getString("SelectedRecipeId");
-        this.stockTarget = tag.contains("StockTarget") ? Math.max(1, tag.getInt("StockTarget")) : 64;
+        // Not the old "StockTarget": nobody could change it, so it says 64 for every cat.
+        this.stockTarget = tag.contains("StockLimit") ? Math.max(1, tag.getInt("StockLimit")) : DEFAULT_STOCK;
         this.minerTunnelMode = tag.getBoolean("MinerTunnelMode");
         Direction d = Direction.byName(tag.getString("TunnelDirection"));
         this.tunnelDirection = (d != null && d.getAxis().isHorizontal()) ? d : Direction.NORTH;
