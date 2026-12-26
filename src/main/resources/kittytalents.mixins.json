@@ -22,6 +22,7 @@
     "client.LivingEntityRendererMixin",
     "client.LocalPlayerMixin",
     "client.MinecraftMixin",
+    "client.MouseHandlerMixin",
     "client.PlayerRendererMixin",
     "client.ScreenEffectRendererMixin"
   ],

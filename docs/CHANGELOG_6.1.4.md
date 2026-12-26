@@ -1,0 +1,18 @@
+# Kitty Talents 6.1.4
+
+In testing, not released.
+
+## New
+- **Bucket of Deep Fried Chicken:** six servings in one slot, counted like durability. Craft it with Deep Fried Chicken in the
+  top six slots and a bucket in the bottom middle. Eat it yourself or feed it to a cat by hand; the bucket comes back.
+- **Paw menu:** a small panel over the game instead of a screen, so you can keep moving while it is open. Beside it, drag to look
+  around, tap to hit and hold to mine. The paw button in the inventory opens and closes it.
+- **Creative flight while Twined:** in creative mode, double jump to fly. Jump rises, sneak sinks, landing stops it.
+
+## Fixed
+- **Twine:** after a long fall on a slow game the cat was lifted back into the air and fell again, over and over.
+- **Kittens on the way** were already in the Producer Stick list and could be rebuilt into a second kitten. Such entries from 6.1.3
+  are removed.
+- **Your last Empty Locator Orb or Catnip Milk Bucket:** the new orb or the empty bucket could vanish.
+- **Twine:** the cat's claw and pounce follow the server's PvP and team rules.
+- **Twine:** flying a Sky Feline no longer gets you kicked from servers that do not allow flying.

@@ -99,6 +99,9 @@ public class DeepFriedChickenItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal(meal.flavor()).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("Nutrition: " + meal.food().getNutrition() + " | Cat hunger: +" + meal.catHunger()).withStyle(ChatFormatting.YELLOW));
-        tooltip.add(Component.literal("For players, Talented Cats and Food Bowls.").withStyle(ChatFormatting.GREEN));
+        tooltip.add(Component.literal(uses(stack)).withStyle(ChatFormatting.GREEN));
     }
+
+    /** Last tooltip line. */
+    protected String uses(ItemStack stack) { return "For players, Talented Cats and Food Bowls."; }
 }

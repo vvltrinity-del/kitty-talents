@@ -29,7 +29,9 @@ public class PacketTwineAction extends PacketBase {
         TRAVERSAL_ACTION,
         INTERACT,
         RELOAD_GUN,
-        AIM_GUN
+        AIM_GUN,
+        /** Creative flight on (1) or off (0). New ones go last: the ordinal is on the wire. */
+        FLY
     }
 
     private final int catEntityId;
@@ -122,6 +124,10 @@ public class PacketTwineAction extends PacketBase {
             }
             case AIM_GUN -> {
                 if (cat.hasEquippedGun()) com.kittytalents.compat.tacz.TacZCompat.setAiming(cat, actionData > 0.5F);
+            }
+            case FLY -> {
+                if (actionData > 0.5F && !sender.isCreative()) return false;
+                cat.setTwineFlying(actionData > 0.5F);
             }
             default -> { return false; }
         }

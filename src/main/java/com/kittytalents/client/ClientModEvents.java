@@ -75,6 +75,8 @@ public class ClientModEvents {
                 com.kittytalents.client.hud.CompanionHud.INSTANCE);
         event.registerAbove(com.kittytalents.loader.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "twine_hud",
                 com.kittytalents.client.hud.TwineHud.INSTANCE);
+        event.registerAbove(com.kittytalents.loader.client.gui.overlay.VanillaGuiOverlay.HOTBAR.id(), "paw_panel",
+                (gui, g, partialTick, width, height) -> com.kittytalents.client.gui.PawPanel.render(g, partialTick));
     }
 
     @SubscribeEvent

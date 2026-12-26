@@ -9,3 +9,7 @@ accessible field net/minecraft/world/entity/Mob targetSelector Lnet/minecraft/wo
 # Where the inventory is on the screen (client/gui/TouchButtons)
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen leftPos I
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen topPos I
+# The paw panel frees the cursor but still lets a finger beside it look around and mine (client/gui/PawPanel)
+accessible field net/minecraft/client/MouseHandler mouseGrabbed Z
+# A Twined player's sleeping body is no flying cheat (event/ForgeEvents)
+accessible field net/minecraft/server/network/ServerGamePacketListenerImpl aboveGroundTickCount I
