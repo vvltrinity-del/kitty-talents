@@ -209,8 +209,11 @@ public final class ScreenShots {
                 var menu = com.kittytalents.inventory.CatPackMenu.pouch(0, inv, cat);
                 return new com.kittytalents.client.gui.CatPackScreen(menu, inv, Component.literal("Mittens's Ammo Pouch"));
             }
-            case "touch" -> { return new com.kittytalents.client.gui.TouchPadScreen(null); }
-            case "touch_twined" -> { return new com.kittytalents.client.gui.TouchPadScreen(cat); }
+            case "touch", "touch_twined" -> {
+                com.kittytalents.client.gui.PawPanel.preview = name.equals("touch") ? null : cat;
+                if (!com.kittytalents.client.gui.PawPanel.isOpen()) com.kittytalents.client.gui.PawPanel.toggle();
+                return null;
+            }
             case "inventory", "inventory_creative" -> {
                 mc.gameMode.setLocalMode(name.equals("inventory") ? net.minecraft.world.level.GameType.SURVIVAL : net.minecraft.world.level.GameType.CREATIVE);
                 return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player);

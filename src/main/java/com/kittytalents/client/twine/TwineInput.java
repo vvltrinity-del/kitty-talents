@@ -54,9 +54,11 @@ public final class TwineInput {
     private static int dodgeCooldown = 0;
     private static int synergyCooldown = 0;
     private static int pounceCooldown = 0;
+    private static final com.kittytalents.util.DoubleTap JUMP_TAPS = new com.kittytalents.util.DoubleTap();
+    private static int flightTicks;
 
     /** What the touch pad can press. The next client tick handles a tap like the key. */
-    public enum Tap { TWINE, UNTWINE, DODGE, SYNERGY, ABILITY_1, ABILITY_2, ABILITY_3, ULTIMATE, RELOAD }
+    public enum Tap { TWINE, UNTWINE, DODGE, SYNERGY, ABILITY_1, ABILITY_2, ABILITY_3, ULTIMATE, RELOAD, FLY }
     private static final java.util.Set<Tap> TAPPED = java.util.EnumSet.noneOf(Tap.class);
 
     public static void tap(Tap tap) {
@@ -74,6 +76,7 @@ public final class TwineInput {
         synergyCooldown = 0;
         pounceCooldown = 0;
         TAPPED.clear();
+        JUMP_TAPS.reset();
         // Keys pressed before the session would all fire at its start (an old Untwine even ended it).
         for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
             while (pressed(k)) { }
@@ -160,6 +163,7 @@ public final class TwineInput {
     public static void onClientTick(com.kittytalents.loader.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         TwineMorph.tick(mc);
+        com.kittytalents.client.gui.PawPanel.tick(mc);
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
             return;
@@ -241,6 +245,7 @@ public final class TwineInput {
         cat.xxa = strafe;
         cat.zza = forward;
 
+        creativeFlight(mc, cat, jump);
         predictJump(cat, jump);
         predictPounce(cat, pounce);
         handleDodge(mc, cat, forward, strafe);
@@ -262,10 +267,22 @@ public final class TwineInput {
         TwineCamera.resetPlayerMouseBaseline(mc);
     }
 
+    /** In creative mode a double jump starts and stops flying, and so does landing. */
+    private static void creativeFlight(Minecraft mc, TalentedCat cat, boolean jump) {
+        boolean toggle = JUMP_TAPS.tick(jump) | TAPPED.remove(Tap.FLY);
+        boolean was = cat.isTwineFlying(), fly = was;
+        flightTicks = was ? flightTicks + 1 : 0;
+        if (toggle) fly = !fly;
+        if (!mc.player.isCreative() || was && flightTicks > 5 && cat.onGround()) fly = false;
+        if (fly == was) return;
+        cat.setTwineFlying(fly);
+        PacketHandler.sendToServer(new PacketTwineAction(cat.getId(), PacketTwineAction.ActionType.FLY, fly ? 1.0F : 0.0F));
+    }
+
     /** Local jump / flight / wall-leap prediction (mirrors PacketTwineInput on the server). */
     private static void predictJump(TalentedCat cat, boolean jump) {
         cat.setTwineJump(jump); // Sky Feline climb/glide runs in TalentedCat#travel, same as on the server
-        if (!jump || cat.getTalentLevel(Talents.SKY_FELINE) > 0) return;
+        if (!jump || cat.isTwineFlying() || cat.getTalentLevel(Talents.SKY_FELINE) > 0) return;
         if (cat.getTalentLevel(Talents.FELINE_AGILITY) >= 3 && !cat.onGround() && cat.horizontalCollision) {
             Vec3 motion = cat.getDeltaMovement();
             cat.setDeltaMovement(-motion.x * 0.5D, 0.45D, -motion.z * 0.5D);

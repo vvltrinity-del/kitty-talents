@@ -1,0 +1,222 @@
+package com.kittytalents.client.gui;
+
+import com.kittytalents.ability.CatAbilities;
+import com.kittytalents.client.cinematics.CatEmoteScreen;
+import com.kittytalents.client.cinematics.KittyTalentsSettingsScreen;
+import com.kittytalents.client.gui.theme.KTButton;
+import com.kittytalents.client.gui.theme.KTText;
+import com.kittytalents.client.gui.theme.KTTheme;
+import com.kittytalents.client.twine.ClientTwineState;
+import com.kittytalents.client.twine.TwineInput;
+import com.kittytalents.entity.TalentedCat;
+import com.kittytalents.registry.ModItems;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The paw menu: tap buttons for everything that otherwise needs a key, for touchscreens. A small panel over the running
+ * game, not a screen: a screen takes every key, so the player stood still while it was open (6.1.3 playtest). While Twined
+ * it holds the cat's moves.
+ * <p>
+ * With the panel open the cursor is free, so the panel can be tapped, and keys work as always. Beside the panel the left
+ * button (a finger) does what the captured mouse did: drag to look, tap to hit, hold still to mine. Other buttons are
+ * passed on. F1 and any open screen put the panel aside.
+ */
+public final class PawPanel {
+    private static final int W = 96, ROW = 21, HOLD_TICKS = 5, LEFT = 0;
+    private static final List<KTButton> BUTTONS = new ArrayList<>();
+
+    private static boolean open;
+    /** The cursor is free because of the panel. */
+    private static boolean freed;
+    private static Object builtFor;
+    private static int px, py, ph, row, rows;
+
+    /** The left button is down beside the panel. */
+    private static boolean pressing;
+    private static boolean moved, attacking;
+    private static double pressX, pressY;
+    private static int pressTicks, releaseIn;
+
+    /** Screenshots only: show this cat's moves without a Twine session. */
+    public static TalentedCat preview;
+
+    private PawPanel() {}
+
+    public static boolean isOpen() { return open; }
+
+    public static void toggle() {
+        if (open) close();
+        else open = true;
+    }
+
+    public static void close() { open = false; }
+
+    /** Open, and nothing is in front of it. */
+    private static boolean active(Minecraft mc) {
+        return open && mc.level != null && mc.player != null && mc.screen == null && mc.getOverlay() == null && !mc.options.hideGui;
+    }
+
+    // ------------------------------------------------------------------ buttons
+
+    private record Contents(int width, int height, TalentedCat cat, List<String> abilities, boolean gun, boolean creative, boolean flying) {}
+
+    private static void layout(Minecraft mc, int width, int height) {
+        TalentedCat cat = preview != null ? preview : ClientTwineState.activeCat(mc);
+        Contents now = cat == null ? new Contents(width, height, null, List.of(), false, false, false)
+                : new Contents(width, height, cat, java.util.Arrays.asList(cat.getAbilitySlot1(), cat.getAbilitySlot2(), cat.getAbilitySlot3(), cat.getAbilityUltimate()),
+                cat.hasEquippedGun(), mc.player.isCreative(), cat.isTwineFlying());
+        if (now.equals(builtFor)) return;
+        builtFor = now;
+        BUTTONS.clear();
+        rows = 0;
+        int count = cat != null ? 8 + (now.gun ? 1 : 0) + (now.creative ? 1 : 0) : 5;
+        row = Math.min(ROW, (height - 33) / count); // low windows: tighter rows instead of buttons off the screen
+        px = width - W - 8;
+        ph = 26 + count * row + 3;
+        py = Math.max(2, (height - ph) / 2);
+        if (cat != null) {
+            ability(cat.getAbilitySlot1(), TwineInput.Tap.ABILITY_1);
+            ability(cat.getAbilitySlot2(), TwineInput.Tap.ABILITY_2);
+            ability(cat.getAbilitySlot3(), TwineInput.Tap.ABILITY_3);
+            ability(cat.getAbilityUltimate(), TwineInput.Tap.ULTIMATE).style(KTButton.Style.GOLD);
+            if (now.gun) add(KTText.t("touch.reload", "Reload"), () -> TwineInput.tap(TwineInput.Tap.RELOAD));
+            add(KTText.t("touch.dodge", "Dodge"), () -> TwineInput.tap(TwineInput.Tap.DODGE));
+            add(KTText.t("touch.synergy", "Team synergy"), () -> TwineInput.tap(TwineInput.Tap.SYNERGY));
+            if (now.creative) add(now.flying ? KTText.t("touch.land", "Stop flying") : KTText.t("touch.fly", "Fly"), () -> TwineInput.tap(TwineInput.Tap.FLY));
+            add(KTText.t("touch.untwine", "Untwine"), () -> TwineInput.tap(TwineInput.Tap.UNTWINE)).style(KTButton.Style.PURPLE);
+        } else {
+            add(KTText.t("touch.whistle", "Whistle"), () -> TwineInput.openWhistle(mc)).icon(new ItemStack(ModItems.KITTY_WHISTLE.get()));
+            add(KTText.t("touch.emotes", "Emotes"), () -> mc.setScreen(new CatEmoteScreen(null))).icon(new ItemStack(Items.CAKE));
+            add(KTText.t("touch.twine", "Twine"), () -> TwineInput.tap(TwineInput.Tap.TWINE)).style(KTButton.Style.PURPLE);
+            add(KTText.t("touch.settings", "Settings"), () -> mc.setScreen(new KittyTalentsSettingsScreen(null)));
+        }
+        add(KTText.t("touch.close", "Close"), PawPanel::close).style(KTButton.Style.RED);
+    }
+
+    private static KTButton add(Component label, Runnable action) {
+        KTButton b = new KTButton(px + 6, py + 24 + rows++ * row, W - 12, row - 3, label, x -> action.run());
+        BUTTONS.add(b);
+        return b;
+    }
+
+    private static KTButton ability(String id, TwineInput.Tap tap) {
+        var ability = id == null || id.isEmpty() ? null : CatAbilities.get(id);
+        return add(ability == null ? KTText.t("touch.empty", "(empty)") : Component.literal(ability.getDisplayName()), () -> TwineInput.tap(tap))
+                .enabled(ability != null);
+    }
+
+    /** The middle of the n-th button, from 1. For the client checks. */
+    public static double[] rowCentre(int n) {
+        return new double[]{px + W / 2.0D, py + 24 + (n - 1) * row + (row - 3) / 2.0D};
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    /** HUD layer. */
+    public static void render(GuiGraphics g, float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!active(mc)) return;
+        layout(mc, g.guiWidth(), g.guiHeight());
+        // Only now: the cursor's jump to where the finger came down must not turn the view.
+        if (pressing) mc.mouseHandler.mouseGrabbed = true;
+        int mouseX = pressing ? -1 : (int) mouseX(mc), mouseY = pressing ? -1 : (int) mouseY(mc);
+        KTTheme.frame(g, px, py, W, ph);
+        KTTheme.banner(g, mc.font, px + 5, py + 5, W - 10, 14, KTText.t("touch.title", "PAWS"));
+        for (KTButton b : BUTTONS) b.render(g, mouseX, mouseY, partialTick);
+    }
+
+    private static double mouseX(Minecraft mc) {
+        return mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
+    }
+
+    private static double mouseY(Minecraft mc) {
+        return mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
+    }
+
+    // ------------------------------------------------------------------ input
+
+    /** A mouse button (or finger) went down or up. True: the panel dealt with it, and vanilla must not capture the mouse. */
+    public static boolean mouse(int button, boolean down) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!active(mc)) return false;
+        if (!down) {
+            if (button != LEFT) key(button, false);
+            else if (pressing) endPress(mc);
+            return true;
+        }
+        double x = mouseX(mc), y = mouseY(mc);
+        if (button != LEFT) {
+            key(button, true);
+        } else if (x >= px && x < px + W && y >= py && y < py + ph) {
+            for (KTButton b : List.copyOf(BUTTONS)) if (b.mouseClicked(x, y, LEFT)) break;
+        } else {
+            pressing = true;
+            moved = attacking = false;
+            pressTicks = 0;
+            pressX = x;
+            pressY = y;
+        }
+        return true;
+    }
+
+    private static void endPress(Minecraft mc) {
+        watchMove(mc);
+        letGo(mc);
+        if (attacking) {
+            key(LEFT, false);
+        } else if (!moved) { // a tap: one hit
+            key(LEFT, true);
+            releaseIn = 2;
+        }
+        attacking = false;
+    }
+
+    private static void letGo(Minecraft mc) {
+        if (!pressing) return;
+        pressing = false;
+        mc.mouseHandler.mouseGrabbed = false; // the cursor itself was never captured
+    }
+
+    private static void watchMove(Minecraft mc) {
+        if (Math.abs(mouseX(mc) - pressX) > 4.0D || Math.abs(mouseY(mc) - pressY) > 4.0D) moved = true;
+    }
+
+    private static void key(int button, boolean down) {
+        InputConstants.Key key = InputConstants.Type.MOUSE.getOrCreate(button);
+        KeyMapping.set(key, down);
+        if (down) KeyMapping.click(key);
+    }
+
+    /** Every client tick. */
+    public static void tick(Minecraft mc) {
+        if (mc.level == null || mc.player == null) open = false;
+        if (releaseIn > 0 && --releaseIn == 0 && !attacking) key(LEFT, false);
+        boolean active = active(mc);
+        if (active) {
+            if (pressing) {
+                watchMove(mc);
+                if (!attacking && !moved && ++pressTicks >= HOLD_TICKS) {
+                    attacking = true;
+                    key(LEFT, true);
+                }
+            } else if (mc.mouseHandler.isMouseGrabbed()) {
+                mc.mouseHandler.releaseMouse();
+            }
+        } else {
+            if (attacking) key(LEFT, false);
+            attacking = false;
+            letGo(mc);
+            if (freed && mc.level != null && mc.screen == null && mc.getOverlay() == null) mc.mouseHandler.grabMouse();
+        }
+        freed = active;
+    }
+}
