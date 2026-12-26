@@ -204,6 +204,7 @@ public final class ScreenShots {
             }
             case "expecting", "talents_end" -> {
                 cat.setFemale(true);
+                cat.setCatJob(com.kittytalents.work.CatJob.GUNSMITH); // shows its stock limit
                 cat.setKitten(name.equals("expecting") ? new net.minecraft.nbt.CompoundTag() : null, 272 * 20);
                 return new CatTalentScreen(new CatTalentMenu(0, inv, cat), inv, Component.literal("Talented Cat"));
             }

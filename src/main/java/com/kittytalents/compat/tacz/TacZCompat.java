@@ -341,6 +341,26 @@ public class TacZCompat {
         }
     }
 
+    public static boolean isGunsmithStockFull(TalentedCat cat) {
+        if (!isLoaded()) return false;
+        try {
+            return TacZGunsmith.isStockFull(cat);
+        } catch (Throwable t) {
+            warnGunsmith(t);
+            return false;
+        }
+    }
+
+    public static java.util.function.Predicate<ItemStack> gunsmithMaterials(TalentedCat cat) {
+        if (!isLoaded()) return s -> false;
+        try {
+            return TacZGunsmith.materials(cat);
+        } catch (Throwable t) {
+            warnGunsmith(t);
+            return s -> false;
+        }
+    }
+
     public static boolean craftSelectedGunsmithRecipe(TalentedCat cat) {
         if (!isLoaded()) return false;
         try {

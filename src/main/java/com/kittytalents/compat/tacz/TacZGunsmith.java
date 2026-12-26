@@ -12,5 +12,7 @@ final class TacZGunsmith {
     public static boolean isAllowedGunsmithOutput(ItemStack output, int catLevel) { return false; }
     public static List<Identifier> getAvailableRecipes(net.minecraft.world.level.Level level, int catLevel) { return List.of(); }
     public static boolean canCraftSelectedRecipe(TalentedCat cat) { return false; }
+    public static boolean isStockFull(TalentedCat cat) { return false; }
+    public static java.util.function.Predicate<ItemStack> materials(TalentedCat cat) { return s -> false; }
     public static boolean craftSelectedRecipe(TalentedCat cat) { return false; }
 }
