@@ -425,7 +425,7 @@ public class ForgeEvents {
         List<TalentedCat> followers = new java.util.ArrayList<>();
         for (net.minecraft.world.entity.Entity entity : fromLevel.getAllEntities()) {
             if (entity instanceof TalentedCat cat && cat.isAlive() && !cat.isIncapacitated() && !cat.isOrderedToSit()
-                    && !cat.isTwined() && !cat.isPassenger() && cat.isPrimaryOwner(player)
+                    && !cat.isTwined() && !cat.isPassenger() && !cat.isChangingDimension() && cat.isPrimaryOwner(player)
                     // 5.1.1: the mode says whether it follows. The old list (Follow, Guard, Tactical, Aggressive) left
                     // Support cats and add-on follow modes behind, and pulled Guard and Aggressive cats off their posts.
                     && cat.getCatMode().followsOwner()) {

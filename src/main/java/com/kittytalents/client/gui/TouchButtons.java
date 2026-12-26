@@ -4,7 +4,6 @@ import com.kittytalents.client.gui.theme.KTButton;
 import com.kittytalents.client.gui.theme.KTText;
 import com.kittytalents.client.gui.theme.KTTheme;
 import com.kittytalents.config.KittyTalentsClientConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -14,7 +13,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-/** The small paw button in the player's inventory that opens {@link TouchPadScreen}. */
+/** The small paw button in the player's inventory that opens and closes the {@link PawPanel}. */
 @net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TouchButtons {
     private TouchButtons() {}
@@ -26,6 +25,12 @@ public final class TouchButtons {
         event.addListener(new Paw((AbstractContainerScreen<?>) event.getScreen()));
     }
 
+    /** Before vanilla, which would capture the mouse again. */
+    @SubscribeEvent
+    public static void onMouseButton(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre event) {
+        if (PawPanel.mouse(event.getButton(), event.getAction() != org.lwjgl.glfw.GLFW.GLFW_RELEASE)) event.setCanceled(true);
+    }
+
     private static final class Paw extends KTButton {
         /** Four toes and a pad: x, y, width, height. */
         private static final int[][] PAW = {{0, 4, 2, 3}, {3, 1, 2, 3}, {7, 1, 2, 3}, {10, 4, 2, 3}, {4, 6, 4, 1}, {3, 7, 6, 3}, {2, 9, 8, 2}};
@@ -34,7 +39,7 @@ public final class TouchButtons {
         Paw(AbstractContainerScreen<?> screen) {
             super(0, 0, 18, 18, Component.empty(), b -> {
                 screen.onClose(); // drops what the cursor holds back into the inventory
-                Minecraft.getInstance().setScreen(new TouchPadScreen(com.kittytalents.client.twine.ClientTwineState.activeCat(Minecraft.getInstance())));
+                PawPanel.toggle();
             });
             this.screen = screen;
             tip(KTText.t("touch.open", "Kitty Talents buttons"));

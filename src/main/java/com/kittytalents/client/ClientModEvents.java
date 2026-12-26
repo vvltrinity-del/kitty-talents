@@ -76,6 +76,8 @@ public class ClientModEvents {
                 com.kittytalents.client.hud.CompanionHud.INSTANCE);
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "twine_hud"),
                 com.kittytalents.client.hud.TwineHud.INSTANCE);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(KittyTalents.MODID, "paw_panel"),
+                (g, delta) -> com.kittytalents.client.gui.PawPanel.render(g, delta.getGameTimeDeltaPartialTick(true)));
     }
 
     @SubscribeEvent

@@ -58,6 +58,13 @@ neoForge {
             systemProperty 'kittytalents.twineShot', project.file('run-render/twine').absolutePath
             programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // The 6.1.3 playtest's findings in a real client (far call, creative flight, paw panel); logs PASS or FAIL and quits.
+        playtestShot {
+            client()
+            gameDirectory = project.file('run-render')
+            systemProperty 'kittytalents.playtestShot', project.file('run-render/playtest').absolutePath
+            programArguments.addAll '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         // Films the Twine animation tick by tick; writes run-render/morph and quits.
         morphShot {
             client()
