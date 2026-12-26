@@ -16,7 +16,7 @@ public final class TouchButtons {
     public static void onScreenInit(net.neoforged.neoforge.client.event.ScreenEvent.Init.Post event) {
         var opened = event.getScreen();
         if (!(opened instanceof InventoryScreen || opened instanceof CreativeModeInventoryScreen)) return;
-        if (!KittyTalentsClientConfig.SPEC.isLoaded() || !KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get()) return;
+        if (!KittyTalentsClientConfig.isPawButtonOn()) return;
         event.addListener(new Paw((AbstractContainerScreen<?>) opened));
     }
 
@@ -35,10 +35,10 @@ public final class TouchButtons {
             place();
         }
 
-        /** Right of the recipe book button; the creative inventory has no room inside, so left of its frame. */
+        /** Right of the recipe book button; the creative inventory has no room inside, so left of its first tab. */
         private void place() {
             boolean creative = screen instanceof CreativeModeInventoryScreen;
-            setPosition(screen.leftPos + (creative ? -22 : 128), screen.topPos + (creative ? 4 : 61));
+            setPosition(screen.leftPos + (creative ? -20 : 128), screen.topPos + (creative ? -23 : 61));
         }
 
         /** The recipe book moves the inventory sideways. */

@@ -59,7 +59,7 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
 - **Jobs** (Work mode): Farmer, Lumberjack, Miner, Rancher, Courier, Sorter, Fisher and Collector.
   A job only runs while the cat is clocked in.
 - **Kittens take time:** about five minutes, bred or from the Kitten Incubator (`kittenSeconds`, `incubatorSeconds` in the config).
-- **Touchscreens:** the paw button in the inventory opens a small panel of tap buttons for everything that needs a key. You can keep moving while it is open.
+- **Touchscreens:** on phones (Android launchers such as Mojo Launcher), the paw button in the inventory opens a small panel of tap buttons for everything that needs a key. You can keep moving while it is open.
 - **Production tiers:** Standard, Coal, Copper, Iron, Gold, Lapis, Redstone, Emerald, Diamond and Netherite. Breeding two
   cats of the same tier gives the next tier. Higher tiers are tougher and hit harder.
 - **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
