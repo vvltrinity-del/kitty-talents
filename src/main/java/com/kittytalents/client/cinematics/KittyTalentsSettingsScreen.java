@@ -38,11 +38,16 @@ public final class KittyTalentsSettingsScreen extends Screen {
             KittyTalentsClientConfig.save();
             init();
         });
-        addToggle(x1 + 82, y, 62, "Paw", KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get(), () -> {
-            KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.set(!KittyTalentsClientConfig.SHOW_TOUCH_BUTTON.get());
+        var paw = addToggle(x1 + 82, y, 62, "Paw", KittyTalentsClientConfig.isPawButtonOn(), () -> {
+            KittyTalentsClientConfig.PAW_BUTTON.set(KittyTalentsClientConfig.PAW_BUTTON.get().next());
+            if (!KittyTalentsClientConfig.isPawButtonOn()) com.kittytalents.client.gui.PawPanel.close(); // nothing would close it any more
             KittyTalentsClientConfig.save();
             init();
-        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Paw button in the inventory: tap buttons for everything that needs a key")));
+        });
+        paw.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Paw button in the inventory: tap buttons for everything that needs a key. Auto: only on phones (Android launchers)")));
+        if (KittyTalentsClientConfig.PAW_BUTTON.get() == KittyTalentsClientConfig.PawButton.AUTO) {
+            paw.setMessage(Component.literal("Paw: ").append(Component.literal("Auto").withStyle(ChatFormatting.AQUA)));
+        }
         addToggle(x1 + 148, y, fullW - 148, "Cinematics", KittyTalentsClientConfig.CINEMATICS_MASTER.get(), () -> {
             KittyTalentsClientConfig.enableAllCinematicsLive(!KittyTalentsClientConfig.CINEMATICS_MASTER.get());
             init();
