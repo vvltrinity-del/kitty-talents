@@ -216,10 +216,14 @@ public final class ScreenShots {
                 return null;
             }
             case "inventory", "inventory_creative" -> {
+                com.kittytalents.config.KittyTalentsClientConfig.PAW_BUTTON.set(com.kittytalents.config.KittyTalentsClientConfig.PawButton.ON);
                 mc.gameMode.setLocalMode(name.equals("inventory") ? net.minecraft.world.level.GameType.SURVIVAL : net.minecraft.world.level.GameType.CREATIVE);
                 return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player);
             }
-            case "settings" -> { return new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null); }
+            case "settings" -> {
+                com.kittytalents.config.KittyTalentsClientConfig.PAW_BUTTON.set(com.kittytalents.config.KittyTalentsClientConfig.PawButton.AUTO);
+                return new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null);
+            }
             case "whistle" -> { return new com.kittytalents.client.gui.KittyWhistleScreen(); }
             case "pack" -> {
                 cat.setTalentLevel(Talents.KITTY_PACK, 5);
