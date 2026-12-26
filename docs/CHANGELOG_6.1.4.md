@@ -19,3 +19,7 @@ In testing, not released.
 - **Gunsmith:** it emptied its whole pack into the Work Station after each craft. Now only what it made goes there, and your gear
   stays in the pack.
 - **Catnip Milk:** the message for a cat that is still resting from Frenzy says its name instead of "%s".
+- **Paw menu on phones:** Android launchers hide their movement controls whenever the game lets go of the mouse, which the
+  open menu did. Now it stays captured there, and a tap on hotbar slot 1 to 9 presses the button with that number, so you can
+  move at the same time. Double tap a slot to press it again.
+- **Twine:** water around a swimming cat looked like clear air. It has the same blue as when you swim yourself.

@@ -163,9 +163,11 @@ public final class TwineInput {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.START) com.kittytalents.client.gui.PawPanel.readHotbar(Minecraft.getInstance());
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         TwineMorph.tick(mc);
+        TwineWater.tick(mc);
         com.kittytalents.client.gui.PawPanel.tick(mc);
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
@@ -378,6 +380,15 @@ public final class TwineInput {
             cat.setDeltaMovement(look.x * 1.45D, 0.25D, look.z * 1.45D);
             cat.hasImpulse = true;
         }
+    }
+
+    @SubscribeEvent
+    public static void onFog(net.minecraftforge.client.event.ViewportEvent.RenderFog event) {
+        if (event.getType() != net.minecraft.world.level.material.FogType.WATER) return;
+        float end = TwineWater.fogEnd(event.getFarPlaneDistance());
+        if (end == event.getFarPlaneDistance()) return;
+        event.setFarPlaneDistance(end);
+        event.setCanceled(true); // or the change is ignored
     }
 
     /** The sleeping body can rest inside a block or water; its view must not cover the cat's. */

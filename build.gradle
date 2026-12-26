@@ -124,6 +124,13 @@ minecraft {
             property 'kittytalents.twineShot', project.file('run-render/twine').absolutePath
             args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
         }
+        // Water as the player and as a Twined cat see it; writes run-render/water and quits.
+        waterShot {
+            parent runs.client
+            workingDirectory project.file('run-render')
+            property 'kittytalents.waterShot', project.file('run-render/water').absolutePath
+            args '--quickPlaySingleplayer', 'render_world', '--width', '1280', '--height', '720'
+        }
         // Films the Twine animation tick by tick; writes run-render/morph and quits.
         morphShot {
             parent runs.client
