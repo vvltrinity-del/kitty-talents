@@ -129,10 +129,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         KTTheme.portrait(g, px, py, pw, ph);
         TalentedCat cat = portrait();
         if (cat != null) {
-            g.enableScissor(px + 4, py + 4, px + pw - 4, py + ph - 4);
-            int footX = px + pw / 2, footY = py + ph - 7;
-            CatPortrait.draw(g, footX, footY, 30, (float) footX - mouseX, (float) (footY - 20) - mouseY, cat);
-            g.disableScissor();
+            CatPortrait.inBox(g, px + 4, py + 4, pw - 8, ph - 8, mouseX, mouseY, cat);
         } else {
             g.drawCenteredString(font, "?", px + pw / 2, py + ph / 2 - 4, KTTheme.TEXT_DIM);
         }
@@ -226,7 +223,8 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
             tip = KTText.t("habitat.slot.upgrade.tip", "Productivity Upgrades (speed and yield) or a Smelter Upgrade (ingots instead of raw ore).");
         } else if (i == KittyHabitatBlockEntity.SLOT_FOOD_IN) {
             title = KTText.t("habitat.slot.food", "Food");
-            tip = KTText.t("habitat.slot.food.tip", "The worker eats from here whenever it has room for a meal. Fish, chicken and cat food all work.");
+            tip = KTText.t("habitat.slot.food.tip", "The worker eats from here, and producing uses it up: one food makes %s products for this tier, fewer the higher the tier. Fish, chicken and cat food all work.",
+                    habitat.getAssignedCatResourceTier().cyclesPerFood());
         } else if (i == KittyHabitatBlockEntity.SLOT_CATALYST_IN) {
             title = KTText.t("habitat.slot.catalyst", "Catalyst");
             tip = KTText.t("habitat.slot.catalyst.tip", "A Resource or Catnip Catalyst, or the catalyst a Habitat recipe asks for (see JEI).");

@@ -208,6 +208,8 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     private static final int MAX_HUNGER = 120, HUNGRY = 50;
 
     private int progress = 0;
+    /** How many more times it produces with the food it used last. */
+    private int supplyLeft = 0;
     /** Fractional progress from trait speed (5.0): progress gains step x speed per tick. */
     private float progressCarry = 0;
     /** Trait / bond / neighbour modifiers (5.0), refreshed every 100 ticks; lines are synced for the screen. */
@@ -217,7 +219,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
     private int totalCycles = 0;
     private int totalResources = 0;
     /** What the habitat is doing. Synced to open screens through {@link #dataAccess} (the text used to be server-only). */
-    public enum Status { IDLE, WORKING, PAUSED, PAUSED_REDSTONE, WORKER_DOWN, WORKER_STARVING, OUTPUT_FULL }
+    public enum Status { IDLE, WORKING, PAUSED, PAUSED_REDSTONE, WORKER_DOWN, WORKER_STARVING, OUTPUT_FULL, NO_SUPPLIES }
     private Status status = Status.IDLE;
 
     /** Stored FE the Habitat holds. */
@@ -294,6 +296,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             case WORKER_DOWN -> "Worker Incapacitated";
             case WORKER_STARVING -> "Worker Starving (<20 Hunger)";
             case OUTPUT_FULL -> "Output Full";
+            case NO_SUPPLIES -> "Needs Food";
         };
     }
 
@@ -684,6 +687,16 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             return;
         }
 
+        // Producing uses up food from the supplies, more of it the higher the tier.
+        if (habitat.supplyLeft <= 0) {
+            if (habitat.inventory.extractItem(SLOT_FOOD_IN, 1, false).isEmpty()) {
+                habitat.status = Status.NO_SUPPLIES;
+                return;
+            }
+            habitat.supplyLeft = habitat.assignedCatResourceTier.cyclesPerFood();
+        }
+        if (habitat.status == Status.NO_SUPPLIES) habitat.status = Status.WORKING;
+
         // 5.0: trait, bond and neighbour modifiers (cached; staggered by position so a colony doesn't refresh at once).
         if ((level.getGameTime() + (pos.asLong() & 0xFF)) % com.kittytalents.core.living.HabitatModifiers.REFRESH_TICKS == 0
                 || habitat.mods == com.kittytalents.core.living.HabitatModifiers.Mods.NONE && habitat.hasWorker() && level.getGameTime() % 20 == 0) {
@@ -715,6 +728,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         habitat.progress += whole;
         if (habitat.progress >= habitat.maxProgress) {
             habitat.progress = 0;
+            habitat.supplyLeft = Math.min(habitat.supplyLeft, habitat.assignedCatResourceTier.cyclesPerFood()) - 1;
             ItemStack made = habitat.cachedProducedItem.copy();
             if (habitat.mods.output() > 1.0F) { // Greedy: extra output, the fraction as a chance
                 float extra = made.getCount() * (habitat.mods.output() - 1.0F);
@@ -858,6 +872,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.put("Inventory", inventory.serializeNBT(registries));
         tag.putInt("Progress", progress);
+        tag.putInt("SupplyLeft", supplyLeft);
         tag.putInt("TotalCycles", totalCycles);
         tag.putInt("TotalResources", totalResources);
         tag.putBoolean("IsPaused", isPaused);
@@ -896,6 +911,7 @@ public class KittyHabitatBlockEntity extends BlockEntity {
             inventory.deserializeNBT(registries, invTag);
         }
         progress = tag.getInt("Progress");
+        supplyLeft = tag.getInt("SupplyLeft");
         totalCycles = tag.getInt("TotalCycles");
         totalResources = tag.getInt("TotalResources");
         isPaused = tag.getBoolean("IsPaused");

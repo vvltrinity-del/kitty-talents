@@ -61,11 +61,12 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
   A job only runs while the cat is clocked in.
 - **Production tiers:** Standard, Coal, Copper, Iron, Gold, Lapis, Redstone, Emerald, Diamond and Netherite. Breeding two
   cats of the same tier gives the next tier. Higher tiers are tougher and hit harder.
-- **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
+- **Kitty Habitat:** house a cat and it produces its tier's resource over time. That uses up food from
+  its supplies: one food makes 10 products for a Standard cat, one less with every tier, 1 for Netherite. Add catalysts, Productivity Upgrades,
   or the **Smelter Upgrade** (auto-smelts raw ores into ingots), and supply 40 FE/t (shown on the Habitat energy bar)
   for double speed. Personality and bond affect output.
 - **Kittens take time:** about five minutes, bred or from the Kitten Incubator (`kittenSeconds`, `incubatorSeconds` in the config).
-- **Touchscreens:** the paw button in the inventory opens tap buttons for everything that needs a key.
+- **Touchscreens:** on phones (Android launchers such as Mojo Launcher), the paw button in the inventory opens a small panel of tap buttons for everything that needs a key. You can keep moving while it is open.
 - **Nekomata:** feed Spirit Catnip to a parent before breeding for a guaranteed two-tailed Nekomata kitten with circling spirit fire.
 
 ## Living cats
@@ -133,6 +134,6 @@ own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.c
 
 ## Installing
 
-Build with `./gradlew build` (JDK 21; the optional mods it compiles against download by themselves) and put `build/libs/kittytalents-neoforge-1.21.1-6.1.3.jar` in your `mods` folder with
+Build with `./gradlew build` (JDK 21; the optional mods it compiles against download by themselves) and put `build/libs/kittytalents-neoforge-1.21.1-6.1.4.jar` in your `mods` folder with
 NeoForge 21.1 for Minecraft 1.21.1. Server and clients must run the same build. Do not open a 1.20.1 world with it.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

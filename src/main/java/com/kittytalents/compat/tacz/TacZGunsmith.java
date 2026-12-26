@@ -89,15 +89,40 @@ public class TacZGunsmith {
             }
         }
 
-        // Something it makes already lies in the station, the pack or a linked output: it makes more of that. So a sample
-        // tells it what to make, and it doesn't turn all material into every kind of ammo.
-        List<GunSmithTableRecipe> allowed = new ArrayList<>();
-        for (GunSmithTableRecipe recipe : all.values()) if (isAllowedGunsmithOutput(recipe.getOutput(), level)) allowed.add(recipe);
-        List<GunSmithTableRecipe> sampled = allowed.stream().filter(r -> stockOf(cat, r.getOutput()) > 0).toList();
-        for (GunSmithTableRecipe recipe : sampled.isEmpty() ? allowed : sampled) {
+        for (GunSmithTableRecipe recipe : choices(cat, all)) {
             if (belowTarget(cat, recipe) && hasIngredientsAvailable(cat, recipe)) return recipe;
         }
         return null;
+    }
+
+    /**
+     * What it may make now. Something it makes already lies in the station, the pack or a linked output: it makes more of
+     * that. So a sample tells it what to make, and it doesn't turn all material into every kind of ammo.
+     */
+    private static List<GunSmithTableRecipe> choices(TalentedCat cat, Map<ResourceLocation, GunSmithTableRecipe> all) {
+        int level = cat.getCatLevel();
+        String selectedId = cat.getJobData().getSelectedRecipeId();
+        GunSmithTableRecipe selected = selectedId == null || selectedId.isEmpty() ? null : all.get(ResourceLocation.tryParse(selectedId));
+        if (selected != null && isAllowedGunsmithOutput(selected.getOutput(), level)) return List.of(selected);
+        List<GunSmithTableRecipe> allowed = new ArrayList<>();
+        for (GunSmithTableRecipe recipe : all.values()) if (isAllowedGunsmithOutput(recipe.getOutput(), level)) allowed.add(recipe);
+        List<GunSmithTableRecipe> sampled = allowed.stream().filter(r -> stockOf(cat, r.getOutput()) > 0).toList();
+        return sampled.isEmpty() ? allowed : sampled;
+    }
+
+    /** It has as much as its owner wants of everything it makes. */
+    public static boolean isStockFull(TalentedCat cat) {
+        List<GunSmithTableRecipe> choices = choices(cat, allRecipes(cat.level()));
+        return !choices.isEmpty() && choices.stream().noneMatch(r -> belowTarget(cat, r));
+    }
+
+    /** What goes into the things it may make now. */
+    public static java.util.function.Predicate<ItemStack> materials(TalentedCat cat) {
+        List<Ingredient> used = new ArrayList<>();
+        for (GunSmithTableRecipe recipe : choices(cat, allRecipes(cat.level()))) {
+            if (recipe.getInputs() != null) for (GunSmithTableIngredient in : recipe.getInputs()) used.add(in.getIngredient());
+        }
+        return s -> used.stream().anyMatch(i -> i.test(s));
     }
 
     private static boolean belowTarget(TalentedCat cat, GunSmithTableRecipe recipe) {
@@ -151,13 +176,10 @@ public class TacZGunsmith {
             }
         }
 
-        ItemStack result = recipe.getOutput().copy();
-        // If output is ammo and ammoPouch has space, or deposit into pack
-        ItemStack rem = cat.getCatPack().addItem(result);
-        if (!rem.isEmpty()) {
-            cat.spawnAtLocation(rem);
-        }
-        WorkInventoryHelper.depositPackToStationOrOutputs(cat, null);
+        // Only what it made leaves for the station: the pack may hold the owner's own things.
+        ItemStack rem = WorkInventoryHelper.insertIntoDepot(cat, recipe.getOutput().copy());
+        if (!rem.isEmpty()) rem = cat.getCatPack().addItem(rem);
+        if (!rem.isEmpty()) cat.spawnAtLocation(rem);
         return true;
     }
 

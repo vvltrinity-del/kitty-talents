@@ -423,9 +423,15 @@ public class ForgeEvents {
     public static List<net.minecraft.world.entity.Entity> bringFollowers(net.minecraft.server.level.ServerPlayer player, ServerLevel fromLevel, ServerLevel toLevel) {
         // Collect first: changing dimension removes the cat from the level being iterated.
         List<TalentedCat> followers = new java.util.ArrayList<>();
+        java.util.UUID onHead = null;
         for (net.minecraft.world.entity.Entity entity : fromLevel.getAllEntities()) {
+            if (entity instanceof TalentedCat carried && carried.isAlive() && carried.isCarriedBy(player)) { // whatever its mode, downed too
+                onHead = carried.getUUID();
+                followers.add(carried);
+                continue;
+            }
             if (entity instanceof TalentedCat cat && cat.isAlive() && !cat.isIncapacitated() && !cat.isOrderedToSit()
-                    && !cat.isTwined() && !cat.isPassenger() && cat.isPrimaryOwner(player)
+                    && !cat.isTwined() && !cat.isPassenger() && !cat.isChangingDimension() && cat.isPrimaryOwner(player)
                     // 5.1.1: the mode says whether it follows. The old list (Follow, Guard, Tactical, Aggressive) left
                     // Support cats and add-on follow modes behind, and pulled Guard and Aggressive cats off their posts.
                     && cat.getCatMode().followsOwner()) {
@@ -437,6 +443,7 @@ public class ForgeEvents {
         for (TalentedCat cat : followers) {
             net.minecraft.world.entity.Entity copy = com.kittytalents.util.CatTeleport.moveTo(cat, toLevel, arrival);
             if (copy != null) moved.add(copy);
+            if (copy instanceof TalentedCat c && c.getUUID().equals(onHead)) c.carry(player);
         }
         return moved;
     }

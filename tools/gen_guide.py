@@ -53,6 +53,7 @@ ITEM_INFO = {
     "tuna_bowl": ("Food & treats", "Cat food."),
     "premium_feast": ("Food & treats", "The most filling cat meal."),
     "deep_fried_chicken": ("Food & treats", "Food for players, cats and Food Bowls (nutrition 8, +27 cat hunger)."),
+    "deep_fried_chicken_bucket": ("Food & treats", "Six servings of Deep Fried Chicken in one slot, for you or (by hand) your cats; the bucket comes back."),
     "chicken_and_rice": ("Food & treats", "The best meal: Deep Fried Chicken + Steamed Rice Bowl. Nutrition 15, +50 cat hunger; the bowl comes back."),
     "base_pin": ("Tools", "Marks out bases (right-click two corners), gives cats guard posts (sneak-click a cat, then a block), and opens the base menu (right-click the air)."),
     "rice_grain": ("Food & treats", "From the Rice Mill."),
@@ -550,7 +551,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 </ol>
 {jobs_table()}
 <h3>Production tiers and the Habitat</h3>
-<p>Every cat has a production tier. A tier treat raises it one step (Coal Cat Treat turns a Standard cat into a Coal cat, and so on). Higher tiers are tougher and hit harder, and two cats of the same tier breed a kitten of the next tier. A cat housed in a <b>Kitty Habitat</b> (use the clipboard on the Habitat) produces its tier's resource over time; <b>Productivity Upgrades</b> (up to 4 per Habitat) speed it up.</p>
+<p>Every cat has a production tier. A tier treat raises it one step (Coal Cat Treat turns a Standard cat into a Coal cat, and so on). Higher tiers are tougher and hit harder, and two cats of the same tier breed a kitten of the next tier. A cat housed in a <b>Kitty Habitat</b> (use the clipboard on the Habitat) produces its tier's resource over time and uses up food from its supplies: one food makes 10 products for a Standard cat, one less with every tier, and 1 for Netherite. <b>Productivity Upgrades</b> (up to 4 per Habitat) speed it up.</p>
 {simple_rows(tier_rows, ["Tier", "Habitat output"])}
 <h3>Personality and bond in the Habitat</h3>
 <p>A housed cat's trait changes how it works, and its neighbours matter, so plan the layout of your colony. The Habitat screen shows the total speed next to the cycle count; hover it for the list.</p>
@@ -604,7 +605,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
   <div class="card"><h4>Skin packs</h4><p>A skin is a JSON file in <code>data/&lt;pack&gt;/kittytalents/skins/</code> plus a texture in a resource pack.</p></div>
   <div class="card"><h4>Offline owners</h4><p>Cats don't get hungry while their owner is offline, including cats housed in Habitats, which keep producing.</p></div>
   <div class="card"><h4>Server config</h4><p><code>kittytalents-common.toml</code>: max level, friendly fire, immortal cats, worker block breaking, Rancher culling, cat guns (<code>armoryRankForGuns</code>), <code>kittenSeconds</code> and <code>incubatorSeconds</code>.</p></div>
-  <div class="card"><h4>Touchscreens</h4><p>The small paw button in your inventory opens tap buttons for everything that needs a key: Whistle, Emotes, Twine, Curios, and while Twined your cat's abilities, Dodge and Untwine. Lists scroll by dragging. Turn the paw off in the mod's settings.</p></div>
+  <div class="card"><h4>Touchscreens</h4><p>On phones (Android launchers such as Mojo Launcher), the small paw button in your inventory opens tap buttons for everything that needs a key: Whistle, Emotes, Twine, Curios, and while Twined your cat's abilities, Dodge and Untwine. Lists scroll by dragging. Turn the paw off in the mod's settings.</p></div>
   <div class="card"><h4>Compatibility</h4><p>TacZ (guns, Gunsmith job), Apotheosis, Curios, Jade, JEI (Habitat output and breeding pages), Farmer's Delight (rice, slices and meals for cats; a cooking-pot Chicken and Rice). The KittyTalentsCompat addon adds Lootr, PlayerRevive and Sophisticated Backpacks.</p></div>
 </div>
 </section>

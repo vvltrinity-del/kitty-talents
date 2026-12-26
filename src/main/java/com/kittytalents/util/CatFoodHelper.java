@@ -33,6 +33,8 @@ public class CatFoodHelper {
 
     public static boolean isEdibleByCat(ItemStack stack, TalentedCat cat) {
         if (stack.isEmpty()) return false;
+        // Whoever asks here uses up one whole item per meal; the bucket holds six.
+        if (stack.getItem() instanceof com.kittytalents.item.ChickenBucketItem) return false;
 
         // Custom mod foods
         if (stack.getItem() instanceof CatFoodItem) return true;

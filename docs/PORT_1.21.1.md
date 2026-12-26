@@ -9,7 +9,7 @@ cinematics and the Producer Stick are the same; the code underneath uses the Neo
 ## Build and run
 
 ```
-JAVA_HOME=<JDK 21> ./gradlew build        # build/libs/kittytalents-neoforge-1.21.1-6.1.3.jar
+JAVA_HOME=<JDK 21> ./gradlew build        # build/libs/kittytalents-neoforge-1.21.1-6.1.4.jar
 tools/run_gametests.sh                    # GameTests; -PwithCompat also loads the optional mods
 ./gradlew runClient                       # dev client
 ./gradlew runRenderMatrix -PrenderMods    # pictures of the cat looks (needs a save run-render/saves/render_world)

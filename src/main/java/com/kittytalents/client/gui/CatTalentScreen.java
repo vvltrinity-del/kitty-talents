@@ -101,13 +101,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
 
     /** The live cat model, following the mouse, sized to fill and clipped to the given box. */
     public void drawCat(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {
-        // Scale is pixels per block; a cat is ~0.7 tall and ~1 long side-on.
-        int scale = (int) Math.min(h * 1.1F, w * 0.8F);
-        int footX = x + w / 2, footY = y + h - Math.max(6, h / 7);
-        g.enableScissor(x, y, x + w, y + h);
-        CatPortrait.draw(g, footX, footY, scale,
-                (float) footX - mouseX, (float) (footY - scale) - mouseY, cat);
-        g.disableScissor();
+        CatPortrait.inBox(g, x, y, w, h, mouseX, mouseY, cat);
     }
 
     // ------------------------------------------------------------------ refresh hooks (ClientPacketHandlers)
@@ -134,7 +128,7 @@ public class CatTalentScreen extends AbstractContainerScreen<CatTalentMenu> {
 
     /** Everything the tabs draw as widgets that the server syncs through entity data. */
     private int syncedState() {
-        return java.util.Objects.hash(cat.getCatMode(), cat.getCatJob(), cat.isClockedIn(), cat.isOrderedToSit(),
+        return java.util.Objects.hash(cat.getCatMode(), cat.getCatJob(), cat.getStockLimit(), cat.isClockedIn(), cat.isOrderedToSit(),
                 cat.getSkin(), cat.getCollarColor(), cat.isCosmeticsVisible(), cat.getName().getString(),
                 cat.getSkillPoints(), cat.getCatLevel(), cat.isDireAwakened(), cat.getProductionTier(),
                 cat.getTrustedPlayers().keySet());

@@ -57,6 +57,16 @@ public final class SkyFlight {
         }
     }
 
+    /** Creative flight (player in creative mode, double jump): a player's own creative flying speed. */
+    public static float creativeAcceleration(TalentedCat cat) {
+        return cat.isSprinting() ? 0.1F : 0.05F;
+    }
+
+    /** Creative flight: jump rises, sneak sinks, neither hovers. */
+    public static double creativeRise(TalentedCat cat, boolean jumpHeld) {
+        return ((jumpHeld ? 1 : 0) - (cat.isShiftKeyDown() ? 1 : 0)) * 0.15D;
+    }
+
     /** AI cats: a gentle glide on real drops only (not jumps or pounce arcs). Never adds horizontal speed. */
     public static void aiGlide(TalentedCat cat) {
         int rank = cat.getTalentLevel(Talents.SKY_FELINE);

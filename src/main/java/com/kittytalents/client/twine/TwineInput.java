@@ -50,14 +50,18 @@ public final class TwineInput {
     public static KeyMapping KEY_EMOTE;
     /** No default key. Opens the wheel of a whistle that is carried or worn. */
     public static KeyMapping KEY_WHISTLE;
+    /** See {@link com.kittytalents.core.HandsFree}. */
+    public static KeyMapping KEY_CARRY, KEY_TRACKER, KEY_ORB, KEY_TREATS, KEY_CLIPBOARD;
 
     // Client-side repeat guards (the server has its own cooldowns)
     private static int dodgeCooldown = 0;
     private static int synergyCooldown = 0;
     private static int pounceCooldown = 0;
+    private static final com.kittytalents.util.DoubleTap JUMP_TAPS = new com.kittytalents.util.DoubleTap();
+    private static int flightTicks;
 
     /** What the touch pad can press. The next client tick handles a tap like the key. */
-    public enum Tap { TWINE, UNTWINE, DODGE, SYNERGY, ABILITY_1, ABILITY_2, ABILITY_3, ULTIMATE, RELOAD }
+    public enum Tap { TWINE, UNTWINE, DODGE, SYNERGY, ABILITY_1, ABILITY_2, ABILITY_3, ULTIMATE, RELOAD, FLY, CARRY, TRACKER, ORB, TREATS, CLIPBOARD }
     private static final java.util.Set<Tap> TAPPED = java.util.EnumSet.noneOf(Tap.class);
 
     public static void tap(Tap tap) {
@@ -75,8 +79,9 @@ public final class TwineInput {
         synergyCooldown = 0;
         pounceCooldown = 0;
         TAPPED.clear();
+        JUMP_TAPS.reset();
         // Keys pressed before the session would all fire at its start (an old Untwine even ended it).
-        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_CARRY, KEY_TRACKER, KEY_ORB, KEY_TREATS, KEY_CLIPBOARD}) {
             while (pressed(k)) { }
         }
     }
@@ -110,7 +115,12 @@ public final class TwineInput {
         KEY_ULTIMATE = key("ultimate", GLFW.GLFW_KEY_R);
         KEY_EMOTE = key("emote", GLFW.GLFW_KEY_H);
         KEY_WHISTLE = key("whistle", InputConstants.UNKNOWN.getValue());
-        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE, KEY_WHISTLE}) {
+        KEY_CARRY = key("carry", GLFW.GLFW_KEY_K);
+        KEY_TRACKER = key("tracker", GLFW.GLFW_KEY_J);
+        KEY_ORB = key("orb", GLFW.GLFW_KEY_O);
+        KEY_TREATS = key("treats", GLFW.GLFW_KEY_Y);
+        KEY_CLIPBOARD = key("clipboard", GLFW.GLFW_KEY_I);
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE, KEY_WHISTLE, KEY_CARRY, KEY_TRACKER, KEY_ORB, KEY_TREATS, KEY_CLIPBOARD}) {
             event.register(k);
         }
         TwineCamera.registerFirstPersonModelGuard();
@@ -124,6 +134,13 @@ public final class TwineInput {
     public static void openWhistle(Minecraft mc) {
         if (hasWhistle(mc.player)) com.kittytalents.client.ClientModEvents.openWhistleScreen();
         else mc.player.displayClientMessage(Component.translatable("message.kittytalents.no_whistle").withStyle(ChatFormatting.YELLOW), true);
+    }
+
+    private static void handsFree(Minecraft mc, com.kittytalents.core.HandsFree.Kind kind) {
+        int cat = mc.crosshairPickEntity instanceof TalentedCat c ? c.getId() : -1;
+        var block = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && b.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? b : null;
+        PacketHandler.sendToServer(new com.kittytalents.network.PacketHandsFree(kind, cat, block == null ? null : block.getBlockPos(),
+                block == null ? net.minecraft.core.Direction.UP : block.getDirection()));
     }
 
     private static boolean hasWhistle(net.minecraft.world.entity.player.Player player) {
@@ -158,9 +175,16 @@ public final class TwineInput {
     }
 
     @SubscribeEvent
+    public static void onClientTickStart(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
+        com.kittytalents.client.gui.PawPanel.readHotbar(Minecraft.getInstance());
+    }
+
+    @SubscribeEvent
     public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         TwineMorph.tick(mc);
+        TwineWater.tick(mc);
+        com.kittytalents.client.gui.PawPanel.tick(mc);
         if (mc.level == null || mc.player == null) {
             ClientTwineState.endLocally(mc, false);
             return;
@@ -175,6 +199,13 @@ public final class TwineInput {
             if (mc.screen == null && pressed(KEY_WHISTLE)) {
                 openWhistle(mc);
                 return;
+            }
+            if (mc.screen == null) {
+                if (pressed(KEY_CARRY, Tap.CARRY)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.CARRY);
+                if (pressed(KEY_TRACKER, Tap.TRACKER)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.TRACKER);
+                if (pressed(KEY_ORB, Tap.ORB)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.ORB);
+                if (pressed(KEY_TREATS, Tap.TREATS)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.TREATS);
+                if (pressed(KEY_CLIPBOARD, Tap.CLIPBOARD)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.CLIPBOARD);
             }
             if (pressed(KEY_TWINE, Tap.TWINE)) {
                 if (mc.crosshairPickEntity instanceof TalentedCat targetCat) {
@@ -242,6 +273,7 @@ public final class TwineInput {
         cat.xxa = strafe;
         cat.zza = forward;
 
+        creativeFlight(mc, cat, jump);
         predictJump(cat, jump);
         predictPounce(cat, pounce);
         handleDodge(mc, cat, forward, strafe);
@@ -263,10 +295,22 @@ public final class TwineInput {
         TwineCamera.resetPlayerMouseBaseline(mc);
     }
 
+    /** In creative mode a double jump starts and stops flying, and so does landing. */
+    private static void creativeFlight(Minecraft mc, TalentedCat cat, boolean jump) {
+        boolean toggle = JUMP_TAPS.tick(jump) | TAPPED.remove(Tap.FLY);
+        boolean was = cat.isTwineFlying(), fly = was;
+        flightTicks = was ? flightTicks + 1 : 0;
+        if (toggle) fly = !fly;
+        if (!mc.player.isCreative() || was && flightTicks > 5 && cat.onGround()) fly = false;
+        if (fly == was) return;
+        cat.setTwineFlying(fly);
+        PacketHandler.sendToServer(new PacketTwineAction(cat.getId(), PacketTwineAction.ActionType.FLY, fly ? 1.0F : 0.0F));
+    }
+
     /** Local jump / flight / wall-leap prediction (mirrors PacketTwineInput on the server). */
     private static void predictJump(TalentedCat cat, boolean jump) {
         cat.setTwineJump(jump); // Sky Feline climb/glide runs in TalentedCat#travel, same as on the server
-        if (!jump || cat.getTalentLevel(Talents.SKY_FELINE) > 0) return;
+        if (!jump || cat.isTwineFlying() || cat.getTalentLevel(Talents.SKY_FELINE) > 0) return;
         if (cat.getTalentLevel(Talents.FELINE_AGILITY) >= 3 && !cat.onGround() && cat.horizontalCollision) {
             Vec3 motion = cat.getDeltaMovement();
             cat.setDeltaMovement(-motion.x * 0.5D, 0.45D, -motion.z * 0.5D);
@@ -359,6 +403,15 @@ public final class TwineInput {
             cat.setDeltaMovement(look.x * 1.45D, 0.25D, look.z * 1.45D);
             cat.hasImpulse = true;
         }
+    }
+
+    @SubscribeEvent
+    public static void onFog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
+        if (event.getType() != net.minecraft.world.level.material.FogType.WATER) return;
+        float end = TwineWater.fogEnd(event.getFarPlaneDistance());
+        if (end == event.getFarPlaneDistance()) return;
+        event.setFarPlaneDistance(end);
+        event.setCanceled(true); // or the change is ignored
     }
 
     /** The sleeping body can rest inside a block or water; its view must not cover the cat's. */

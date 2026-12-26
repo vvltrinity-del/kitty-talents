@@ -29,12 +29,13 @@ public class EmptyLocatorOrbItem extends Item {
                 ItemStack boundOrb = new ItemStack(ModItems.FELINE_LOCATOR_ORB.get());
                 FelineLocatorOrbItem.bindCat(boundOrb, cat);
 
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
-                }
-
+                // First the new orb, then the old one: an emptied hand slot takes the orb, and the game clears it after the click.
                 if (!player.getInventory().add(boundOrb)) {
                     player.drop(boundOrb, false);
+                }
+
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
                 }
 
                 player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 1.2F);

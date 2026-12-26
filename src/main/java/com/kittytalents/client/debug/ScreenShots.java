@@ -203,6 +203,7 @@ public final class ScreenShots {
             }
             case "expecting", "talents_end" -> {
                 cat.setFemale(true);
+                cat.setCatJob(com.kittytalents.work.CatJob.GUNSMITH); // shows its stock limit
                 cat.setKitten(name.equals("expecting") ? new net.minecraft.nbt.CompoundTag() : null, 272 * 20);
                 return new CatTalentScreen(new CatTalentMenu(0, inv, cat), inv, Component.literal("Talented Cat"));
             }
@@ -210,13 +211,20 @@ public final class ScreenShots {
                 var menu = com.kittytalents.inventory.CatPackMenu.pouch(0, inv, cat);
                 return new com.kittytalents.client.gui.CatPackScreen(menu, inv, Component.literal("Mittens's Ammo Pouch"));
             }
-            case "touch" -> { return new com.kittytalents.client.gui.TouchPadScreen(null); }
-            case "touch_twined" -> { return new com.kittytalents.client.gui.TouchPadScreen(cat); }
+            case "touch", "touch_twined" -> {
+                com.kittytalents.client.gui.PawPanel.preview = name.equals("touch") ? null : cat;
+                if (!com.kittytalents.client.gui.PawPanel.isOpen()) com.kittytalents.client.gui.PawPanel.toggle();
+                return null;
+            }
             case "inventory", "inventory_creative" -> {
+                com.kittytalents.config.KittyTalentsClientConfig.PAW_BUTTON.set(com.kittytalents.config.KittyTalentsClientConfig.PawButton.ON);
                 mc.gameMode.setLocalMode(name.equals("inventory") ? net.minecraft.world.level.GameType.SURVIVAL : net.minecraft.world.level.GameType.CREATIVE);
                 return new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player);
             }
-            case "settings" -> { return new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null); }
+            case "settings" -> {
+                com.kittytalents.config.KittyTalentsClientConfig.PAW_BUTTON.set(com.kittytalents.config.KittyTalentsClientConfig.PawButton.AUTO);
+                return new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null);
+            }
             case "whistle" -> { return new com.kittytalents.client.gui.KittyWhistleScreen(); }
             case "pack" -> {
                 cat.setTalentLevel(Talents.KITTY_PACK, 5);
