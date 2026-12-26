@@ -19,3 +19,4 @@ In testing, not released.
 - **Twine:** the cat's claw and pounce follow the server's PvP and team rules.
 - **Gunsmith:** it emptied its whole pack into the Work Station after each craft. Now only what it made goes there, and your gear
   stays in the pack.
+- **Catnip Milk:** the message for a cat that is still resting from Frenzy says its name instead of "%s".
