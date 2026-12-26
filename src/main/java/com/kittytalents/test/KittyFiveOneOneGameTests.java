@@ -200,6 +200,7 @@ public class KittyFiveOneOneGameTests {
     public static void testHabitatMakesRecipeExtras(GameTestHelper h) {
         var be = habitat(h, new BlockPos(2, 2, 2));
         be.assignWorker(UUID.randomUUID(), "Tester", CatVariant.TABBY, ProductionTier.STANDARD, 10, false, "");
+        be.getInventory().setStackInSlot(KittyHabitatBlockEntity.SLOT_FOOD_IN, new ItemStack(Items.COOKED_COD, 16)); // producing uses it up
         for (int s = 0; s <= 3; s++) be.getInventory().setStackInSlot(s, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_1.get()));
         be.getInventory().setStackInSlot(SLOT_CATALYST_IN, new ItemStack(ModItems.CATNIP_CATALYST.get()));
         for (int i = 0; i < 50; i++) be.getEnergyStorage().receiveEnergy(400, false);

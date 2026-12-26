@@ -62,7 +62,8 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
 - **Touchscreens:** on phones (Android launchers such as Mojo Launcher), the paw button in the inventory opens a small panel of tap buttons for everything that needs a key. You can keep moving while it is open.
 - **Production tiers:** Standard, Coal, Copper, Iron, Gold, Lapis, Redstone, Emerald, Diamond and Netherite. Breeding two
   cats of the same tier gives the next tier. Higher tiers are tougher and hit harder.
-- **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
+- **Kitty Habitat:** house a cat and it produces its tier's resource over time. That uses up food from
+  its supplies: one food makes 10 products for a Standard cat, one less with every tier, 1 for Netherite. Add catalysts, Productivity Upgrades,
   or the **Smelter Upgrade** (auto-smelts raw ores into ingots). Personality and bond affect output.
 - **Nekomata:** feed Spirit Catnip to a parent before breeding for a guaranteed two-tailed Nekomata kitten with circling spirit fire.
 

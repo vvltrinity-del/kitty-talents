@@ -18,6 +18,7 @@
     "client.CameraMixin",
     "client.ScreenEffectRendererMixin",
     "client.WaterFogMixin",
+    "client.InventoryScreenMixin",
     "client.HandRendererMixin",
     "client.LivingEntityRendererMixin"
   ],

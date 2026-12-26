@@ -1413,6 +1413,98 @@ public class KittyBugHuntGameTests {
         });
     }
 
+    /** Producing uses food, more for a higher tier, and makes no more of the better things. */
+    @KTGameTest(template = "empty", timeoutTicks = 40)
+    public static void testHabitatUsesFoodByTier(GameTestHelper h) {
+        int[] left = new int[2];
+        var tiers = List.of(com.kittytalents.entity.ProductionTier.STANDARD, com.kittytalents.entity.ProductionTier.NETHERITE);
+        for (int t = 0; t < 2; t++) {
+            BlockPos at = new BlockPos(2 + 3 * t, 2, 2);
+            h.setBlock(at, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get());
+            var be = h.getBlockEntity(at, com.kittytalents.block.KittyHabitatBlockEntity.class);
+            TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), at.above());
+            c.setHunger(120); // so that it is not the worker who eats
+            be.assignWorker(c.getUUID(), "Worker", com.kittytalents.entity.CatVariant.TABBY, tiers.get(t), 1, false, "");
+            c.setProductionTier(tiers.get(t));
+            BlockPos abs = h.absolutePos(at);
+            for (int i = 0; i < 50; i++) com.kittytalents.block.KittyHabitatBlockEntity.tick(h.getLevel(), abs, be.getBlockState(), be);
+            h.assertTrue(be.getProgress() == 0 && be.getStatus() == com.kittytalents.block.KittyHabitatBlockEntity.Status.NO_SUPPLIES, "nothing without food, but " + be.getStatus());
+            be.getInventory().setStackInSlot(com.kittytalents.block.KittyHabitatBlockEntity.SLOT_FOOD_IN, new ItemStack(Items.COOKED_COD, 64));
+            for (int i = 0; i < 20000 && be.getTotalCycles() < 20; i++) {
+                c.setHunger(120);
+                com.kittytalents.block.KittyHabitatBlockEntity.tick(h.getLevel(), abs, be.getBlockState(), be);
+            }
+            h.assertTrue(be.getTotalCycles() == 20, "worked, " + be.getTotalCycles() + " cycles, " + be.getStatus());
+            left[t] = 64 - be.getInventory().getStackInSlot(com.kittytalents.block.KittyHabitatBlockEntity.SLOT_FOOD_IN).getCount();
+        }
+        h.assertTrue(left[0] == 2 && left[1] == 20, "20 products use 2 food for Standard and 20 for Netherite, not " + left[0] + " and " + left[1]);
+        for (var tier : com.kittytalents.entity.ProductionTier.values()) h.assertTrue(tier.getProductionResult().getCount() == 1, tier + " makes one");
+        h.succeed();
+    }
+
+    /** A downed cat on its owner's head goes where they go, and gets better in the bed it is put down on. */
+    @KTGameTest(template = "empty", timeoutTicks = 300)
+    public static void testDownedCatIsCarriedToABed(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        TalentedCat c = cat(h, owner);
+        BlockPos bed = new BlockPos(5, 2, 5);
+        h.setBlock(bed, com.kittytalents.registry.ModBlocks.CAT_BED.get());
+        c.setIncapacitated(true);
+        owner.setPos(c.getX() + 1.0D, c.getY(), c.getZ());
+        h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CARRY, c.getId(), null, net.minecraft.core.Direction.UP) && c.isCarriedBy(owner), "picked up");
+        h.assertFalse(c.isPickable() || c.isPushable(), "in nobody's way");
+        var to = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 2, 5)));
+        owner.setPos(to.x, to.y, to.z);
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(c.distanceToSqr(to.add(0.0D, owner.getBbHeight(), 0.0D)) < 0.1D, "on the head, not at " + c.position());
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CARRY, -1, h.absolutePos(bed), net.minecraft.core.Direction.UP) && !c.isCarried(), "put down");
+            h.assertTrue(c.blockPosition().equals(h.absolutePos(bed)) && h.absolutePos(bed).equals(c.getHomeBedPos()), "on the bed, not at " + h.relativePos(c.blockPosition()));
+            h.succeedWhen(() -> {
+                h.assertFalse(c.isIncapacitated(), "up again");
+                leave(h, owner);
+            });
+        });
+    }
+
+    /** Its carrier leaves: the cat stays where they were. A stranger can't take it. */
+    @KTGameTest(template = "empty", timeoutTicks = 60)
+    public static void testCarriedCatStaysWhenItsCarrierLeaves(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        TalentedCat c = cat(h, owner);
+        c.setOrderedToSit(true);
+        var stranger = joinFakeOwner(h, new BlockPos(3, 2, 4));
+        h.assertFalse(com.kittytalents.core.HandsFree.apply(stranger, com.kittytalents.core.HandsFree.Kind.CARRY, c.getId(), null, net.minecraft.core.Direction.UP), "a stranger can't");
+        leave(h, stranger);
+        h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CARRY, c.getId(), null, net.minecraft.core.Direction.UP), "its owner can");
+        h.runAfterDelay(5, () -> leave(h, owner));
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(!c.isCarried() && c.isAlive() && c.onGround(), "back on the ground, at " + h.relativePos(c.blockPosition()));
+            h.succeed();
+        });
+    }
+
+    /** The tools work without being in the hand, and the hand gets its own item back. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testToolsWorkFromThePack(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            owner.setPos(c.getX() + 1.0D, c.getY(), c.getZ());
+            ItemStack sword = new ItemStack(Items.IRON_SWORD), bag = new ItemStack(ModItems.TREAT_BAG.get()), board = new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get());
+            owner.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            h.assertFalse(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.TREATS, -1, null, net.minecraft.core.Direction.UP), "no bag, no treats");
+            owner.getInventory().setItem(20, bag);
+            owner.getInventory().setItem(21, board);
+            owner.getInventory().setItem(22, new ItemStack(ModItems.CATNIP_TREAT.get(), 3));
+            var treats = (com.kittytalents.item.CatnipTreatBagItem) bag.getItem();
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.TREATS, -1, null, net.minecraft.core.Direction.UP) && treats.getStoredTreats(owner.getInventory().getItem(20)) == 3, "treats put away");
+            c.setHunger(40);
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.TREATS, -1, null, net.minecraft.core.Direction.UP) && c.getHunger() > 40, "the hungry cat nearby is fed");
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CLIPBOARD, c.getId(), null, net.minecraft.core.Direction.UP)
+                    && com.kittytalents.util.ItemNbt.get(owner.getInventory().getItem(21)).contains("CatName"), "the clipboard selects the cat");
+            h.assertTrue(owner.getMainHandItem() == sword && owner.getInventory().getItem(20).is(ModItems.TREAT_BAG.get()), "everything is where it was");
+        });
+    }
+
     // ---------------------------------------------------------------- the 26.3 Fabric playtest (2026-12-25)
 
     /** At the cap every treat still gave a skill point, so a stack of Dire Treats gave as many as you liked. */

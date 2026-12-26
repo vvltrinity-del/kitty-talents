@@ -118,7 +118,7 @@ public class PacketWhistleCommand extends PacketBase {
         if (cmd == WhistleCommand.FLY) {
             for (TalentedCat cat : cats) {
                 if (cat.getTalentLevel(Talents.SKY_FELINE) <= 0 || cat.getTalentLevel(Talents.CAT_MOUNT) <= 0) continue;
-                if (cat.isVehicle() || cat.isBaby() || !CatPermissions.check(player, cat, CatAction.RIDE).allowed()) continue;
+                if (cat.isCarried() || cat.isVehicle() || cat.isBaby() || !CatPermissions.check(player, cat, CatAction.RIDE).allowed()) continue;
                 cat.stopRiding();
                 cat.standUpForRider();
                 if (player.startRiding(cat)) return 1;
@@ -130,6 +130,7 @@ public class PacketWhistleCommand extends PacketBase {
         int count = 0;
         for (TalentedCat cat : cats) {
             if (cat.getVehicle() == player) cat.stopRiding();
+            if (cat.isCarried()) cat.putDown(null);
             if (order(cmd, player, level, cat)) count++;
         }
         player.sendOverlayMessage(Component.literal("Whistled command: " + cmd.getDisplayName() + " (" + count + " cats responded)"));

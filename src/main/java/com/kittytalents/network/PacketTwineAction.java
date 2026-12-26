@@ -154,6 +154,7 @@ public class PacketTwineAction extends PacketBase {
         }
         // Riding your own cat: hop off and Twine, instead of being told you can't.
         if (sender.getVehicle() == cat) sender.stopRiding();
+        cat.putDown(null);
         if (cat.isVehicle() || cat.isPassenger()) {
             sender.sendOverlayMessage(Component.literal("Your cat can't be twined while riding or being ridden.").withStyle(ChatFormatting.RED));
             return false;
