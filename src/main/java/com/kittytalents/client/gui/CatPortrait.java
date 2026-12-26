@@ -9,6 +9,9 @@ import org.joml.Vector3f;
 
 /** A live entity in a screen, standing on a point and looking at the mouse. Vanilla's version centres it in a box since 1.20.2. */
 public final class CatPortrait {
+    /** A menu's picture is being drawn: the cat shows even while you look through its eyes, where the world hides it. */
+    public static boolean drawing;
+
     private CatPortrait() {}
 
     /**
@@ -20,11 +23,13 @@ public final class CatPortrait {
         float shown = Math.min(h * 0.84F, w * 0.68F); // pixels per block of a grown cat
         int scale = Math.max(1, (int) (shown / size));
         g.enableScissor(x, y, x + w, y + h);
+        drawing = true;
         int footX = x + w / 2, footY = y + h / 2 + (int) (shown * 0.44F);
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, shown); // or its back end sinks behind the menu's background
         draw(g, footX, footY, scale, (float) footX - mouseX, footY - shown * 0.8F - mouseY, cat);
         g.pose().popPose();
+        drawing = false;
         g.disableScissor();
     }
 

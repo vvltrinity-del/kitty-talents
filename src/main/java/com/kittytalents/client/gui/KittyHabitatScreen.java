@@ -223,7 +223,8 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
             tip = KTText.t("habitat.slot.upgrade.tip", "Productivity Upgrades (speed and yield) or a Smelter Upgrade (ingots instead of raw ore).");
         } else if (i == KittyHabitatBlockEntity.SLOT_FOOD_IN) {
             title = KTText.t("habitat.slot.food", "Food");
-            tip = KTText.t("habitat.slot.food.tip", "The worker eats from here whenever it has room for a meal. Fish, chicken and cat food all work.");
+            tip = KTText.t("habitat.slot.food.tip", "The worker eats from here, and producing uses it up: one food makes %s products for this tier, fewer the higher the tier. Fish, chicken and cat food all work.",
+                    habitat.getAssignedCatResourceTier().cyclesPerFood());
         } else if (i == KittyHabitatBlockEntity.SLOT_CATALYST_IN) {
             title = KTText.t("habitat.slot.catalyst", "Catalyst");
             tip = KTText.t("habitat.slot.catalyst.tip", "A Resource or Catnip Catalyst, or the catalyst a Habitat recipe asks for (see JEI).");

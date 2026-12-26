@@ -79,6 +79,7 @@ public class KittySmelterSupplyGameTests {
         var plain = habitat(h, new BlockPos(5, 2, 2));
         for (var be : List.of(smelt, plain)) {
             be.assignWorker(UUID.randomUUID(), "Tester", CatVariant.IRON, ProductionTier.IRON, 10, false, "");
+            be.getInventory().setStackInSlot(SLOT_FOOD_IN, new ItemStack(Items.COOKED_COD, 16)); // producing uses it up
             for (int s = 1; s <= 3; s++) be.getInventory().setStackInSlot(s, new ItemStack(ModItems.UPGRADE_PRODUCTIVITY_6.get()));
         }
         smelt.getInventory().setStackInSlot(0, new ItemStack(ModItems.UPGRADE_SMELTER.get()));
@@ -138,7 +139,7 @@ public class KittySmelterSupplyGameTests {
         be.getInventory().setStackInSlot(SLOT_FOOD_IN, new ItemStack(Items.COOKED_COD, 5));
         h.succeedWhen(() -> {
             h.assertTrue(be.getHousedHunger() == 120, "two cooked cod should fill it to 120, hunger " + be.getHousedHunger());
-            expect(h, be.getInventory().getStackInSlot(SLOT_FOOD_IN), Items.COOKED_COD, 3, "two eaten, then it stops");
+            expect(h, be.getInventory().getStackInSlot(SLOT_FOOD_IN), Items.COOKED_COD, 2, "two eaten, one for producing, then it stops");
         });
     }
 

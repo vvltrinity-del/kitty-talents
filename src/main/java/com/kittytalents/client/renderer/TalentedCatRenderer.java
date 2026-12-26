@@ -26,12 +26,19 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
         return com.kittytalents.skin.CatSkins.texture(cat.getSkin(), cat.getCatVariant().getId());
     }
 
+    /** Glued to the head it sits on, also between two ticks. */
+    @Override
+    public net.minecraft.world.phys.Vec3 getRenderOffset(TalentedCat cat, float partialTicks) {
+        var carrier = cat.getCarrier();
+        return carrier == null ? super.getRenderOffset(cat, partialTicks) : TalentedCat.headOf(carrier, partialTicks).subtract(cat.getPosition(partialTicks));
+    }
+
     @Override
     public void render(TalentedCat cat, float entityYaw, float partialTicks, PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         boolean isFirstPersonTwine = mc.options.getCameraType().isFirstPerson() &&
                 (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()) && !com.kittytalents.client.twine.TwineMorph.cameraActive());
-        if (isFirstPersonTwine || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks)) {
+        if (!com.kittytalents.client.gui.CatPortrait.drawing && (isFirstPersonTwine || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks))) {
             return;
         }
 

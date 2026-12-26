@@ -80,7 +80,28 @@ public final class WaterShot {
             case 185 -> { shot(mc, "cat_2"); look(mc, 20.0F); mc.options.keyUp.setDown(true); mc.options.keyShift.setDown(true); }
             case 215 -> { shot(mc, "cat_3"); look(mc, -75.0F); }
             case 245 -> shot(mc, "cat_4");
-            case 250 -> { mc.options.keyUp.setDown(false); mc.options.keyShift.setDown(false); mc.stop(); }
+            case 250 -> { mc.options.keyUp.setDown(false); mc.options.keyShift.setDown(false); server(mc, (level, player) -> player.setGameMode(GameType.SURVIVAL)); }
+            case 260 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            case 266 -> { // the cat in the player's place
+                shot(mc, "cat_inventory");
+                mc.setScreen(null);
+                server(mc, (level, player) -> {
+                    TwineManager.endForPlayer(player, null);
+                    for (BlockPos p : BlockPos.betweenClosed(pool.offset(0, 15, -10), pool.offset(16, 15, 40))) level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+                    player.connection.teleport(pool.getX() + 8.5D, pool.getY() + 16.0D, pool.getZ() + 0.5D, 0.0F, 0.0F);
+                    for (var kind : com.kittytalents.core.HandsFree.Kind.values()) if (kind.item() != null) player.getInventory().add(new net.minecraft.world.item.ItemStack(kind.item()));
+                    cat.carry(player);
+                });
+            }
+            case 290 -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); mc.options.keyUp.setDown(true); }
+            case 300 -> {
+                shot(mc, "carried"); // while walking
+                mc.options.keyUp.setDown(false);
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                com.kittytalents.client.gui.PawPanel.byHotbar = true;
+                com.kittytalents.client.gui.PawPanel.toggle();
+            }
+            case 306 -> { shot(mc, "panel_tools"); mc.stop(); }
             default -> { }
         }
     }

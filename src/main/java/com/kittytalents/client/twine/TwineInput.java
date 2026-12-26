@@ -49,6 +49,8 @@ public final class TwineInput {
     public static KeyMapping KEY_EMOTE;
     /** No default key. Opens the wheel of a whistle that is carried or worn. */
     public static KeyMapping KEY_WHISTLE;
+    /** See {@link com.kittytalents.core.HandsFree}. */
+    public static KeyMapping KEY_CARRY, KEY_TRACKER, KEY_ORB, KEY_TREATS, KEY_CLIPBOARD;
 
     // Client-side repeat guards (the server has its own cooldowns)
     private static int dodgeCooldown = 0;
@@ -58,7 +60,7 @@ public final class TwineInput {
     private static int flightTicks;
 
     /** What the touch pad can press. The next client tick handles a tap like the key. */
-    public enum Tap { TWINE, UNTWINE, DODGE, SYNERGY, ABILITY_1, ABILITY_2, ABILITY_3, ULTIMATE, RELOAD, FLY }
+    public enum Tap { TWINE, UNTWINE, DODGE, SYNERGY, ABILITY_1, ABILITY_2, ABILITY_3, ULTIMATE, RELOAD, FLY, CARRY, TRACKER, ORB, TREATS, CLIPBOARD }
     private static final java.util.Set<Tap> TAPPED = java.util.EnumSet.noneOf(Tap.class);
 
     public static void tap(Tap tap) {
@@ -78,7 +80,7 @@ public final class TwineInput {
         TAPPED.clear();
         JUMP_TAPS.reset();
         // Keys pressed before the session would all fire at its start (an old Untwine even ended it).
-        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE}) {
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_CARRY, KEY_TRACKER, KEY_ORB, KEY_TREATS, KEY_CLIPBOARD}) {
             while (pressed(k)) { }
         }
     }
@@ -112,7 +114,12 @@ public final class TwineInput {
         KEY_ULTIMATE = key("ultimate", GLFW.GLFW_KEY_R);
         KEY_EMOTE = key("emote", GLFW.GLFW_KEY_H);
         KEY_WHISTLE = key("whistle", InputConstants.UNKNOWN.getValue());
-        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE, KEY_WHISTLE}) {
+        KEY_CARRY = key("carry", GLFW.GLFW_KEY_K);
+        KEY_TRACKER = key("tracker", GLFW.GLFW_KEY_J);
+        KEY_ORB = key("orb", GLFW.GLFW_KEY_O);
+        KEY_TREATS = key("treats", GLFW.GLFW_KEY_Y);
+        KEY_CLIPBOARD = key("clipboard", GLFW.GLFW_KEY_I);
+        for (KeyMapping k : new KeyMapping[]{KEY_TWINE, KEY_UNTWINE, KEY_DODGE, KEY_SYNERGY, KEY_ABILITY_1, KEY_ABILITY_2, KEY_ABILITY_3, KEY_ULTIMATE, KEY_EMOTE, KEY_WHISTLE, KEY_CARRY, KEY_TRACKER, KEY_ORB, KEY_TREATS, KEY_CLIPBOARD}) {
             event.register(k);
         }
         TwineCamera.registerFirstPersonModelGuard();
@@ -126,6 +133,13 @@ public final class TwineInput {
     public static void openWhistle(Minecraft mc) {
         if (hasWhistle(mc.player)) com.kittytalents.client.ClientModEvents.openWhistleScreen();
         else mc.player.displayClientMessage(Component.translatable("message.kittytalents.no_whistle").withStyle(ChatFormatting.YELLOW), true);
+    }
+
+    private static void handsFree(Minecraft mc, com.kittytalents.core.HandsFree.Kind kind) {
+        int cat = mc.crosshairPickEntity instanceof TalentedCat c ? c.getId() : -1;
+        var block = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && b.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? b : null;
+        PacketHandler.sendToServer(new com.kittytalents.network.PacketHandsFree(kind, cat, block == null ? null : block.getBlockPos(),
+                block == null ? net.minecraft.core.Direction.UP : block.getDirection()));
     }
 
     private static boolean hasWhistle(net.minecraft.world.entity.player.Player player) {
@@ -179,6 +193,13 @@ public final class TwineInput {
             if (mc.screen == null && pressed(KEY_WHISTLE)) {
                 openWhistle(mc);
                 return;
+            }
+            if (mc.screen == null) {
+                if (pressed(KEY_CARRY, Tap.CARRY)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.CARRY);
+                if (pressed(KEY_TRACKER, Tap.TRACKER)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.TRACKER);
+                if (pressed(KEY_ORB, Tap.ORB)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.ORB);
+                if (pressed(KEY_TREATS, Tap.TREATS)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.TREATS);
+                if (pressed(KEY_CLIPBOARD, Tap.CLIPBOARD)) handsFree(mc, com.kittytalents.core.HandsFree.Kind.CLIPBOARD);
             }
             if (pressed(KEY_TWINE, Tap.TWINE)) {
                 if (mc.crosshairPickEntity instanceof TalentedCat targetCat) {
