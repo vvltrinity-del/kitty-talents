@@ -200,6 +200,15 @@ public final class PortCheck {
         s.add(() -> shot(mc, "kt_inventory"));
         s.add(() -> mc.gui.setScreen(new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null)));
         s.add(() -> shot(mc, "kt_settings"));
+        // As on a phone: the mouse stays captured and the third hotbar key is the third button (Twine: only a message).
+        s.add(() -> { com.kittytalents.client.gui.PawPanel.byHotbar = true; pawPanel(mc, null); mc.player.getInventory().setSelectedSlot(0); });
+        s.add(() -> { shot(mc, "kt_touch_phone"); net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyHotbarSlots[2].saveString())); });
+        s.add(() -> {
+            boolean ok = com.kittytalents.client.gui.PawPanel.isOpen() && mc.player.getInventory().getSelectedSlot() == 0;
+            KittyTalents.LOGGER.info("[PortCheck] {} phone: a hotbar tap presses the panel", ok ? "PASS" : "FAIL");
+            com.kittytalents.client.gui.PawPanel.byHotbar = false;
+            com.kittytalents.client.gui.PawPanel.close();
+        });
         s.add(() -> pawPanel(mc, null));
         s.add(() -> shot(mc, "kt_touch"));
         if (cat != null) {
@@ -225,6 +234,8 @@ public final class PortCheck {
             for (int i = 0; i < 4; i++) s.add(() -> logSwim(mc));
             s.add(() -> shot(mc, "kt_twine_water"));
             s.add(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+            s.add(() -> mc.options.keyShift.setDown(true)); // dive
+            s.add(() -> { shot(mc, "kt_twine_water_eyes"); mc.options.keyShift.setDown(false); }); // blue, like the player's own view
         }
         return s;
     }
