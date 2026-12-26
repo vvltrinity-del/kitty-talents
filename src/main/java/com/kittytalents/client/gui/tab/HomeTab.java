@@ -75,7 +75,15 @@ public class HomeTab implements CatTab {
                 ? KTText.t("home.job", "Job: %s", job.getDisplayName())
                 : KTText.t("home.job_unqualified", "Job: %s (Unqualified)", job.getDisplayName());
         int jobColor = qualified ? KTTheme.TEXT_GOLD : 0xFF9CA3AF;
-        s.add(new KTButton(x, y, w - clockW - 2, 16, jobLabel, b -> cycleJob(s))
+        int stockW = job == CatJob.GUNSMITH ? 62 : 0; // [-][limit][+]
+        if (stockW > 0) {
+            int sx = x + w - clockW - 2 - stockW + 2;
+            Component tip = KTText.t("home.stock.tip", "Stock limit: it stops when it has this many of what it makes, in the station, its pack and linked outputs.");
+            s.add(new KTButton(sx, y, 16, 16, Component.literal("-"), b -> stock(s, com.kittytalents.inventory.CatTalentMenu.BUTTON_LESS_STOCK)).tip(tip));
+            s.add(new KTButton(sx + 16, y, 28, 16, Component.literal(String.valueOf(cat.getStockLimit())), b -> { }).style(KTButton.Style.CHIP).tip(tip));
+            s.add(new KTButton(sx + 44, y, 16, 16, Component.literal("+"), b -> stock(s, com.kittytalents.inventory.CatTalentMenu.BUTTON_MORE_STOCK)).tip(tip));
+        }
+        s.add(new KTButton(x, y, w - clockW - 2 - stockW, 16, jobLabel, b -> cycleJob(s))
                 .icon(job.getIcon()).color(jobColor).tip(buildJobTooltip(cat, job)));
         boolean clockedIn = cat.isClockedIn();
         s.add(new KTButton(x + w - clockW, y, clockW, 16,
@@ -170,6 +178,11 @@ public class HomeTab implements CatTab {
     // so a rejected change never shows as applied.
     private static void setMode(CatTalentScreen s, CatMode mode) {
         PacketHandler.sendToServer(new PacketChangeCatMode(s.cat().getId(), mode.ordinal()));
+    }
+
+    private static void stock(CatTalentScreen s, int button) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.gameMode != null) mc.gameMode.handleInventoryButtonClick(s.getMenu().containerId, button);
     }
 
     private static void cycleJob(CatTalentScreen s) {
