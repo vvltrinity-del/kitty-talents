@@ -637,7 +637,8 @@ public class KittyBugHuntGameTests {
         TalentedCat c = worker(h, at.east(2), com.kittytalents.work.CatJob.FARMER);
         for (int i = 0; i < 3; i++) c.getCatPack().setItem(i, new ItemStack(Items.NETHER_WART, 64));
         BlockPos soil = at.offset(3, -1, 2), ripe = at.offset(0, 0, 3);
-        h.setBlock(soil, net.minecraft.world.level.block.Blocks.FARMLAND);
+        // Wet, or it can dry to dirt before the cat gets there.
+        h.setBlock(soil, net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7));
         h.setBlock(ripe.below(), net.minecraft.world.level.block.Blocks.FARMLAND);
         h.setBlock(ripe, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7));
         h.spawnItem(Items.DIAMOND, 8.5F, 2.0F, 12.0F);
@@ -1421,6 +1422,7 @@ public class KittyBugHuntGameTests {
             if (com.kittytalents.compat.tacz.TacZCompat.isAmmo(made)) kinds.add(made.getHoverName().getString());
         }
         h.assertTrue(kinds.size() <= 1, "one kind only: " + kinds);
+        h.assertTrue(com.kittytalents.compat.tacz.TacZCompat.isGunsmithStockFull(c), "and says that its stock is full");
         h.succeed();
     }
 
@@ -1445,6 +1447,39 @@ public class KittyBugHuntGameTests {
         h.assertTrue(ammo && !other, "the station gets the ammo and nothing else");
         h.assertTrue(c.getCatPack().countItem(Items.NETHERITE_CHESTPLATE) == 1, "the armor stays in the pack");
         h.succeed();
+    }
+
+    /** Material put in the pack of a working cat goes to the supply slots; its gear stays. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void testWorkerRefillsTheStationFromItsPack(GameTestHelper h) {
+        var s = station(h, new BlockPos(4, 2, 2));
+        TalentedCat c = worker(h, AT, com.kittytalents.work.CatJob.LUMBERJACK);
+        s.bindWorker(c);
+        for (int i = 0; i < 3; i++) c.getCatPack().addItem(new ItemStack(Items.OAK_SAPLING, 64));
+        c.getCatPack().addItem(new ItemStack(Items.NETHERITE_CHESTPLATE));
+        int from = com.kittytalents.block.KittyWorkStationBlockEntity.SUPPLY_START, to = com.kittytalents.block.KittyWorkStationBlockEntity.SUPPLY_END;
+        com.kittytalents.work.WorkInventoryHelper.restockSupplies(c, s, i -> i.is(net.minecraft.tags.ItemTags.SAPLINGS), i -> 64);
+        h.assertTrue(stationCount(s, Items.OAK_SAPLING, from, to) == 64 && packCount(c, Items.OAK_SAPLING) == 128, "one stack for the station, got " + stationCount(s, Items.OAK_SAPLING, from, to));
+        for (int i = from; i < to; i++) if (s.getInventory().getStackInSlot(i).is(Items.OAK_SAPLING)) s.getInventory().setStackInSlot(i, new ItemStack(Items.OAK_SAPLING, 1));
+        h.succeedWhen(() -> { // and the working cat does it by itself
+            h.assertTrue(stationCount(s, Items.OAK_SAPLING, from, to) == 64, "not refilled: " + stationCount(s, Items.OAK_SAPLING, from, to) + ", " + c.getWorkStatus());
+            h.assertTrue(stationCount(s, Items.NETHERITE_CHESTPLATE, from, to) == 0, "the armor is no material");
+        });
+    }
+
+    /** The limit could not be changed at all. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testStockLimitCanBeChanged(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            h.assertTrue(c.getStockLimit() == 100, "100 at first, not " + c.getStockLimit());
+            var menu = new com.kittytalents.inventory.CatTalentMenu(1, owner.getInventory(), c);
+            menu.clickMenuButton(owner, com.kittytalents.inventory.CatTalentMenu.BUTTON_MORE_STOCK);
+            h.assertTrue(c.getStockLimit() == 150 && c.getJobData().getStockTarget() == 150, "150 next, not " + c.getStockLimit());
+            menu.clickMenuButton(owner, com.kittytalents.inventory.CatTalentMenu.BUTTON_LESS_STOCK);
+            menu.clickMenuButton(owner, com.kittytalents.inventory.CatTalentMenu.BUTTON_LESS_STOCK);
+            h.assertTrue(c.getStockLimit() == 90, "then 100 and 90, not " + c.getStockLimit());
+        });
     }
 
     // ---------------------------------------------------------------- the 26.3 Fabric playtest (2026-12-25)
