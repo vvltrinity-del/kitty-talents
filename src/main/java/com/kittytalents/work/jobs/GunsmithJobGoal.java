@@ -32,6 +32,12 @@ public class GunsmithJobGoal extends AbstractCatJobGoal {
         return false;
     }
 
+    /** Each craft goes to the station by itself, and the rest of the pack is not its haul: it never empties the pack. */
+    @Override
+    protected boolean shouldDeposit() {
+        return false;
+    }
+
     @Override
     protected double getInteractReachSqr() {
         return 9.0D;

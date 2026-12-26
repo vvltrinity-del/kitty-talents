@@ -1424,6 +1424,29 @@ public class KittyBugHuntGameTests {
         h.succeed();
     }
 
+    /** After every craft it emptied the whole pack into the station, the owner's netherite armor included. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void testGunsmithLeavesYourGearInThePack(GameTestHelper h) {
+        if (!com.kittytalents.compat.tacz.TacZCompat.isLoaded()) { h.succeed(); return; }
+        var s = station(h, new BlockPos(4, 2, 2));
+        TalentedCat c = worker(h, AT, com.kittytalents.work.CatJob.GUNSMITH);
+        c.setTalentLevel(Talents.CAT_ARMORY, 5);
+        c.getJobData().setStationPos(h.absolutePos(new BlockPos(4, 2, 2)));
+        c.goalSelector.removeAllGoals(g -> true);
+        c.getCatPack().addItem(new ItemStack(Items.NETHERITE_CHESTPLATE));
+        for (Item i : List.of(Items.COPPER_INGOT, Items.GUNPOWDER, Items.IRON_INGOT, Items.GOLD_INGOT)) c.getCatPack().addItem(new ItemStack(i, 64));
+        h.assertTrue(com.kittytalents.compat.tacz.TacZCompat.craftSelectedGunsmithRecipe(c), "it crafts");
+        boolean ammo = false, other = false;
+        for (int i = 0; i < s.getInventory().getSlots(); i++) {
+            ItemStack in = s.getInventory().getStackInSlot(i);
+            if (com.kittytalents.compat.tacz.TacZCompat.isAmmo(in)) ammo = true;
+            else if (!in.isEmpty()) other = true;
+        }
+        h.assertTrue(ammo && !other, "the station gets the ammo and nothing else");
+        h.assertTrue(c.getCatPack().countItem(Items.NETHERITE_CHESTPLATE) == 1, "the armor stays in the pack");
+        h.succeed();
+    }
+
     // ---------------------------------------------------------------- the 26.3 Fabric playtest (2026-12-25)
 
     /** At the cap every treat still gave a skill point, so a stack of Dire Treats gave as many as you liked. */
