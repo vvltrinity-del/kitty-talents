@@ -126,6 +126,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> DATA_WORK_STATUS =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.STRING);
+    /** Entity id of the player who carries this cat on their head, or -1. */
+    private static final EntityDataAccessor<Integer> DATA_CARRIER =
+            SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_STOCK_LIMIT =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LAST_SHOT_TICK =
@@ -358,6 +361,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         builder.define(DATA_CLOCKED_IN, true);
         builder.define(DATA_WORK_STATUS, "Idle");
         builder.define(DATA_STOCK_LIMIT, com.kittytalents.work.JobData.DEFAULT_STOCK);
+        builder.define(DATA_CARRIER, -1);
         builder.define(DATA_LAST_SHOT_TICK, -100);
         builder.define(DATA_ENERGY, 100);
         builder.define(DATA_XP, 0);
@@ -1695,6 +1699,83 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     public SimpleContainer getAmmoPouch() { return equipment.ammoPouch(); }
     public com.kittytalents.work.JobData getJobData() { return jobData; }
 
+    // ---------------------------------------------------------------- carried on a player's head
+    // Not vanilla riding: Minecraft 26.3 lets nothing ride a player, and before that such a cat was not saved with the world.
+
+    public boolean isCarried() { return this.entityData.get(DATA_CARRIER) != -1; }
+
+    public boolean isCarriedBy(Player player) { return this.entityData.get(DATA_CARRIER) == player.getId(); }
+
+    /** The player who carries it, if they are here. */
+    @Nullable
+    public Player getCarrier() {
+        return isCarried() && this.level().getEntity(this.entityData.get(DATA_CARRIER)) instanceof Player p ? p : null;
+    }
+
+    public static net.minecraft.world.phys.Vec3 headOf(Player player, float partialTick) {
+        return player.getPosition(partialTick).add(0.0D, player.getBbHeight() + 0.02D, 0.0D);
+    }
+
+    public void carry(Player player) {
+        this.stopRiding();
+        this.ejectPassengers();
+        this.getNavigation().stop();
+        this.setTarget(null);
+        if (this.isSleeping()) this.stopSleeping();
+        this.setLying(false);
+        this.entityData.set(DATA_CARRIER, player.getId());
+        if (!isIncapacitated()) this.setInSittingPose(true);
+        stayOnHead();
+    }
+
+    /** {@code at}: where its paws go; null: at the feet of the player. */
+    public void putDown(@Nullable net.minecraft.world.phys.Vec3 at) {
+        if (!isCarried()) return;
+        Player player = getCarrier();
+        this.entityData.set(DATA_CARRIER, -1);
+        this.noPhysics = false;
+        this.setInSittingPose(this.isOrderedToSit());
+        if (at == null) at = player != null ? player.position() : this.position().subtract(0.0D, 1.8D, 0.0D);
+        this.teleportTo(at.x, at.y, at.z);
+        this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        this.resetFallDistance();
+    }
+
+    /** Both sides, before and after its own tick: it is where the head is, and walls do not hurt it. */
+    private void stayOnHead() {
+        if (!isCarried()) {
+            if (this.level().isClientSide()) this.noPhysics = false;
+            return;
+        }
+        Player player = getCarrier();
+        if (!this.level().isClientSide() && (player == null || !player.isAlive() || player.isSpectator() || player.isSleeping()
+                || TwineManager.getCatOf(player.getUUID()) != null)) {
+            putDown(null);
+            return;
+        }
+        if (player == null) return;
+        this.noPhysics = true;
+        this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        this.resetFallDistance();
+        this.setPos(headOf(player, 1.0F));
+        this.setYRot(player.getYHeadRot());
+        this.setXRot(0.0F);
+        this.setOldPosAndRot();
+        this.yBodyRot = this.yHeadRot = player.yHeadRot;
+        this.yBodyRotO = this.yHeadRotO = player.yHeadRotO;
+    }
+
+    /** No thoughts of its own while carried. */
+    @Override
+    protected boolean isImmobile() { return super.isImmobile() || isCarried(); }
+
+    @Override
+    public boolean isPushable() { return !isCarried() && super.isPushable(); }
+
+    /** Its carrier clicks past it, and arrows meant for them do not hit it. */
+    @Override
+    public boolean isPickable() { return !isCarried() && super.isPickable(); }
+
     /** A Gunsmith stops at this many of what it makes. Known on both sides. */
     public int getStockLimit() { return this.entityData.get(DATA_STOCK_LIMIT); }
 
@@ -2243,7 +2324,9 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     /** The cat's tick body; {@link #tick} wraps it with the optional stress-test timer. */
     private void tickCat() {
+        stayOnHead();
         super.tick();
+        stayOnHead();
         if (!this.level().isClientSide() && this.tickCount % 60 == 0 && this.level() instanceof net.minecraft.server.level.ServerLevel sl && this.getOwnerUUID() != null) {
             com.kittytalents.core.CatDirectory.get(sl).updateCat(this);
         }

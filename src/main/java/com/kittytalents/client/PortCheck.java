@@ -230,12 +230,32 @@ public final class PortCheck {
             s.add(() -> shot(mc, "kt_twine"));
             s.add(() -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
             s.add(() -> shot(mc, "kt_twine_front")); // the cat's face
+            s.add(() -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                var server = mc.getSingleplayerServer();
+                if (server != null) server.execute(() -> server.getPlayerList().getPlayers().get(0).setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+            });
+            s.add(() -> mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+            s.add(() -> { shot(mc, "kt_twine_inventory"); mc.gui.setScreen(null); }); // the cat in the player's place
             s.add(() -> sinkCat(mc, cat));
             for (int i = 0; i < 4; i++) s.add(() -> logSwim(mc));
             s.add(() -> shot(mc, "kt_twine_water"));
             s.add(() -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
             s.add(() -> mc.options.keyShift.setDown(true)); // dive
             s.add(() -> { shot(mc, "kt_twine_water_eyes"); mc.options.keyShift.setDown(false); }); // blue, like the player's own view
+            s.add(() -> {
+                var server = mc.getSingleplayerServer();
+                if (server != null) server.execute(() -> {
+                    ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+                    com.kittytalents.entity.TwineManager.endForPlayer(player, null);
+                    for (var kind : com.kittytalents.core.HandsFree.Kind.values()) if (kind.item() != null) player.getInventory().add(new ItemStack(kind.item()));
+                    if (player.level().getEntity(cat.getId()) instanceof TalentedCat c) c.carry(player);
+                });
+            });
+            s.add(() -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); mc.options.keyUp.setDown(true); });
+            s.add(() -> { shot(mc, "kt_carried"); mc.options.keyUp.setDown(false); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                com.kittytalents.client.gui.PawPanel.byHotbar = true; pawPanel(mc, null); });
+            s.add(() -> { shot(mc, "kt_panel_tools"); com.kittytalents.client.gui.PawPanel.byHotbar = false; com.kittytalents.client.gui.PawPanel.close(); });
         }
         return s;
     }

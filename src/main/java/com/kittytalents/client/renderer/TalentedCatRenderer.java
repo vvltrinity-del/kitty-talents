@@ -36,10 +36,18 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, TalentedCatRen
         super.extractRenderState(cat, state, partialTicks);
         state.cat = cat;
         state.partialTick = partialTicks;
+        // Glued to the head it sits on, also between two ticks.
+        var carrier = cat.getCarrier();
+        if (carrier != null) {
+            var at = TalentedCat.headOf(carrier, partialTicks);
+            state.x = at.x;
+            state.y = at.y;
+            state.z = at.z;
+        }
         Minecraft mc = Minecraft.getInstance();
-        state.hiddenFirstPerson = mc.options.getCameraType().isFirstPerson()
+        state.hiddenFirstPerson = !com.kittytalents.client.gui.CatPortrait.drawing && (mc.options.getCameraType().isFirstPerson()
                 && (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()) && !com.kittytalents.client.twine.TwineMorph.cameraActive())
-                || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks);
+                || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks));
         // 4.0 Phase 7: a cat another player is Twined with says so.
         state.twiner = com.kittytalents.client.twine.TwineMarkers.enabled() && mc.player != null && mc.player.distanceToSqr(cat) < 48 * 48
                 ? com.kittytalents.client.twine.TwineMarkers.twinerOf(cat.getUUID()) : null;

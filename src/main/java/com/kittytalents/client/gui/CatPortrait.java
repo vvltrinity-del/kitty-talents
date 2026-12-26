@@ -6,6 +6,9 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 /** A live cat in a screen. */
 public final class CatPortrait {
+    /** A menu's picture is being drawn: the cat shows even while you look through its eyes, where the world hides it. */
+    public static boolean drawing;
+
     private CatPortrait() {}
 
     /**
@@ -17,8 +20,10 @@ public final class CatPortrait {
         float shown = Math.min(h * 0.84F, w * 0.68F); // pixels per block of a grown cat
         int scale = Math.max(1, (int) (shown / size));
         g.enableScissor(x, y, x + w, y + h);
+        drawing = true;
         // Centred on the middle of its hitbox; the tail and ears stand above that.
         InventoryScreen.extractEntityInInventoryFollowsMouse(g, x, y, x + w, y + h, scale, 0.08F * size, mouseX, mouseY, cat);
+        drawing = false;
         g.disableScissor();
     }
 }
