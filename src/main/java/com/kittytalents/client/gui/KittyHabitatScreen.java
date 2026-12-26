@@ -129,10 +129,7 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         KTTheme.portrait(g, px, py, pw, ph);
         TalentedCat cat = portrait();
         if (cat != null) {
-            g.enableScissor(px + 4, py + 4, px + pw - 4, py + ph - 4);
-            int footX = px + pw / 2, footY = py + ph - 7;
-            com.kittytalents.client.gui.theme.KTTheme.entityPreview(g, footX, footY, 30, mouseX, mouseY, cat);
-            g.disableScissor();
+            CatPortrait.inBox(g, px + 4, py + 4, pw - 8, ph - 8, mouseX, mouseY, cat);
         } else {
             g.centeredText(font, "?", px + pw / 2, py + ph / 2 - 4, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM));
         }
