@@ -39,6 +39,7 @@ public final class PortCheck {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         ticks++;
+        if (ticks == SETTLE - 180) dryLand(mc);
         if (ticks == SETTLE - 120) spawnArmorRow(mc);
         if (ticks == SETTLE - 20) mc.player.setXRot(28.0F); // look down at the cats in front
         if (ticks < SETTLE) return;
@@ -85,6 +86,25 @@ public final class PortCheck {
                 for (int slot = 1; slot <= 4; slot++) cat.setArmorSlotItem(slot, new ItemStack(sets[i][slot - 1]));
                 level.addFreshEntity(cat);
             }
+        });
+    }
+
+    /** The world keeps what the last run did to it (one ended with the player drowned), so every run gets a fresh stage. */
+    private static void dryLand(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            ServerLevel level = (ServerLevel) player.level();
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.setHealth(player.getMaxHealth());
+            player.setAirSupply(player.getMaxAirSupply());
+            var at = new net.minecraft.core.BlockPos(player.getBlockX(), 200, player.getBlockZ());
+            for (var p : net.minecraft.core.BlockPos.betweenClosed(at.offset(-12, 0, -12), at.offset(12, 24, 12)))
+                level.setBlock(p, p.getY() == 200 ? net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (var old : level.getEntitiesOfClass(TalentedCat.class, new net.minecraft.world.phys.AABB(at).inflate(40.0D))) old.discard();
+            player.teleportTo(at.getX() + 0.5D, 201.0D, at.getZ() + 0.5D);
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set noon");
         });
     }
 
@@ -185,6 +205,12 @@ public final class PortCheck {
         }
         s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.KittyWhistleScreen()));
         s.add(() -> shot(mc, "kt_whistle"));
+        s.add(() -> { mc.gui.setScreen(null); habitat(mc); });
+        s.add(() -> openHabitat(mc));
+        s.add(() -> {
+            shot(mc, "kt_habitat");
+            KittyTalents.LOGGER.info("[PortCheck] {} the Habitat screen shows its cat", mc.gui.screen() instanceof com.kittytalents.client.gui.KittyHabitatScreen h && h.showsCat() ? "PASS" : "FAIL");
+        });
         s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.VariantChartScreen()));
         s.add(() -> shot(mc, "kt_variant_chart"));
         s.add(() -> mc.gui.setScreen(null));
@@ -200,13 +226,13 @@ public final class PortCheck {
         s.add(() -> shot(mc, "kt_inventory"));
         s.add(() -> mc.gui.setScreen(new com.kittytalents.client.cinematics.KittyTalentsSettingsScreen(null)));
         s.add(() -> shot(mc, "kt_settings"));
-        // As on a phone: the mouse stays captured and the third hotbar key is the third button (Twine: only a message).
-        s.add(() -> { com.kittytalents.client.gui.PawPanel.byHotbar = true; pawPanel(mc, null); mc.player.getInventory().setSelectedSlot(0); });
-        s.add(() -> { shot(mc, "kt_touch_phone"); net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyHotbarSlots[2].saveString())); });
+        // As on a phone: the panel brings a movement pad.
+        s.add(() -> { com.kittytalents.client.gui.PawPanel.pad = true; pawPanel(mc, null); });
+        s.add(() -> { shot(mc, "kt_touch_phone"); pad(mc, "FORWARD"); });
         s.add(() -> {
-            boolean ok = com.kittytalents.client.gui.PawPanel.isOpen() && mc.player.getInventory().getSelectedSlot() == 0;
-            KittyTalents.LOGGER.info("[PortCheck] {} phone: a hotbar tap presses the panel", ok ? "PASS" : "FAIL");
-            com.kittytalents.client.gui.PawPanel.byHotbar = false;
+            boolean ok = com.kittytalents.client.gui.PawPanel.isOpen() && mc.options.keyUp.isDown();
+            KittyTalents.LOGGER.info("[PortCheck] {} phone: a tapped arrow keeps walking", ok ? "PASS" : "FAIL");
+            com.kittytalents.client.gui.PawPanel.pad = false;
             com.kittytalents.client.gui.PawPanel.close();
         });
         s.add(() -> pawPanel(mc, null));
@@ -254,8 +280,8 @@ public final class PortCheck {
             });
             s.add(() -> { mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT); mc.options.keyUp.setDown(true); });
             s.add(() -> { shot(mc, "kt_carried"); mc.options.keyUp.setDown(false); mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-                com.kittytalents.client.gui.PawPanel.byHotbar = true; pawPanel(mc, null); });
-            s.add(() -> { shot(mc, "kt_panel_tools"); com.kittytalents.client.gui.PawPanel.byHotbar = false; com.kittytalents.client.gui.PawPanel.close(); });
+                com.kittytalents.client.gui.PawPanel.pad = true; pawPanel(mc, null); });
+            s.add(() -> { shot(mc, "kt_panel_tools"); com.kittytalents.client.gui.PawPanel.pad = false; com.kittytalents.client.gui.PawPanel.close(); });
         }
         return s;
     }
@@ -266,15 +292,48 @@ public final class PortCheck {
         if (!com.kittytalents.client.gui.PawPanel.isOpen()) com.kittytalents.client.gui.PawPanel.toggle();
     }
 
-    /** Taps Close, the eighth button of a Twined cat without a gun (ninth in creative), through vanilla's own mouse handling. */
-    private static void tapClose(Minecraft mc) {
-        double[] at = com.kittytalents.client.gui.PawPanel.rowCentre(mc.player.isCreative() ? 9 : 8);
+    private static void tap(Minecraft mc, double[] at) {
         var w = mc.getWindow();
         double x = at[0] * w.getScreenWidth() / w.getGuiScaledWidth(), y = at[1] * w.getScreenHeight() / w.getGuiScaledHeight();
         var left = new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0);
         mc.mouseHandler.onMove(w.handle(), x, y, 0, 0);
         mc.mouseHandler.onButton(w.handle(), left, 1);
         mc.mouseHandler.onButton(w.handle(), left, 0);
+    }
+
+    private static void pad(Minecraft mc, String cell) { tap(mc, com.kittytalents.client.gui.PawPanel.padCentre(cell)); }
+
+    /** A Habitat with a cat in it, opened like a player does. Its portrait crashed 6.1.4 (a cat without an entity ID). */
+    private static void habitat(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            ServerLevel level = (ServerLevel) player.level();
+            var pos = player.blockPosition().offset(2, 0, 0);
+            level.setBlockAndUpdate(pos, com.kittytalents.registry.ModBlocks.KITTY_HABITAT.get().defaultBlockState());
+            TalentedCat cat = ModEntities.TALENTED_CAT.get().create(level, EntitySpawnReason.COMMAND);
+            cat.snapTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
+            cat.tame(player);
+            level.addFreshEntity(cat);
+            boolean in = level.getBlockEntity(pos) instanceof com.kittytalents.block.KittyHabitatBlockEntity be && be.houseWorker(cat);
+            KittyTalents.LOGGER.info("[PortCheck] {} a cat moved into the Habitat", in ? "PASS" : "FAIL");
+        });
+    }
+
+    private static void openHabitat(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server != null) server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            var pos = player.blockPosition().offset(2, 0, 0);
+            player.level().getBlockState(pos).useWithoutItem(player.level(), player, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+        });
+    }
+
+    /** Taps Close, the eighth button of a Twined cat without a gun (ninth in creative), through vanilla's own mouse handling. */
+    private static void tapClose(Minecraft mc) {
+        double[] at = com.kittytalents.client.gui.PawPanel.rowCentre(mc.player.isCreative() ? 9 : 8);
+        tap(mc, at);
         com.kittytalents.KittyTalents.LOGGER.info("[PortCheck] {} tapping Close on the paw panel", com.kittytalents.client.gui.PawPanel.isOpen() ? "FAIL" : "PASS");
         com.kittytalents.client.gui.PawPanel.preview = null;
         com.kittytalents.client.gui.PawPanel.close();

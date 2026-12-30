@@ -80,6 +80,9 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
         updateButtons();
     }
 
+    /** For the client check. */
+    public boolean showsCat() { return portraitCat != null; }
+
     /** The housed cat rebuilt from the synced NBT (or the live linked worker, if loaded nearby). */
     private TalentedCat portrait() {
         if (minecraft == null || minecraft.level == null) return null;
@@ -89,6 +92,9 @@ public class KittyHabitatScreen extends KTContainerScreen<KittyHabitatMenu> {
                 portraitSource = stored;
                 portraitCat = ModEntities.TALENTED_CAT.get().create(minecraft.level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
                 if (portraitCat != null) {
+                    // Minecraft 26.3 hands out entity IDs on the server only, and reading a missing one crashes the game.
+                    // -1 is what its own spawner preview uses.
+                    portraitCat.setId(-1);
                     CompoundTag copy = stored.copy();
                     copy.remove("UUID");
                     com.kittytalents.util.NbtCompat.loadEntity(portraitCat, copy);

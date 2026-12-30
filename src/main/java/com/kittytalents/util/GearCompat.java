@@ -52,7 +52,10 @@ public final class GearCompat {
                 .compute(Attributes.ARMOR_TOUGHNESS, 0.0D, equipmentSlot(slot));
     }
 
-    public static boolean isSword(ItemStack stack) { return stack.is(ItemTags.SWORDS); }
+    /** Anything a cat fights with by the blade: spears count. */
+    public static boolean isSword(ItemStack stack) { return stack.is(ItemTags.SWORDS) || isSpear(stack); }
+
+    public static boolean isSpear(ItemStack stack) { return stack.is(ItemTags.SPEARS); }
 
     /** Pickaxe, axe, shovel or hoe (what DiggerItem covered). */
     public static boolean isDigger(ItemStack stack) {
