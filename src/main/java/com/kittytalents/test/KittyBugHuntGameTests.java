@@ -1220,6 +1220,10 @@ public class KittyBugHuntGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void testSoulTorchStaysASoulTorch(GameTestHelper h) {
+        // Walls and a roof: cats only place torches in the dark, and a lamp in the test next door lit this one up.
+        for (BlockPos at : BlockPos.betweenClosed(0, 2, 0, 7, 6, 7)) {
+            if (at.getX() == 0 || at.getX() == 7 || at.getZ() == 0 || at.getZ() == 7 || at.getY() == 6) h.setBlock(at, net.minecraft.world.level.block.Blocks.STONE);
+        }
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
         c.setTalentLevel(Talents.TORCH_KITTY, 5);
         c.setTalentLevel(Talents.NIGHT_PROWLER, 0);
