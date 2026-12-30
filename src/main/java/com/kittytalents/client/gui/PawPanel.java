@@ -152,6 +152,8 @@ public final class PawPanel {
         Minecraft mc = Minecraft.getInstance();
         if (!active(mc)) return;
         layout(mc, g.guiWidth(), g.guiHeight());
+        // Ugly as hell: we lie to the game that it holds the mouse. Really grabbing it would tell the Android launcher, which
+        // then stops saying where the finger is, and that is the one thing we need.
         // Only now: the cursor's jump to where the finger came down must not turn the view.
         if (pressing) mc.mouseHandler.mouseGrabbed = true;
         int mouseX = pressing || PawPad.isPressed() ? -1 : (int) mouseX(mc), mouseY = pressing || PawPad.isPressed() ? -1 : (int) mouseY(mc);

@@ -12,7 +12,8 @@ import java.util.List;
 /**
  * Movement controls that come with the {@link PawPanel} on a phone. An Android launcher tells the game where a finger is
  * only while the mouse is free, and that is exactly when it hides its own movement controls. Tap the menu or walk, pick
- * one. So the menu brings its own legs.
+ * one. So the menu brings its own legs. (Third try. The first was a screen, which froze the player solid. The second put
+ * the buttons on the hotbar, which was a shitty idea the moment Twine hid the hotbar.)
  * <p>
  * The launcher also follows a single finger, so nobody can hold an arrow and tap a button. Hence: drag on the pad to
  * steer, or tap an arrow to keep walking that way (tap it again, or the middle, to stop) and have the finger free.

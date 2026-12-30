@@ -184,6 +184,8 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> VARIANT_CHART = ITEMS.register("variant_chart",
             () -> new com.kittytalents.item.VariantChartItem(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> CAT_FIELD_GUIDE = ITEMS.register("cat_field_guide",
+            () -> new com.kittytalents.item.CatFieldGuideItem(new Item.Properties()));
 
     // Culinary & Crafting Items
     public static final DeferredHolder<Item, Item> RICE_GRAIN = ITEMS.register("rice_grain",
