@@ -32,6 +32,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.PRODUCER_STICK.get());
                         output.accept(ModItems.KITTY_WORK_CLIPBOARD.get());
                         output.accept(ModItems.VARIANT_CHART.get());
+                        output.accept(ModItems.CAT_FIELD_GUIDE.get());
                         output.accept(ModItems.CAT_CARRIER.get());
                         output.accept(ModItems.CAT_LASER_POINTER.get());
                         output.accept(ModItems.TREAT_BAG.get());

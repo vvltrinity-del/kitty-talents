@@ -37,6 +37,11 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>server stops: {@link #clearAll} (after every player has logged out)</li>
  * </ul>
  * Twine moves (dodge, synergy, traversal) are in {@link TwineMoves}.
+ * <p>
+ * God dang, this took for fucking ever. The plan was "look through the cat". What we got: a camera that swung by itself, a
+ * body that suffocated, drowned and got kicked for flying, a cat that bounced up its own fall until the server gave up, and
+ * water you couldn't see. Minecraft believes with all its heart that a player is one body in one place, and every line in
+ * here is an argument with it. Before you simplify anything: it was simple once. It didn't work.
  */
 public final class TwineManager {
     /** Player-data key holding the body flags to restore; present only while a session is (or was) active. */
