@@ -102,7 +102,7 @@ public class CatRestOnBedGoal extends Goal {
             // Rest & Healing bonus
             if (restTicks % 40 == 0) {
                 cat.heal(1.5F);
-                cat.playSound(SoundEvents.CAT_PURR, 0.8F, 1.0F);
+                cat.playSound(com.kittytalents.registry.ModSounds.CAT_PURR_DEEP.get(), 0.8F, 1.0F);
                 if (cat.level() instanceof ServerLevel serverLevel) {
                     serverLevel.sendParticles(ParticleTypes.HEART, cat.getX(), cat.getY() + 0.4D, cat.getZ(), 2, 0.2D, 0.1D, 0.2D, 0.02D);
                 }
