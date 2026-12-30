@@ -11,4 +11,11 @@ final class WardenArenaTacz {
         return com.tacz.guns.api.item.builder.AmmoItemBuilder.create()
                 .setId(new ResourceLocation("tacz", id)).setCount(count).build();
     }
+
+    /** Asks TaCZ, the way it does before a shot, whether this shooter may fire. */
+    static boolean mayShoot(net.minecraft.world.entity.LivingEntity shooter, ItemStack gun) {
+        var event = new com.tacz.guns.api.event.common.GunShootEvent(shooter, gun, net.minecraftforge.fml.LogicalSide.SERVER);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return !event.isCanceled();
+    }
 }
