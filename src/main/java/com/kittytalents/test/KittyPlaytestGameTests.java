@@ -466,4 +466,25 @@ public class KittyPlaytestGameTests {
         }
         h.succeed();
     }
+
+    /** With TaCZ only: a Twined player's own gun sleeps with them, the cat's gun doesn't. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testOnlyTheCatShootsWhileTwined(GameTestHelper h) {
+        if (!TacZCompat.isLoaded()) { h.succeed(); return; }
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setNoAi(true);
+            ItemStack gun = TacZCompat.makeGun(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tacz", "ak47"));
+            h.assertTrue(WardenArenaTacz.mayShoot(owner, gun), "awake, the player can shoot");
+            TwineManager.start(owner, c);
+            h.assertTrue(!WardenArenaTacz.mayShoot(owner, gun), "asleep, they can't");
+            h.assertTrue(WardenArenaTacz.mayShoot(c, gun), "the cat can");
+            TwineManager.endForPlayer(owner, null);
+            h.assertTrue(WardenArenaTacz.mayShoot(owner, gun), "and awake again they can");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
 }
