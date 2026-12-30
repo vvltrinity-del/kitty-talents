@@ -34,6 +34,13 @@ public final class ModGameRules {
     public static final RegistryObject<GameRule<Integer>> FOLLOWER_LIMIT = GAME_RULES.register("follower_limit", () -> integer(4, 0, 1000));
     public static final RegistryObject<GameRule<Integer>> BLEED_OUT_SECONDS = GAME_RULES.register("bleed_out_seconds", () -> integer(60, 5, 3600));
 
+    /** New players get the Cat Field Guide and a few treats. */
+    public static final RegistryObject<GameRule<Boolean>> STARTER_KIT = GAME_RULES.register("starter_kit", () -> bool(true));
+
+    public static boolean starterKit(Level level) {
+        return level instanceof ServerLevel sl && sl.getGameRules().get(STARTER_KIT.get());
+    }
+
     private static GameRule<Boolean> bool(boolean def) {
         return new GameRule<>(GameRuleCategory.MOBS, GameRuleType.BOOL, BoolArgumentType.bool(),
                 GameRuleTypeVisitor::visitBoolean, Codec.BOOL, b -> b ? 1 : 0, def, FeatureFlagSet.of());

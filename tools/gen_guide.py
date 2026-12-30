@@ -425,7 +425,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 <li><div><b>Feed it and give it a bed.</b> Cats get hungry. A Food Bowl and a Cat Bed near home look after that.</div></li>
 </ol>
 <div class="cols">
-  <div class="card"><h4>Empty hand</h4><p>Right-click: sit or stand. Sneak + right-click: pet (builds bond).</p></div>
+  <div class="card"><h4>Empty hand</h4><p>Right-click: sit or stand. Sneak + right-click: pet (heals 5% once a second, builds bond).</p></div>
   <div class="card"><h4>Stick or Laser Pointer</h4><p>Opens the cat screen. It never makes you ride the cat.</p></div>
   <div class="card"><h4>Food in hand</h4><p>Feeds the cat; heals it and fills hunger. Kittens grow faster.</p></div>
 </div>
@@ -460,6 +460,20 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 <h3>Personality</h3>
 <p>Every cat has one trait with a bonus and a quirk you can see in how it behaves. Kittens usually inherit a parent's trait. The trait shows on the Home tab.</p>
 {simple_rows(traits_rows, ["Trait", "Bonus", "Quirk"])}
+<h3>Mood</h3>
+<p>Hunger, sleep and bond decide whether a cat is <b>Happy</b> (+10% damage), <b>Content</b> or <b>Sulky</b> (-15% damage, and it
+ignores you for half a minute now and then). Its Home tab shows which. Food, a bed and petting put it right; petting ends a sulk at once.
+After two Minecraft weeks without care the bond drops by 2 points a day. All of this waits while you are offline.</p>
+<h3>Loot, carrying and riding</h3>
+<p>With <b>Paw Retriever</b> a cat picks up what you and your cats kill while you fight, one stack at a time; mastered, all of one mob's
+drops at once. What you already carry goes to you, the rest into its pack. Press <kbd>K</kbd> to carry a cat on your head, for example a
+downed one to its bed. <b>Feline Steed</b> rank 5 has a second seat.</p>
+<h3>Starter kit</h3>
+<p>New players get the <b>Cat Field Guide</b> and three Catnip Treats once. The game rule <code>kittytalents:starter_kit</code> turns that off. The guide can
+also be crafted from a book and a Catnip Treat.</p>
+<h3>Phones</h3>
+<p>In Android launchers such as Mojo Launcher the inventory has a paw button. It opens a menu with a button for every key and a movement
+pad: drag to steer, or tap an arrow to keep walking and have your finger free. The Paw setting is Auto, On or Off.</p>
 <h3>Bond</h3>
 <p>Bond grows from <b>time spent near you</b>, <b>petting</b>, <b>feeding</b>, <b>playing</b> and <b>kills made while you're close</b>. It has 10 levels, shown as the bar on the Home tab. Perks unlock along the way:</p>
 {simple_rows(bond_rows, ["Level", "Perk", "Effect"])}

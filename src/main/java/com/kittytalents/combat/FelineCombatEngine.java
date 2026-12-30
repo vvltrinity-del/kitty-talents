@@ -98,6 +98,14 @@ public class FelineCombatEngine {
     /**
      * Executes Pounce 2.0 with a realistic physics parabolic launch trajectory.
      */
+    /** The Twined right-click pounce: a leap, or with a spear a low lunge straight ahead. Client and server have to agree. */
+    public static Vec3 twinePounce(TalentedCat cat, Vec3 look, double speed) {
+        if (!com.kittytalents.util.GearCompat.isSpear(cat.getEquippedWeapon())) return new Vec3(look.x * speed, 0.48D, look.z * speed);
+        Vec3 flat = new Vec3(look.x, 0.0D, look.z);
+        flat = flat.lengthSqr() > 1.0E-6D ? flat.normalize() : Vec3.directionFromRotation(0.0F, cat.getYRot());
+        return new Vec3(flat.x * speed * 1.35D, 0.12D, flat.z * speed * 1.35D);
+    }
+
     public static boolean launchPounce(TalentedCat cat, Vec3 targetPos) {
         return launchPounce(cat, targetPos, true);
     }
@@ -127,6 +135,12 @@ public class FelineCombatEngine {
         double horizDist = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
         double horizSpeed = Math.min(2.0, Math.max(0.8, horizDist * 0.22)) * (1.1 + pounceTalent * 0.06);
         double vertSpeed = 0.52 + (pounceTalent * 0.04);
+
+        // With a spear it goes in low and straight, point first, instead of over the top.
+        if (com.kittytalents.util.GearCompat.isSpear(cat.getEquippedWeapon())) {
+            horizSpeed *= 1.35;
+            vertSpeed = 0.12;
+        }
 
         // Zero-length direction (target directly above/below) would normalize to NaN velocity: fall back to look.
         Vec3 flat = horizDist > 1.0E-3 ? new Vec3(dir.x, 0, dir.z) : new Vec3(cat.getLookAngle().x, 0, cat.getLookAngle().z);
@@ -359,13 +373,13 @@ public class FelineCombatEngine {
                 }
                 case 3 -> {
                     damage *= 1.20F;
-                    cat.playSound(SoundEvents.FOX_BITE, 0.9F, 1.2F);
+                    cat.playSound(com.kittytalents.registry.ModSounds.CAT_BITE.get(), 0.9F, 1.2F);
                     FelineStatusEffects.applyStatus(victim, FelineStatusType.BLEED, 1, 60, cat);
                 }
                 case 4 -> {
                     // Heavy Claw Finisher
                     damage *= 1.40F;
-                    cat.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
+                    cat.playSound(com.kittytalents.registry.ModSounds.CAT_CLAW_SWIPE.get(), 1.0F, 1.4F);
                     if (cat.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY() + 0.4, victim.getZ(), 1, 0, 0, 0, 0);
                     }

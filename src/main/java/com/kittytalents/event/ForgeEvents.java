@@ -207,6 +207,7 @@ public class ForgeEvents {
     // ------------------------------------------------------------------
     public static void onPlayerLogin(net.minecraft.server.level.ServerPlayer sp) {
         {
+            com.kittytalents.core.StarterKit.give(sp);
             com.kittytalents.entity.TwineManager.restoreOnLogin(sp); // body flags left by a crash mid-Twine
             com.kittytalents.entity.TwineManager.broadcastBodies(sp.level().getServer()); // who is Twined right now
             com.kittytalents.network.PacketSyncBaseAreas.send(sp, false); // for the Base Pin's borders

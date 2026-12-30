@@ -129,6 +129,8 @@ final class UtilityTalents {
                     item.setDeltaMovement(v.x, 0.1D, v.z);
                 }
             }
+            int loot = com.kittytalents.core.LootPaws.grab(ctx.cat, R.get() + ctx.rank * R_PER.get(), ctx.mastered());
+            for (int i = 0; i < loot; i++) ctx.cat.incrementItemsRetrieved();
             if (ctx.mastered()) {
                 int got = TalentHelpers.collectItems(ctx.cat, 1.5D);
                 for (int i = 0; i < got; i++) ctx.cat.incrementItemsRetrieved();

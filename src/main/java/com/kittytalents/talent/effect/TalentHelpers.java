@@ -48,7 +48,7 @@ final class TalentHelpers {
         int collected = 0;
         for (ItemEntity item : cat.level().getEntitiesOfClass(ItemEntity.class, cat.getBoundingBox().inflate(radius),
                 i -> i.isAlive() && !i.hasPickUpDelay())) {
-            ItemStack remaining = cat.addToOpenPack(item.getItem());
+            ItemStack remaining = com.kittytalents.core.LootPaws.stow(cat, item.getItem()); // what the owner carries already goes to them
             if (remaining.isEmpty()) {
                 item.discard();
                 collected++;

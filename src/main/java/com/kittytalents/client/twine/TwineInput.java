@@ -336,7 +336,7 @@ public final class TwineInput {
         pounceCooldown = 20;
         Vec3 look = cat.getLookAngle();
         double speed = 1.25D + cat.getTalentLevel(Talents.POUNCE) * 0.10D;
-        cat.setDeltaMovement(look.x * speed, 0.48D, look.z * speed);
+        cat.setDeltaMovement(com.kittytalents.combat.FelineCombatEngine.twinePounce(cat, look, speed));
         cat.needsSync = true;
         cat.playSound(SoundEvents.FOX_BITE, 1.0F, 1.2F);
     }

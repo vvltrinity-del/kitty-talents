@@ -52,7 +52,7 @@ public class CatFetchToyGoal extends Goal {
         // In FETCH mode or with PAW_RETRIEVER talent, fetch dropped items
         return ownerHere && (cat.getCatMode() == CatMode.FETCH || cat.getTalentLevel(Talents.PAW_RETRIEVER) > 0)
                 && pick(cat.level().getEntitiesOfClass(ItemEntity.class, new AABB(cat.blockPosition()).inflate(12.0D),
-                        i -> i.isAlive() && !i.getItem().isEmpty()));
+                        i -> i.isAlive() && !i.getItem().isEmpty() && !com.kittytalents.core.LootPaws.isLoot(i)));
     }
 
     /** The nearest one the cat can walk to. What it can't reach is left alone for a while, so this stays cheap. */

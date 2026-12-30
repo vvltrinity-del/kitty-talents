@@ -20,6 +20,17 @@ In testing, not released.
   look. Works for downed cats: put one on its bed.
 - **Tracker (J), Locator Orb (O), Treat Bag (Y) and Work Clipboard (I)** work from a worn slot or anywhere in your inventory,
   and from the paw menu.
+- **Moods:** hunger, sleep and bond make a cat Happy (+10% damage), Content or Sulky (-15%, and it ignores you for a bit).
+- **Bond fades** by 2 points a day after two Minecraft weeks without care. Not while you are offline.
+- **Welcome home:** after two Minecraft weeks apart your cat jumps up on you.
+- **Petting** heals 5% of a cat's health, at least a heart, once a second. The purr answers every stroke. Downed cats are not healed.
+- **Paw Retriever is a loot pet:** the cat grabs what you and your cats kill while you fight, mastered all of a mob's drops at once.
+- **Things you already carry come to you first**, in your inventory; the kitty pack takes the rest.
+- **Second seat** on a cat with Feline Steed 5.
+- **Cat Field Guide:** given once to new players with three treats (game rule `kittytalents:starter_kit`), or crafted from a book and a Catnip Treat.
+- **Kitty Pack button** on the Home tab.
+- **New sounds** for petting, deep purrs, healing purrs, bites and claw swipes. They were in the mod but never played.
+- **Spear lunge:** a cat with a spear lunges low and straight instead of leaping.
 
 ## Fixed
 - **Twine:** after a long fall on a slow game the cat was lifted back into the air and fell again, over and over.
@@ -42,3 +53,4 @@ In testing, not released.
 - **Spears:** cats can hold and use them, with the same talent ranks as swords.
 - **Cat armor:** the back of every helmet is filled in, and the front guards of the diamond set have the color of the rest.
 - **Twine:** the sleeping body no longer drops items, swaps hands or changes its hotbar slot.
+- **Carrying:** the cat on your head no longer hangs its legs over your view.
