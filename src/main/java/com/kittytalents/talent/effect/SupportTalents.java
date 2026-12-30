@@ -63,7 +63,7 @@ final class SupportTalents {
                     purred = true;
                 }
             }
-            if (purred) ctx.cat.playSound(com.kittytalents.util.CatSounds.purr(), 1.0F, 1.0F);
+            if (purred) ctx.cat.playSound(com.kittytalents.registry.ModSounds.ABILITY_PURR.get(), 1.0F, 1.0F);
         }
     }
 

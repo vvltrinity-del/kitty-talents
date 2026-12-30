@@ -14,6 +14,9 @@ import java.lang.reflect.Proxy;
  * Mouse input still lands on the local player's rotation, so every frame the player's rotation is read as a delta,
  * added to the continuous (unwrapped) {@link #yaw} and clamped {@link #pitch}, and reset to (0, 0). Keeping the cat's
  * yRot and yRotO in step stops Camera.setup() spinning across -180/+180 or rubber-banding.
+ * <p>
+ * Yes, it is as stupid as it sounds: we let the mouse turn the wrong body, steal the angle and shove the body back, every
+ * damn frame. Minecraft only ever turns the local player, and a second player to turn doesn't exist.
  */
 public final class TwineCamera {
     private static float yaw = 0.0F;

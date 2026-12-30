@@ -85,6 +85,8 @@ public final class HandsFree {
             return false;
         }
         if (player.getCooldowns().isOnCooldown(stack)) return false;
+        // Shameless hack: we shove the tool into the player's hand, use it and put the old thing back before anyone looks.
+        // The alternative was writing every damn tool twice.
         // The items act on what the player holds. Nothing is sent to the client before the end of the tick, so it never sees this.
         ItemStack held = player.getMainHandItem();
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);

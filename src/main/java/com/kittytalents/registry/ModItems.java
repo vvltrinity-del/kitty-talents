@@ -175,6 +175,8 @@ public class ModItems {
 
     public static final RegistryObject<Item> VARIANT_CHART = ITEMS.register("variant_chart",
             () -> new com.kittytalents.item.VariantChartItem(new Item.Properties().setId(ITEMS.key("variant_chart"))));
+    public static final RegistryObject<Item> CAT_FIELD_GUIDE = ITEMS.register("cat_field_guide",
+            () -> new com.kittytalents.item.CatFieldGuideItem(new Item.Properties().setId(ITEMS.key("cat_field_guide"))));
 
     // Culinary & Crafting Items
     public static final RegistryObject<Item> RICE_GRAIN = ITEMS.register("rice_grain",

@@ -90,15 +90,19 @@ public class HomeTab implements CatTab {
                 clockedIn ? KTText.t("home.clocked_in", "Clocked In") : KTText.t("home.clocked_out", "Clocked Out"),
                 b -> PacketHandler.sendToServer(new PacketSetCatJob(cat.getId(), cat.getCatJob(), !cat.isClockedIn()))).style(KTButton.Style.CHIP).selected(clockedIn).color(clockedIn ? 0xFF6EE7A0 : 0xFFF87171));
 
-        // Actions: Sit/Stand, the ammo pouch (with TaCZ), Whistle, TWINE. The Kitty Pack is in the Gear tab.
+        // Actions: Sit/Stand, the Kitty Pack, the ammo pouch (with TaCZ), Whistle, TWINE.
         y += 22;
         boolean guns = com.kittytalents.compat.tacz.TacZCompat.isLoaded();
-        int count = guns ? 4 : 3, bw = (w - 2 * (count - 1)) / count, next = x;
+        int count = guns ? 5 : 4, bw = (w - 2 * (count - 1)) / count, next = x;
         boolean sitting = cat.getCatMode() == CatMode.DOCILE; // the order to sit itself is not synced: this always said "Sit"
         s.add(new KTButton(next, y, bw, 18, sitting ? KTText.t("home.stand", "Stand") : KTText.t("home.sit", "Sit"), b -> {
             CatMode m = cat.getCatMode() == CatMode.DOCILE ? CatMode.FOLLOW : CatMode.DOCILE;
             PacketHandler.sendToServer(new PacketChangeCatMode(cat.getId(), m.ordinal()));
         }).icon(new ItemStack(Items.BED.pick(net.minecraft.world.item.DyeColor.RED))));
+        next += bw + 2;
+        s.add(new KTButton(next, y, bw, 18, KTText.t("home.pack", "Pack"),
+                b -> PacketHandler.sendToServer(new PacketOpenCatPack(cat.getId(), false)))
+                .icon(new ItemStack(Items.BUNDLE)).tip(KTText.t("home.pack.tip", "Open the Kitty Pack")));
         next += bw + 2;
         if (guns) {
             s.add(new KTButton(next, y, bw, 18, KTText.t("home.pouch", "Ammo"),
@@ -289,6 +293,7 @@ public class HomeTab implements CatTab {
         KTTheme.bar(g, barX, barY, barW, 5, frac, 0xFFEC4899);
         String bondText = KTText.s("home.bond", "Bond %s", bond);
         g.text(font, bondText, barX, barY + 7, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_DIM), false);
+        g.text(font, " · " + cat.getMood().title().getString(), barX + font.width(bondText), barY + 7, com.kittytalents.client.gui.theme.KTColor.argb(cat.getMood().color), false);
         var trait = cat.getTrait();
         if (trait != com.kittytalents.core.living.CatTrait.NONE) {
             String t = trait.title().getString();

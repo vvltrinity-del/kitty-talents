@@ -47,6 +47,7 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, TalentedCatRen
         Minecraft mc = Minecraft.getInstance();
         state.hiddenFirstPerson = !com.kittytalents.client.gui.CatPortrait.drawing && (mc.options.getCameraType().isFirstPerson()
                 && (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()) && !com.kittytalents.client.twine.TwineMorph.cameraActive())
+                || mc.options.getCameraType().isFirstPerson() && carrier != null && carrier == mc.getCameraEntity() // its legs hung over the whole view
                 || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks));
         // 4.0 Phase 7: a cat another player is Twined with says so.
         state.twiner = com.kittytalents.client.twine.TwineMarkers.enabled() && mc.player != null && mc.player.distanceToSqr(cat) < 48 * 48

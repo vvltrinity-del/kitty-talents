@@ -155,7 +155,7 @@ public class PacketTwineInput extends PacketBase {
                 cat.setLastTwinePounceTick(now);
                 Vec3 look = cat.getLookAngle();
                 double pounceSpeed = 1.25D + cat.getTalentLevel(Talents.POUNCE) * 0.10D;
-                cat.setDeltaMovement(look.x * pounceSpeed, 0.48D, look.z * pounceSpeed);
+                cat.setDeltaMovement(com.kittytalents.combat.FelineCombatEngine.twinePounce(cat, look, pounceSpeed));
                 cat.needsSync = true;
                 cat.playSound(net.minecraft.sounds.SoundEvents.FOX_BITE, 1.0F, 1.2F);
                 net.minecraft.world.entity.LivingEntity pounced = com.kittytalents.combat.CatDamage.twineStrikeTarget(cat, sender, 2.5D, 0.2D);

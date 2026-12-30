@@ -213,6 +213,8 @@ public final class PortCheck {
         });
         s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.VariantChartScreen()));
         s.add(() -> shot(mc, "kt_variant_chart"));
+        s.add(() -> mc.gui.setScreen(new com.kittytalents.client.gui.FieldGuideScreen()));
+        s.add(() -> shot(mc, "kt_field_guide"));
         s.add(() -> mc.gui.setScreen(null));
         s.add(() -> shot(mc, "kt_hud"));
         // Jade (-PwithJade): a working incubator under the crosshair, the countdown should differ between the two shots.
