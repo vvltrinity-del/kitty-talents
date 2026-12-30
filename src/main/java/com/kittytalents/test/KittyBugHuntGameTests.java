@@ -1220,6 +1220,10 @@ public class KittyBugHuntGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void testSoulTorchStaysASoulTorch(GameTestHelper h) {
+        // Walls and a roof: cats only place torches in the dark, and a lamp in the test next door lit this one up.
+        for (BlockPos at : BlockPos.betweenClosed(0, 2, 0, 7, 6, 7)) {
+            if (at.getX() == 0 || at.getX() == 7 || at.getZ() == 0 || at.getZ() == 7 || at.getY() == 6) h.setBlock(at, net.minecraft.world.level.block.Blocks.STONE);
+        }
         TalentedCat c = h.spawn(ModEntities.TALENTED_CAT.get(), AT);
         c.setTalentLevel(Talents.TORCH_KITTY, 5);
         c.setTalentLevel(Talents.NIGHT_PROWLER, 0);
@@ -1609,6 +1613,69 @@ public class KittyBugHuntGameTests {
             h.assertTrue(riding && wet, "ridden " + riding + ", in water " + wet);
             h.assertTrue(up > 0.0D, "a ridden cat under water should go up, moves " + up);
             h.succeed();
+        });
+    }
+
+    /** A downed cat on its owner's head goes where they go, and gets better in the bed it is put down on. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void testDownedCatIsCarriedToABed(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        TalentedCat c = cat(h, owner);
+        BlockPos bed = new BlockPos(5, 2, 5);
+        h.setBlock(bed, com.kittytalents.registry.ModBlocks.CAT_BED.get());
+        c.setIncapacitated(true);
+        owner.setPos(c.getX() + 1.0D, c.getY(), c.getZ());
+        h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CARRY, c.getId(), null, net.minecraft.core.Direction.UP) && c.isCarriedBy(owner), "picked up");
+        h.assertFalse(c.isPickable() || c.isPushable(), "in nobody's way");
+        var to = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 2, 5)));
+        owner.setPos(to.x, to.y, to.z);
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(c.distanceToSqr(to.add(0.0D, owner.getBbHeight(), 0.0D)) < 0.1D, "on the head, not at " + c.position());
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CARRY, -1, h.absolutePos(bed), net.minecraft.core.Direction.UP) && !c.isCarried(), "put down");
+            h.assertTrue(c.blockPosition().equals(h.absolutePos(bed)) && h.absolutePos(bed).equals(c.getHomeBedPos()), "on the bed, not at " + h.relativePos(c.blockPosition()));
+            h.succeedWhen(() -> {
+                h.assertFalse(c.isIncapacitated(), "up again");
+                leave(h, owner);
+            });
+        });
+    }
+
+    /** Its carrier leaves: the cat stays where they were. A stranger can't take it. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void testCarriedCatStaysWhenItsCarrierLeaves(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(3, 2, 3));
+        TalentedCat c = cat(h, owner);
+        c.setOrderedToSit(true);
+        var stranger = joinFakeOwner(h, new BlockPos(3, 2, 4));
+        h.assertFalse(com.kittytalents.core.HandsFree.apply(stranger, com.kittytalents.core.HandsFree.Kind.CARRY, c.getId(), null, net.minecraft.core.Direction.UP), "a stranger can't");
+        leave(h, stranger);
+        h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CARRY, c.getId(), null, net.minecraft.core.Direction.UP), "its owner can");
+        h.runAfterDelay(5, () -> leave(h, owner));
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(!c.isCarried() && c.isAlive() && c.onGround(), "back on the ground, at " + h.relativePos(c.blockPosition()));
+            h.succeed();
+        });
+    }
+
+    /** The tools work without being in the hand, and the hand gets its own item back. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testToolsWorkFromThePack(GameTestHelper h) {
+        with(h, owner -> {
+            TalentedCat c = cat(h, owner);
+            owner.setPos(c.getX() + 1.0D, c.getY(), c.getZ());
+            ItemStack sword = new ItemStack(Items.IRON_SWORD), bag = new ItemStack(ModItems.TREAT_BAG.get()), board = new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get());
+            owner.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            h.assertFalse(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.TREATS, -1, null, net.minecraft.core.Direction.UP), "no bag, no treats");
+            owner.getInventory().setItem(20, bag);
+            owner.getInventory().setItem(21, board);
+            owner.getInventory().setItem(22, new ItemStack(ModItems.CATNIP_TREAT.get(), 3));
+            var treats = (com.kittytalents.item.CatnipTreatBagItem) bag.getItem();
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.TREATS, -1, null, net.minecraft.core.Direction.UP) && treats.getStoredTreats(owner.getInventory().getItem(20)) == 3, "treats put away");
+            c.setHunger(40);
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.TREATS, -1, null, net.minecraft.core.Direction.UP) && c.getHunger() > 40, "the hungry cat nearby is fed");
+            h.assertTrue(com.kittytalents.core.HandsFree.apply(owner, com.kittytalents.core.HandsFree.Kind.CLIPBOARD, c.getId(), null, net.minecraft.core.Direction.UP)
+                    && com.kittytalents.util.ItemNbt.get(owner.getInventory().getItem(21)).contains("CatName"), "the clipboard selects the cat");
+            h.assertTrue(owner.getMainHandItem() == sword && owner.getInventory().getItem(20).is(ModItems.TREAT_BAG.get()), "everything is where it was");
         });
     }
 }

@@ -21,6 +21,13 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
         this.addLayer(new TalentedCatAccessoryLayer(this));
     }
 
+    /** Glued to the head it sits on, also between two ticks. */
+    @Override
+    public net.minecraft.world.phys.Vec3 getRenderOffset(TalentedCat cat, float partialTicks) {
+        var carrier = cat.getCarrier();
+        return carrier == null ? super.getRenderOffset(cat, partialTicks) : TalentedCat.headOf(carrier, partialTicks).subtract(cat.getPosition(partialTicks));
+    }
+
     @Override
     public ResourceLocation getTextureLocation(TalentedCat cat) {
         return com.kittytalents.skin.CatSkins.texture(cat.getSkin(), cat.getCatVariant().getId());
