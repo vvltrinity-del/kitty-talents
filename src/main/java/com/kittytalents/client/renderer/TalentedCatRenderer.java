@@ -38,7 +38,8 @@ public class TalentedCatRenderer extends MobRenderer<TalentedCat, KTCatModel> {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         boolean isFirstPersonTwine = mc.options.getCameraType().isFirstPerson() &&
                 (mc.getCameraEntity() == cat || com.kittytalents.client.twine.ClientTwineState.isTwinedWith(cat.getId()) && !com.kittytalents.client.twine.TwineMorph.cameraActive());
-        if (!com.kittytalents.client.gui.CatPortrait.drawing && (isFirstPersonTwine || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks))) {
+        if (!com.kittytalents.client.gui.CatPortrait.drawing && (isFirstPersonTwine || com.kittytalents.client.twine.TwineMorph.cameraInside(cat, partialTicks)
+                || mc.options.getCameraType().isFirstPerson() && cat.isCarried() && cat.getCarrier() == mc.getCameraEntity() /* its legs hung over the whole view */)) {
             return;
         }
 

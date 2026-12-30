@@ -243,15 +243,21 @@ public final class CatInteractions {
 
         // Petting with sneak + bare hand!
         if (player.isShiftKeyDown() && cat.isOwnedBy(player) && held.isEmpty()) {
-            cat.playSound(SoundEvents.CAT_PURR, 1.0F, 1.0F);
-            cat.playSound(SoundEvents.CAT_PURREOW, 0.9F, 1.2F);
+            // The purr answers every stroke. Healing, food and hearts come once a second.
+            boolean ready = cat.care().petReady();
+            cat.playSound(com.kittytalents.registry.ModSounds.CAT_PETTING.get(), 0.9F, 0.95F + cat.getRandom().nextFloat() * 0.1F);
+            cat.playSound(com.kittytalents.registry.ModSounds.CAT_PURR_DEEP.get(), 0.9F, 1.0F);
             if (cat.level().isClientSide) {
-                for (int i = 0; i < 5; i++) {
-                    cat.level().addParticle(ParticleTypes.HEART, cat.getRandomX(0.5D), cat.getY() + 0.4D, cat.getRandomZ(0.5D), 0, 0.05D, 0);
+                if (ready) {
+                    for (int i = 0; i < 5; i++) {
+                        cat.level().addParticle(ParticleTypes.HEART, cat.getRandomX(0.5D), cat.getY() + 0.4D, cat.getRandomZ(0.5D), 0, 0.05D, 0);
+                    }
                 }
             } else {
-                cat.heal(2.0F);
-                cat.increaseHunger(5);
+                if (ready) {
+                    cat.care().healFromPetting();
+                    cat.increaseHunger(5);
+                }
                 cat.incrementTimesPet();
                 cat.syncStats();
                 cat.gainBond("pet", com.kittytalents.core.living.CatBond.PET_POINTS.i());
@@ -406,8 +412,9 @@ public final class CatInteractions {
         }
 
         // Mounting the cat
-        if (cat.getTalentLevel(Talents.CAT_MOUNT) > 0 && (cat.isOwnedBy(player) || cat.isTrusted(player.getUUID()) || player.getAbilities().instabuild) && (held.isEmpty() || held.is(Items.SADDLE))) {
-            if (!cat.level().isClientSide && !cat.isVehicle() && !cat.isIncapacitated() && !cat.isBaby()) {
+        if (cat.getTalentLevel(Talents.CAT_MOUNT) > 0 && (cat.isOwnedBy(player) || cat.isTrusted(player.getUUID()) || player.getAbilities().instabuild
+                || cat.seats() > 1 && cat.getControllingPassenger() != null /* a guest behind the owner */) && (held.isEmpty() || held.is(Items.SADDLE))) {
+            if (!cat.level().isClientSide && cat.getPassengers().size() < cat.seats() && !cat.isIncapacitated() && !cat.isBaby()) {
                 cat.standUpForRider(); // a sitting or sleeping cat gets up first: no riding a sitting cat
                 player.startRiding(cat);
             }

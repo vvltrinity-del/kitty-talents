@@ -30,6 +30,14 @@ public final class ModGameRules {
         return Math.max(5, level.getGameRules().getInt(BLEED_OUT_SECONDS)) * 20;
     }
 
+    /** New players get the Cat Field Guide and a few treats. */
+    public static final GameRules.Key<GameRules.BooleanValue> STARTER_KIT =
+            GameRuleRegistry.register("kittyTalentsStarterKit", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(true));
+
+    public static boolean starterKit(net.minecraft.world.level.Level level) {
+        return level.getGameRules().getBoolean(STARTER_KIT);
+    }
+
     /** Forces class loading so the rules exist before any world loads. */
     public static void init() {}
 }

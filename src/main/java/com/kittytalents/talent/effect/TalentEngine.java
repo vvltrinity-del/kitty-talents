@@ -132,6 +132,12 @@ public final class TalentEngine {
     /** Hunter Cat: each rank gives 10% to double an animal's drops; mastered, always (and for hostiles too). */
     @SubscribeEvent
     public static void onDrops(com.kittytalents.loader.event.entity.living.LivingDropsEvent event) {
+        if (event.getEntity().level().isClientSide) return;
+        moreFromTheHunt(event);
+        com.kittytalents.core.LootPaws.mark(event.getEntity(), event.getSource().getEntity(), event.getDrops());
+    }
+
+    private static void moreFromTheHunt(com.kittytalents.loader.event.entity.living.LivingDropsEvent event) {
         if (!(event.getSource().getEntity() instanceof TalentedCat cat) || cat.level().isClientSide) return;
         int rank = cat.getTalentLevel(Talents.HUNTER_CAT);
         if (rank <= 0) return;

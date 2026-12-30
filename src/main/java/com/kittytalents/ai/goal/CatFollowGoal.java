@@ -43,7 +43,7 @@ public class CatFollowGoal extends Goal {
 
     private boolean blocked() {
         return cat.isTwined() || cat.isIncapacitated() || cat.isOrderedToSit() || cat.isSleeping() || cat.isPassenger()
-                || !cat.getCatMode().followsOwner();
+                || !cat.getCatMode().followsOwner() || cat.care().isIgnoringOwner();
     }
 
     private boolean fighting() {

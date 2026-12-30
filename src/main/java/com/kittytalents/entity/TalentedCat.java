@@ -107,6 +107,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BOND =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_MOOD =
+            SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_DIRE_AWAKENED =
             SynchedEntityData.defineId(TalentedCat.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FEMALE =
@@ -323,6 +325,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         this.entityData.define(DATA_TRAIT, "none");
         this.entityData.define(DATA_GROWTH, com.kittytalents.core.living.GrowthStage.ADULT.ordinal());
         this.entityData.define(DATA_BOND, 0);
+        this.entityData.define(DATA_MOOD, 1);
         this.entityData.define(DATA_DIRE_AWAKENED, false);
         this.entityData.define(DATA_FEMALE, false);
         this.entityData.define(DATA_COSMETICS_VISIBLE, true);
@@ -728,6 +731,15 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         }
     }
 
+    private final com.kittytalents.core.living.CatCare care = new com.kittytalents.core.living.CatCare(this);
+
+    public com.kittytalents.core.living.CatCare care() { return care; }
+
+    /** Synced, so the screens can show it. */
+    public com.kittytalents.core.living.CatCare.Mood getMood() { return com.kittytalents.core.living.CatCare.Mood.of(this.entityData.get(DATA_MOOD)); }
+
+    public void setMood(com.kittytalents.core.living.CatCare.Mood mood) { this.entityData.set(DATA_MOOD, mood.ordinal()); }
+
     public int getBondLevel() {
         return com.kittytalents.core.living.CatBond.levelFor(getBondPoints());
     }
@@ -744,6 +756,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
      */
     public boolean gainBond(String kind, int points) {
         if (this.level().isClientSide || points <= 0 || getOwnerUUID() == null) return false;
+        if (kind.equals("pet") || kind.equals("feed") || kind.equals("play")) care.cared();
         long now = this.level().getGameTime();
         if (now < bondGainReadyAt.getOrDefault(kind, 0L)) return false;
         bondGainReadyAt.put(kind, now + com.kittytalents.core.living.CatBond.GAIN_COOLDOWN.i());
@@ -788,10 +801,11 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             updateAttributes();
         }
         if (force) return;
+        care.tick(getOwner() instanceof net.minecraft.world.entity.player.Player p ? p : null);
         // Time together is counted in seconds near the owner (not on one exact tick, which a pause in ticking could miss).
         if (getOwner() instanceof net.minecraft.world.entity.player.Player owner
                 && owner.level() == this.level() && this.distanceToSqr(owner) <= com.kittytalents.core.living.CatBond.TIME_RANGE.get() * com.kittytalents.core.living.CatBond.TIME_RANGE.get()) {
-            if (++bondSecondsTogether >= 60) {
+            if (!care.isNeglected() && ++bondSecondsTogether >= 60) {
                 bondSecondsTogether = 0;
                 setBondPoints(getBondPoints() + com.kittytalents.core.living.CatBond.TIME_POINTS.i());
             }
@@ -820,10 +834,11 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
 
     /** Damage multiplier from bond: Soulmates near the owner. */
     public float bondDamageMultiplier() {
-        if (!hasBondPerk(com.kittytalents.core.living.CatBond.Perk.SOULMATES)) return 1.0F;
+        float mood = getMood().damage(); // a cat that is looked after fights better
+        if (!hasBondPerk(com.kittytalents.core.living.CatBond.Perk.SOULMATES)) return mood;
         LivingEntity owner = getOwner();
         double r = com.kittytalents.core.living.CatBond.SOULMATE_RANGE.get();
-        return owner != null && owner.level() == this.level() && this.distanceToSqr(owner) <= r * r ? com.kittytalents.core.living.CatBond.SOULMATE_DAMAGE.f() : 1.0F;
+        return mood * (owner != null && owner.level() == this.level() && this.distanceToSqr(owner) <= r * r ? com.kittytalents.core.living.CatBond.SOULMATE_DAMAGE.f() : 1.0F);
     }
 
     public CatVariant getCatVariant() {
@@ -1954,6 +1969,22 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         setCatMode(isOrderedToSit() ? CatMode.FOLLOW : CatMode.DOCILE);
     }
 
+    /** Feline Steed at its last rank has room for a second rider. */
+    public int seats() {
+        return getTalentLevel(Talents.CAT_MOUNT) >= Talents.CAT_MOUNT.getMaxLevel() ? 2 : 1;
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return this.getPassengers().size() < seats();
+    }
+
+    /** Blocks behind the middle of the cat, in parts of its height. */
+    private double seatBack(Entity passenger) {
+        if (this.getPassengers().size() < 2) return 0.0D;
+        return this.getPassengers().indexOf(passenger) == 0 ? -0.15D : 0.55D;
+    }
+
     /** A cat that is sat, asleep or in Docile mode gets up (and follows) so it can carry a rider. */
     public void standUpForRider() {
         if (getCatMode() == CatMode.DOCILE || getCatMode() == CatMode.STAY) setCatMode(CatMode.FOLLOW);
@@ -2081,7 +2112,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
                 this.isDualStriking = true;
                 entity.invulnerableTime = 0;
                 doHurtTarget(entity);
-                this.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.85F, 1.4F);
+                this.playSound(com.kittytalents.registry.ModSounds.CAT_CLAW_SWIPE.get(), 0.85F, 1.4F);
                 this.isDualStriking = false;
             }
         }
@@ -2187,7 +2218,8 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
     @Override
     public LivingEntity getControllingPassenger() {
         Entity passenger = this.getFirstPassenger();
-        return passenger instanceof Player player ? player : null;
+        // With two seats the one in front may leave: a guest who slides forward doesn't get the reins.
+        return passenger instanceof Player player && (isOwnedBy(player) || isTrusted(player.getUUID()) || player.getAbilities().instabuild) ? player : null;
     }
 
     @Override
@@ -2370,6 +2402,15 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
             return false;
         }
         return super.isControlledByLocalInstance();
+    }
+
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        super.positionRider(passenger, move);
+        double back = seatBack(passenger) * this.getBbHeight();
+        if (back == 0.0D) return;
+        Vec3 off = new Vec3(0.0D, 0.0D, -back).yRot(-this.yBodyRot * ((float) Math.PI / 180.0F));
+        move.accept(passenger, passenger.getX() + off.x, passenger.getY(), passenger.getZ() + off.z);
     }
 
     @Override
@@ -2693,6 +2734,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         tag.putInt("Wisps", getWisps());
         tag.putString("PromotedRole", this.entityData.get(DATA_PROMOTED));
         tag.putInt("Bond", getBondPoints());
+        care.save(tag);
         tag.putBoolean("DireAwakened", isDireAwakened());
         tag.putBoolean("Female", isFemale());
         tag.putBoolean("CosmeticsVisible", isCosmeticsVisible());
@@ -2752,6 +2794,7 @@ public class TalentedCat extends Cat implements PlayerRideableJumping {
         if (tag.contains("Trait")) this.entityData.set(DATA_TRAIT, com.kittytalents.core.living.CatTrait.byId(tag.getString("Trait")).id);
         else this.entityData.set(DATA_TRAIT, com.kittytalents.core.living.CatTrait.roll(this.random).id);
         this.entityData.set(DATA_BOND, Math.max(0, tag.getInt("Bond")));
+        care.load(tag);
         this.entityData.set(DATA_GROWTH, com.kittytalents.core.living.GrowthStage.ofAge(getAge()).ordinal());
         if (tag.contains("DireAwakened")) setDireAwakened(tag.getBoolean("DireAwakened"));
         if (tag.contains("Female")) setFemale(tag.getBoolean("Female"));

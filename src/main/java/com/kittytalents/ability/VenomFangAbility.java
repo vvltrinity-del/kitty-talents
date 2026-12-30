@@ -51,7 +51,7 @@ public class VenomFangAbility extends CatAbility {
         }
 
         if (target != null && target.isAlive() && cat.distanceToSqr(target) < 16.0D) {
-            cat.playSound(SoundEvents.FOX_BITE, 1.0F, 1.1F);
+            cat.playSound(com.kittytalents.registry.ModSounds.CAT_BITE.get(), 1.0F, 1.1F);
             cat.playSound(SoundEvents.SPIDER_HURT, 1.0F, 1.4F);
 
             float dmg = (float) cat.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE.f();
