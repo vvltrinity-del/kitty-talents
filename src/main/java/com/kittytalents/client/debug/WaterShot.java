@@ -98,7 +98,7 @@ public final class WaterShot {
                 shot(mc, "carried"); // while walking
                 mc.options.keyUp.setDown(false);
                 mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-                com.kittytalents.client.gui.PawPanel.byHotbar = true;
+                com.kittytalents.client.gui.PawPanel.pad = true;
                 com.kittytalents.client.gui.PawPanel.toggle();
             }
             case 306 -> { shot(mc, "panel_tools"); mc.stop(); }

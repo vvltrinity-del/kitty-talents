@@ -148,28 +148,61 @@ public final class PlaytestShot {
             case 640 -> { move(mc, 0.3, 0.5); mc.player.setXRot(80); button(mc, 0, 1); }
             case 655 -> check("holding beside the panel mines", mc.gameMode.isDestroying(), "not mining, looking at " + mc.hitResult.getType());
             case 656 -> button(mc, 0, 0);
-            case 660 -> { check("letting go stops mining", !mc.gameMode.isDestroying() && !mc.options.keyAttack.isDown(), "still mining"); tapRow(mc, 5); }
+            case 660 -> { check("letting go stops mining", !mc.gameMode.isDestroying() && !mc.options.keyAttack.isDown(), "still mining"); tapRow(mc, PawPanel.rows()); }
             case 670 -> {
                 check("tapped Close", !PawPanel.isOpen(), "still open");
                 mc.setWindowActive(true);
                 mc.mouseHandler.grabMouse();
-                PawPanel.byHotbar = true; // as on a phone
+                PawPanel.pad = true; // as on a phone
                 PawPanel.toggle();
                 mc.player.setXRot(0);
-                mc.player.getInventory().selected = 0;
                 server(mc, (level, player) -> player.setGameMode(GameType.CREATIVE));
             }
-            case 675 -> { shot(mc, "phone_panel"); x0 = mc.player.getX(); z0 = mc.player.getZ(); mc.options.keyUp.setDown(true); }
-            case 685 -> net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[2].getKey()); // Twine: no cat in view, only a message
+            case 675 -> { shot(mc, "phone_panel"); x0 = mc.player.getX(); z0 = mc.player.getZ(); tapPad(mc, "FORWARD"); }
+            case 685 -> tapRow(mc, 3); // Twine: no cat in view, only a message
             case 695 -> {
-                check("phone: the mouse stays captured", mc.mouseHandler.isMouseGrabbed(), "free, so the launcher hides its movement controls");
-                check("phone: walks on while a slot is tapped", Math.hypot(mc.player.getX() - x0, mc.player.getZ() - z0) > 2.5, "stood still");
-                check("phone: the tap was the panel's", mc.player.getInventory().selected == 0 && PawPanel.isOpen(), "slot " + mc.player.getInventory().selected);
-                mc.options.keyUp.setDown(false);
-                net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[PawPanel.rows() - 1].getKey());
+                check("phone: the mouse is free, so taps have a place", !mc.mouseHandler.isMouseGrabbed(), "captured");
+                check("phone: walks on while a button is tapped", Math.hypot(mc.player.getX() - x0, mc.player.getZ() - z0) > 2.5 && PawPanel.isOpen(), "stood still");
+                tapPad(mc, "FORWARD");
             }
             case 700 -> {
-                check("phone: the last slot closes it", !PawPanel.isOpen(), "still open");
+                check("phone: the same arrow stops it", !mc.options.keyUp.isDown(), "still walking");
+                double[] at = PawPanel.padCentre("STOP");
+                move(mc, at[0] / mc.getWindow().getGuiScaledWidth(), at[1] / mc.getWindow().getGuiScaledHeight());
+                button(mc, 0, 1);
+            }
+            case 702 -> {
+                double[] at = PawPanel.padCentre("BACK");
+                move(mc, at[0] / mc.getWindow().getGuiScaledWidth(), at[1] / mc.getWindow().getGuiScaledHeight());
+            }
+            case 710 -> { check("phone: dragging steers", mc.options.keyDown.isDown() && !mc.options.keyUp.isDown(), "not walking back"); button(mc, 0, 0); }
+            case 712 -> { check("phone: lifting the finger stops", !mc.options.keyDown.isDown(), "still walking"); tapPad(mc, "JUMP"); }
+            case 713, 714 -> jumped |= mc.options.keyJump.isDown() || !mc.player.onGround();
+            case 720 -> {
+                check("phone: jumps", jumped, "stayed on the ground");
+                server(mc, (level, player) -> com.kittytalents.network.PacketTwineAction.apply(player, PacketConductCat.findLoaded(level.getServer(), catId).getId(), com.kittytalents.network.PacketTwineAction.ActionType.TWINE_START, 0.0F));
+            }
+            case 780 -> {
+                check("phone: Twined with the panel open", ClientTwineState.isTwined() && PawPanel.isOpen(), "not twined");
+                if (!ClientTwineState.isTwined()) return;
+                shot(mc, "phone_twined");
+                x0 = cat(mc).getX(); z0 = cat(mc).getZ();
+                slot0 = mc.player.getInventory().selected;
+                tapPad(mc, "FORWARD");
+            }
+            case 785 -> {
+                tapRow(mc, 5); // dodge
+                net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[(slot0 + 3) % 9].getKey());
+                mc.player.getInventory().swapPaint(1.0D); // the mouse wheel
+            }
+            case 800 -> {
+                check("phone: the cat walks on while a button is tapped", Math.hypot(cat(mc).getX() - x0, cat(mc).getZ() - z0) > 2.5, "stood still");
+                check("the sleeping body keeps its hotbar slot", mc.player.getInventory().selected == slot0, "slot " + mc.player.getInventory().selected);
+                tapPad(mc, "STOP");
+                tapRow(mc, PawPanel.rows());
+            }
+            case 810 -> {
+                check("phone: Close closes it", !PawPanel.isOpen() && !mc.options.keyUp.isDown(), "still open");
                 KittyTalents.LOGGER.info("[Playtest] done, {} failed", failed);
                 mc.options.renderDistance().set(12);
                 mc.stop();
@@ -183,6 +216,16 @@ public final class PlaytestShot {
     private static void check(String what, boolean ok, String detail) {
         if (!ok) failed++;
         KittyTalents.LOGGER.info("[Playtest] {} {}{}", ok ? "PASS" : "FAIL", what, ok ? "" : ": " + detail);
+    }
+
+    private static boolean jumped;
+    private static int slot0;
+
+    private static void tapPad(Minecraft mc, String cell) throws Exception {
+        double[] at = PawPanel.padCentre(cell);
+        move(mc, at[0] / mc.getWindow().getGuiScaledWidth(), at[1] / mc.getWindow().getGuiScaledHeight());
+        button(mc, 0, 1);
+        button(mc, 0, 0);
     }
 
     /** Taps the n-th button of the panel (from 1) through vanilla's own mouse handling. */

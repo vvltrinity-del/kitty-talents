@@ -5,6 +5,10 @@ import com.kittytalents.entity.TalentedCat;
 import com.kittytalents.talent.Talents;
 import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
 import com.tacz.guns.api.event.common.EntityKillByGunEvent;
+import com.tacz.guns.api.event.common.GunFireEvent;
+import com.tacz.guns.api.event.common.GunFireSelectEvent;
+import com.tacz.guns.api.event.common.GunMeleeEvent;
+import com.tacz.guns.api.event.common.GunReloadEvent;
 import com.tacz.guns.api.event.common.GunShootEvent;
 import com.tacz.guns.api.item.IGun;
 import net.minecraft.world.entity.Entity;
@@ -101,6 +105,38 @@ public class TacZEvents {
                 event.setBaseAmount((float) (event.getBaseAmount() * (1.0D - clampedReduction)));
             }
         }
+    }
+
+    // ---- While Twined the player sleeps, and so do their own guns. The cat's gun has the cat as its shooter.
+
+    @SubscribeEvent
+    public void onSleepingShoot(GunShootEvent event) {
+        if (isAsleep(event.getShooter())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void onSleepingFire(GunFireEvent event) {
+        if (isAsleep(event.getShooter())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void onSleepingReload(GunReloadEvent event) {
+        if (isAsleep(event.getEntity())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void onSleepingMelee(GunMeleeEvent event) {
+        if (isAsleep(event.getShooter())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void onSleepingFireSelect(GunFireSelectEvent event) {
+        if (isAsleep(event.getShooter())) event.setCanceled(true);
+    }
+
+    private static boolean isAsleep(LivingEntity shooter) {
+        if (!(shooter instanceof Player player)) return false;
+        return player.level().isClientSide ? TacZClient.isAsleep(player) : com.kittytalents.entity.TwineManager.isPlayerTwined(player.getUUID());
     }
 
     @SubscribeEvent
