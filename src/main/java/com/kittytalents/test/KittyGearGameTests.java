@@ -165,4 +165,27 @@ public class KittyGearGameTests {
             leave(h, stranger);
         }
     }
+
+    /** A spear goes in the weapon slot like a sword, with the same talent ranks, and hits harder than bare claws. */
+    @KTGameTest(template = "empty", timeoutTicks = 20)
+    public static void testCatsUseSpears(GameTestHelper h) {
+        ServerPlayer p = joinFakeOwner(h, new BlockPos(3, 2, 2));
+        try {
+            TalentedCat c = ownedCat(h, p);
+            h.assertTrue(CatGearRules.refusal(c, 0, new ItemStack(Items.IRON_SPEAR)) == null, "any cat can hold an iron spear");
+            h.assertTrue(CatGearRules.refusal(c, 0, new ItemStack(Items.DIAMOND_SPEAR)) != null, "a diamond spear needs Cat Armory 1");
+            c.setTalentLevel(Talents.CAT_ARMORY, 1);
+            CatTalentMenu m = open(p, c);
+            give(p, 0, Items.DIAMOND_SPEAR, 1);
+            m.clicked(menuIndex(0), 0, ContainerInput.QUICK_MOVE, p);
+            h.assertTrue(CatGearRules.get(c, 0).is(Items.DIAMOND_SPEAR), "shift-click equips it at rank 1");
+            c.setEquippedWeapon(ItemStack.EMPTY);
+            ItemStack spear = new ItemStack(Items.DIAMOND_SPEAR);
+            h.assertTrue(c.tryAutoEquip(spear, p) && c.getEquippedWeapon().is(Items.DIAMOND_SPEAR), "and so does a right-click");
+            h.assertTrue(com.kittytalents.util.GearCompat.attackDamage(c.getEquippedWeapon()) > 0.0D, "it adds damage");
+            h.succeed();
+        } finally {
+            leave(h, p);
+        }
+    }
 }

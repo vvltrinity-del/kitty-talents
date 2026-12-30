@@ -143,6 +143,34 @@ public final class TwineInput {
                 || !com.kittytalents.compat.curios.CuriosCompat.findEquippedCurio(player, whistle).isEmpty();
     }
 
+    /** The hotbar slot the body fell asleep with, or -1. */
+    private static int heldSlot = -1;
+
+    /**
+     * Start of a client tick, before the game or another mod reads the keys. While Twined the body's hands sleep too: no
+     * other hotbar slot, nothing dropped or swapped. TaCZ doesn't care who the clicks belong to: it listens to the raw
+     * mouse and draws a gun whenever the slot changes, so a sleeping owner could still empty a magazine into the wall.
+     */
+    public static void startTick(Minecraft mc) {
+        com.kittytalents.client.gui.PawPanel.startTick(mc);
+        if (mc.player == null || !ClientTwineState.isTwined()) {
+            heldSlot = -1;
+            return;
+        }
+        for (KeyMapping key : mc.options.keyHotbarSlots) drain(key);
+        drain(mc.options.keySwapOffhand);
+        drain(mc.options.keyDrop);
+        drain(mc.options.keyPickItem);
+        var inv = mc.player.getInventory();
+        int now = inv.getSelectedSlot();
+        if (heldSlot < 0) heldSlot = now;
+        else if (now != heldSlot) inv.setSelectedSlot(heldSlot); // the mouse wheel
+    }
+
+    private static void drain(KeyMapping key) {
+        while (key.consumeClick()) { }
+    }
+
     private static boolean pressed(KeyMapping key) {
         return key != null && key.consumeClick();
     }

@@ -32,17 +32,14 @@ import java.util.List;
  * button (a finger) does what the captured mouse did: drag to look, tap to hit, hold still to mine. Other buttons are
  * passed on. F1 and any open screen put the panel aside.
  * <p>
- * Android launchers show their movement controls only while the game holds the mouse, and then a finger only turns the
- * view: the game never learns where it is. So there the mouse stays captured and the hotbar presses the buttons, as the
- * launcher turns a tap on slot n into the key n. A double tap on the same slot is their swap-hands key: once more.
+ * Android launchers hide their movement controls while the mouse is free, so there the panel comes with a {@link PawPad}.
  */
 public final class PawPanel {
     private static final int W = 96, ROW = 21, HOLD_TICKS = 5, LEFT = InputConstants.MOUSE_BUTTON_LEFT;
     private static final List<KTButton> BUTTONS = new ArrayList<>();
 
-    /** Buttons by hotbar slot, with the mouse captured. */
-    public static boolean byHotbar = Android.is();
-    private static int lastSlot = -1;
+    /** Comes with its own movement controls. */
+    public static boolean pad = Android.is();
 
     private static boolean open;
     /** The cursor is free because of the panel. */
@@ -65,10 +62,7 @@ public final class PawPanel {
 
     public static void toggle() {
         if (open) close();
-        else {
-            open = true;
-            lastSlot = -1;
-        }
+        else open = true;
     }
 
     public static void close() { open = false; }
@@ -91,13 +85,8 @@ public final class PawPanel {
         builtFor = now;
         BUTTONS.clear();
         rows = 0;
-        // Nine hotbar slots: with a tenth button Fly goes, as a double jump does the same.
-        boolean fly = now.creative && !(byHotbar && now.gun);
+        boolean fly = now.creative;
         int count = cat != null ? 8 + (now.gun ? 1 : 0) + (fly ? 1 : 0) : 6 + Integer.bitCount(now.tools) + (CuriosCompat.isLoaded() ? 1 : 0);
-        boolean curios = cat == null && CuriosCompat.isLoaded() && !(byHotbar && count > 9); // it has a key and a button of its own
-        if (cat == null && CuriosCompat.isLoaded() && !curios) count--;
-        boolean emotes = cat == null && !(byHotbar && count > 9);
-        if (cat == null && !emotes) count--;
         row = Math.min(ROW, (height - 33) / count); // low windows: tighter rows instead of buttons off the screen
         px = width - W - 8;
         ph = 26 + count * row + 3;
@@ -114,14 +103,14 @@ public final class PawPanel {
             add(KTText.t("touch.untwine", "Untwine"), () -> TwineInput.tap(TwineInput.Tap.UNTWINE)).style(KTButton.Style.PURPLE);
         } else {
             add(KTText.t("touch.whistle", "Whistle"), () -> TwineInput.openWhistle(mc)).icon(new ItemStack(ModItems.KITTY_WHISTLE.get()));
-            if (emotes) add(KTText.t("touch.emotes", "Emotes"), () -> mc.gui.setScreen(new CatEmoteScreen(null))).icon(new ItemStack(Items.CAKE));
+            add(KTText.t("touch.emotes", "Emotes"), () -> mc.gui.setScreen(new CatEmoteScreen(null))).icon(new ItemStack(Items.CAKE));
             add(KTText.t("touch.twine", "Twine"), () -> TwineInput.tap(TwineInput.Tap.TWINE)).style(KTButton.Style.PURPLE);
             add(now.carrying ? KTText.t("touch.put_down", "Put down") : KTText.t("touch.carry", "Carry"), () -> TwineInput.tap(TwineInput.Tap.CARRY)).icon(new ItemStack(ModItems.CAT_CARRIER.get()));
             if ((now.tools & 1) != 0) add(KTText.t("touch.tracker", "Tracker"), () -> TwineInput.tap(TwineInput.Tap.TRACKER)).icon(new ItemStack(ModItems.KITTY_TRACKER.get()));
             if ((now.tools & 2) != 0) add(KTText.t("touch.orb", "Locator"), () -> TwineInput.tap(TwineInput.Tap.ORB)).icon(new ItemStack(ModItems.FELINE_LOCATOR_ORB.get()));
             if ((now.tools & 4) != 0) add(KTText.t("touch.treats", "Treats"), () -> TwineInput.tap(TwineInput.Tap.TREATS)).icon(new ItemStack(ModItems.TREAT_BAG.get()));
             if ((now.tools & 8) != 0) add(KTText.t("touch.clipboard", "Clipboard"), () -> TwineInput.tap(TwineInput.Tap.CLIPBOARD)).icon(new ItemStack(ModItems.KITTY_WORK_CLIPBOARD.get()));
-            if (curios) add(KTText.t("touch.curios", "Curios"), CuriosCompat::openScreen);
+            if (CuriosCompat.isLoaded()) add(KTText.t("touch.curios", "Curios"), CuriosCompat::openScreen);
             add(KTText.t("touch.settings", "Settings"), () -> mc.gui.setScreen(new KittyTalentsSettingsScreen(null)));
         }
         add(KTText.t("touch.close", "Close"), PawPanel::close).style(KTButton.Style.RED);
@@ -152,6 +141,9 @@ public final class PawPanel {
         return new double[]{px + W / 2.0D, py + 24 + (n - 1) * row + (row - 3) / 2.0D};
     }
 
+    /** The middle of a pad cell, by name. For the client checks. */
+    public static double[] padCentre(String cell) { return PawPad.centre(PawPad.Cell.valueOf(cell)); }
+
     /** How many buttons it has now. For the client checks. */
     public static int rows() { return BUTTONS.size(); }
 
@@ -164,14 +156,13 @@ public final class PawPanel {
         layout(mc, g.guiWidth(), g.guiHeight());
         // Only now: the cursor's jump to where the finger came down must not turn the view.
         if (pressing) mc.mouseHandler.mouseGrabbed = true;
-        int mouseX = pressing || byHotbar ? -1 : (int) mouseX(mc), mouseY = pressing || byHotbar ? -1 : (int) mouseY(mc);
+        int mouseX = pressing || PawPad.isPressed() ? -1 : (int) mouseX(mc), mouseY = pressing || PawPad.isPressed() ? -1 : (int) mouseY(mc);
         KTTheme.frame(g, px, py, W, ph);
         KTTheme.banner(g, mc.font, px + 5, py + 5, W - 10, 14, KTText.t("touch.title", "PAWS"));
         for (KTButton b : BUTTONS) b.extractRenderState(g, mouseX, mouseY, partialTick);
-        if (byHotbar) for (int i = 0; i < BUTTONS.size(); i++) {
-            String n = String.valueOf(i + 1);
-            g.text(mc.font, n, px - 2 - mc.font.width(n), py + 24 + i * row + (row - 11) / 2, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_GOLD), true);
-            g.text(mc.font, n, g.guiWidth() / 2 - 88 + i * 20 + 1, g.guiHeight() - 21, com.kittytalents.client.gui.theme.KTColor.argb(KTTheme.TEXT_GOLD), true);
+        if (pad) {
+            if (PawPad.isPressed()) PawPad.drag(mouseX(mc), mouseY(mc));
+            for (KTButton b : PawPad.cells(g.guiWidth(), g.guiHeight())) b.extractRenderState(g, -1, -1, partialTick);
         }
     }
 
@@ -188,9 +179,10 @@ public final class PawPanel {
     /** A mouse button (or finger) went down or up. True: the panel dealt with it, and vanilla must not capture the mouse. */
     public static boolean mouse(int button, boolean down) {
         Minecraft mc = Minecraft.getInstance();
-        if (byHotbar || !active(mc)) return false;
+        if (!active(mc)) return false;
         if (!down) {
             if (button != LEFT) key(button, false);
+            else if (PawPad.isPressed()) PawPad.release();
             else if (pressing) endPress(mc);
             return true;
         }
@@ -199,7 +191,7 @@ public final class PawPanel {
             key(button, true);
         } else if (x >= px && x < px + W && y >= py && y < py + ph) {
             for (KTButton b : List.copyOf(BUTTONS)) if (b.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(LEFT, 0)), false)) break;
-        } else {
+        } else if (!pad || !PawPad.press(x, y)) {
             pressing = true;
             moved = attacking = false;
             pressTicks = 0;
@@ -237,26 +229,16 @@ public final class PawPanel {
         if (down) KeyMapping.click(key);
     }
 
-    /** Before the game reads its keys in a client tick: the hotbar keys press the buttons instead. */
-    public static void readHotbar(Minecraft mc) {
-        if (!byHotbar || !active(mc)) return;
-        layout(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
-        for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
-            while (mc.options.keyHotbarSlots[i].consumeClick()) pressSlot(i);
-        }
-        while (mc.options.keySwapOffhand.consumeClick()) pressSlot(lastSlot);
-    }
-
-    private static void pressSlot(int slot) {
-        lastSlot = slot;
-        if (slot >= 0 && slot < BUTTONS.size() && BUTTONS.get(slot).active) BUTTONS.get(slot).onPress(null);
+    /** Before the game reads its keys in a client tick. */
+    public static void startTick(Minecraft mc) {
+        PawPad.holdKeys(mc, pad && active(mc));
     }
 
     /** Every client tick. */
     public static void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null) open = false;
         if (releaseIn > 0 && --releaseIn == 0 && !attacking) key(LEFT, false);
-        boolean active = active(mc) && !byHotbar;
+        boolean active = active(mc);
         if (active) {
             if (pressing) {
                 watchMove(mc);
