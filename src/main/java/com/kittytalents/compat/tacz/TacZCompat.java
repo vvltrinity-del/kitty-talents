@@ -234,6 +234,15 @@ public class TacZCompat {
         }
     }
 
+    /** Client: the sleeping body of a Twined player doesn't aim down its sights. */
+    public static void lowerOwnGun(Player player) {
+        if (!isLoaded()) return;
+        try {
+            TacZClient.lower(player);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean shootGunTwined(TalentedCat cat, Player player) {
         if (!isLoaded()) return false;
         try {

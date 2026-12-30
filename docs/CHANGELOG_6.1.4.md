@@ -27,11 +27,14 @@ In testing, not released.
 - **Gunsmith:** it emptied its whole pack into the Work Station after each craft. Now only what it made goes there, and your gear
   stays in the pack.
 - **Catnip Milk:** the message for a cat that is still resting from Frenzy says its name instead of "%s".
-- **Paw menu on phones:** Android launchers hide their movement controls whenever the game lets go of the mouse, which the
-  open menu did. Now it stays captured there, and a tap on hotbar slot 1 to 9 presses the button with that number, so you can
-  move at the same time. Double tap a slot to press it again.
+- **Paw menu on phones:** tap its buttons and keep moving. Android launchers hide their own movement controls while a menu can be
+  tapped, so the paw menu has its own: drag on the pad to steer, or tap an arrow to keep walking and have your finger free for the
+  buttons. Tap the arrow again, or the middle, to stop. It works the same while Twined.
 - **Twine:** water around a swimming cat looked like clear air. It has the same blue as when you swim yourself.
 - **Menus:** the cat was cut off in its previews: tail, feet or the tip of a held gun. The whole cat fits now.
 - **Paw button:** off by default, and on by itself in Android launchers such as Mojo Launcher. The Paw setting switches
   between Auto, On and Off; everyone starts at Auto, older installs too. In the creative inventory it sits left of the first
   tab.
+- **Twine and TaCZ:** your own guns stay put while you are in the cat. Only the cat's gun fires.
+- **Cat armor:** the back of every helmet is filled in, and the front guards of the diamond set have the color of the rest.
+- **Twine:** the sleeping body no longer drops items, swaps hands or changes its hotbar slot.
