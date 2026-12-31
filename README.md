@@ -146,6 +146,6 @@ and the Gunsmith job has nothing to do. Modded armor and resource-pack retexture
 
 ## Installing
 
-Build with `./gradlew build` (JDK 25) and put `build/libs/kittytalents-26.3-6.1.4.jar` in your `mods` folder with
+Build with `./gradlew build` (JDK 25) and put `build/libs/kittytalents-neoforge-26.3-6.1.4.jar` in your `mods` folder with
 NeoForge 26.3.0.119 or newer for Minecraft 26.3 (MinecraftForge is a different loader and will not load it). Server and clients must run the same build. Worlds from older Minecraft versions are not supported.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

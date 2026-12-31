@@ -1,6 +1,6 @@
 # Kitty Talents 6.1.4
 
-In testing, not released.
+Released 31 December 2026.
 
 ## New
 - **Bucket of Deep Fried Chicken:** six servings in one slot, counted like durability. Craft it with Deep Fried Chicken in the
