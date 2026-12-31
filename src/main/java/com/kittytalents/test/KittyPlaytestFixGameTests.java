@@ -114,6 +114,14 @@ public class KittyPlaytestFixGameTests {
                     com.kittytalents.network.PacketTwineAction.ActionType.TWINE_START, 0), "Twine should start from the saddle");
             h.assertTrue(p.getVehicle() == null && c.isTwinedWith(p), "dismounted and twined");
             com.kittytalents.entity.TwineManager.endForPlayer(p, "test");
+            // In a boat: it turned the sleeping body every frame, and the Twined view with it.
+            var boat = h.spawn(net.minecraft.world.entity.EntityType.BOAT, new BlockPos(3, 2, 2));
+            h.assertTrue(p.startRiding(boat, true), "in the boat");
+            h.assertTrue(com.kittytalents.network.PacketTwineAction.apply(p, c.getId(),
+                    com.kittytalents.network.PacketTwineAction.ActionType.TWINE_START, 0), "Twine should start from a boat");
+            h.assertTrue(!p.isPassenger() && c.isTwinedWith(p), "the body gets out of the boat");
+            com.kittytalents.entity.TwineManager.endForPlayer(p, "test");
+            boat.discard();
             h.succeed();
         } finally {
             leave(h, p);

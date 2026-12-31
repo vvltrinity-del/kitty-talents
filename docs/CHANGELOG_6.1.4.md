@@ -32,6 +32,8 @@ In testing, not released.
 - **New sounds** for petting, deep purrs, healing purrs, bites and claw swipes. They were in the mod but never played.
 
 ## Fixed
+- **Twine:** the view spun by itself when you Twined from a boat or minecart. Your body gets out first now, and only your mouse
+  turns the view: a teleport no longer does.
 - **Twine:** after a long fall on a slow game the cat was lifted back into the air and fell again, over and over.
 - **Kittens on the way** were already in the Producer Stick list and could be rebuilt into a second kitten. Such entries from 6.1.3
   are removed.
