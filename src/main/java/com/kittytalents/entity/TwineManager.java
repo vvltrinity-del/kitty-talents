@@ -94,6 +94,7 @@ public final class TwineManager {
     public static boolean start(ServerPlayer player, TalentedCat cat) {
         if (isPlayerTwined(player.getUUID())) endForPlayer(player, null);
         if (cat.isTwined()) endForCat(cat, null);
+        player.stopRiding(); // the body follows the cat, and a boat would turn it, and the view with it
 
         cat.setTwinedPlayer(player); // also registers the session
         register(player.getUUID(), cat.getUUID());
