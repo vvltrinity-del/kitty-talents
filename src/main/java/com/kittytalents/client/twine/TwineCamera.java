@@ -19,12 +19,17 @@ import java.lang.reflect.Proxy;
  * Mouse input still lands on the local player's rotation, so every frame the player's rotation is read as a delta,
  * added to the continuous (unwrapped) {@link #yaw} and clamped {@link #pitch}, and reset to (0, 0). Keeping the cat's
  * yRot and yRotO in step stops Camera.setup() spinning across -180/+180 or rubber-banding.
+ * <p>
+ * Yes, it is as stupid as it sounds: we let the mouse turn the wrong body, steal the angle and shove the body back, every
+ * damn frame. Minecraft only ever turns the local player, and a second player to turn doesn't exist.
  */
 @net.neoforged.fml.common.EventBusSubscriber(modid = "kittytalents", value = Dist.CLIENT)
 public final class TwineCamera {
     private static float yaw = 0.0F;
     private static float pitch = 0.0F;
     private static boolean anglesInitialized = false;
+    /** Where the sleeping body was at the last reset. */
+    private static net.minecraft.world.phys.Vec3 bodyAt;
     private static boolean firstPersonCompatRegistered = false;
 
     private TwineCamera() {}
@@ -92,6 +97,15 @@ public final class TwineCamera {
         mc.player.yHeadRotO = ClientTwineState.dormantHeadYaw;
         mc.player.yBodyRot = ClientTwineState.dormantBodyYaw;
         mc.player.yBodyRotO = ClientTwineState.dormantBodyYaw;
+        bodyAt = mc.player.position();
+    }
+
+    /**
+     * True when the angle on the player can be the mouse's. Whoever moves the sleeping body turns it as well: a teleport
+     * brings its own angle, and a boat turns its passenger every frame (the view span like a top).
+     */
+    private static boolean mouseTurned(Minecraft mc) {
+        return !mc.player.isPassenger() && mc.player.position().equals(bodyAt);
     }
 
     /** Session over: camera back to the player, facing the way they faced before twining. */
@@ -120,7 +134,7 @@ public final class TwineCamera {
         float yawDelta = mc.player.getYRot();
         float pitchDelta = mc.player.getXRot();
         // Ignore anything that isn't a plausible mouse delta (e.g. a server packet setting an absolute angle).
-        if (Float.isFinite(yawDelta) && Float.isFinite(pitchDelta)
+        if (mouseTurned(mc) && Float.isFinite(yawDelta) && Float.isFinite(pitchDelta)
                 && Math.abs(yawDelta) < 120.0F && Math.abs(pitchDelta) < 120.0F
                 && (Math.abs(yawDelta) > 1.0E-5F || Math.abs(pitchDelta) > 1.0E-5F)) {
             yaw += yawDelta;

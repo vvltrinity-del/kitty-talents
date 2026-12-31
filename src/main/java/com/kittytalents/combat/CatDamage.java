@@ -26,6 +26,12 @@ public final class CatDamage {
         return new DamageSource(cat.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), null, cat);
     }
 
+    /** The server's PvP and team rules bind the player inside the cat too; vanilla only checks them for a player's own hits. */
+    private static boolean mayHarm(@Nullable Entity rider, LivingEntity target) {
+        return !(rider instanceof net.minecraft.world.entity.player.Player player)
+                || !(target instanceof net.minecraft.world.entity.player.Player victim) || player.canHarmPlayer(victim);
+    }
+
     /**
      * What a Twined cat's claw or pounce hits: the closest creature in front of it (within {@code minFacing} of the
      * view direction) and inside {@code reach}, never the rider, the cat's friends (owner, co-owners, the owner's pets)
@@ -41,7 +47,7 @@ public final class CatDamage {
         double bestDist = Double.MAX_VALUE;
         AABB box = cat.getBoundingBox().inflate(reach);
         for (LivingEntity e : cat.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != cat && e != rider && e.isAlive()
-                && !e.isSpectator() && !CatTargeting.isFriendly(cat, e))) {
+                && !e.isSpectator() && !CatTargeting.isFriendly(cat, e) && mayHarm(rider, e))) {
             Vec3 to = e.position().add(0, e.getBbHeight() * 0.5, 0).subtract(eye);
             Vec3 toFlat = new Vec3(to.x, 0, to.z);
             double dist = toFlat.length();

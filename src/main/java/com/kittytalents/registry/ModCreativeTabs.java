@@ -32,6 +32,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.PRODUCER_STICK.get());
                         output.accept(ModItems.KITTY_WORK_CLIPBOARD.get());
                         output.accept(ModItems.VARIANT_CHART.get());
+                        output.accept(ModItems.CAT_FIELD_GUIDE.get());
                         output.accept(ModItems.CAT_CARRIER.get());
                         output.accept(ModItems.CAT_LASER_POINTER.get());
                         output.accept(ModItems.TREAT_BAG.get());
@@ -47,6 +48,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.TUNA_BOWL.get());
                         output.accept(ModItems.PREMIUM_FEAST.get());
                         output.accept(ModItems.DEEP_FRIED_CHICKEN.get());
+                        output.accept(ModItems.DEEP_FRIED_CHICKEN_BUCKET.get());
                         output.accept(ModItems.CHICKEN_AND_RICE.get());
                         output.accept(ModItems.BASE_PIN.get());
                         output.accept(ModItems.RICE_GRAIN.get());

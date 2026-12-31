@@ -53,6 +53,7 @@ ITEM_INFO = {
     "tuna_bowl": ("Food & treats", "Cat food."),
     "premium_feast": ("Food & treats", "The most filling cat meal."),
     "deep_fried_chicken": ("Food & treats", "Food for players, cats and Food Bowls (nutrition 8, +27 cat hunger)."),
+    "deep_fried_chicken_bucket": ("Food & treats", "Six servings of Deep Fried Chicken in one slot, for you or (by hand) your cats; the bucket comes back."),
     "chicken_and_rice": ("Food & treats", "The best meal: Deep Fried Chicken + Steamed Rice Bowl. Nutrition 15, +50 cat hunger; the bowl comes back."),
     "base_pin": ("Tools", "Marks out bases (right-click two corners), gives cats guard posts (sneak-click a cat, then a block), and opens the base menu (right-click the air)."),
     "rice_grain": ("Food & treats", "From the Rice Mill."),
@@ -424,7 +425,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 <li><div><b>Feed it and give it a bed.</b> Cats get hungry. A Food Bowl and a Cat Bed near home look after that.</div></li>
 </ol>
 <div class="cols">
-  <div class="card"><h4>Empty hand</h4><p>Right-click: sit or stand. Sneak + right-click: pet (builds bond).</p></div>
+  <div class="card"><h4>Empty hand</h4><p>Right-click: sit or stand. Sneak + right-click: pet (heals 5% once a second, builds bond).</p></div>
   <div class="card"><h4>Stick or Laser Pointer</h4><p>Opens the cat screen. It never makes you ride the cat.</p></div>
   <div class="card"><h4>Food in hand</h4><p>Feeds the cat; heals it and fills hunger. Kittens grow faster.</p></div>
 </div>
@@ -433,7 +434,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 <section id="screen"><h2>The cat screen</h2>
 <p>Seven tabs. Switch with the mouse, {kbd("Ctrl")} + {kbd("Tab")}, or the number keys {kbd("1")} to {kbd("7")}.</p>
 {simple_rows([
-    ["<b>Home</b>", "Portrait with level, health, XP, Energy and the bond bar. Personality, mode and job, Sit, ammo pouch (TaCZ), Whistle, TWINE. Rename and co-owners."],
+    ["<b>Home</b>", "Portrait with level, health, XP, Energy and the bond bar. Personality, mode and job, Sit, Kitty Pack, ammo pouch (TaCZ), Whistle, TWINE. Rename and co-owners."],
     ["<b>Talents</b>", "Every talent with rank pips, its description and mastery perk, and the TRAIN button. Respec."],
     ["<b>Gear</b>", "Weapon, four armor pieces, accessory, tool and three cosmetic slots, with your inventory below. Drag items in and out, or shift-click. Buttons open the Kitty Pack and, with TaCZ, the ammo pouch."],
     ["<b>Style</b>", "Collar colour, skin, and the breeding codex."],
@@ -459,6 +460,20 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 <h3>Personality</h3>
 <p>Every cat has one trait with a bonus and a quirk you can see in how it behaves. Kittens usually inherit a parent's trait. The trait shows on the Home tab.</p>
 {simple_rows(traits_rows, ["Trait", "Bonus", "Quirk"])}
+<h3>Mood</h3>
+<p>Hunger, sleep and bond decide whether a cat is <b>Happy</b> (+10% damage), <b>Content</b> or <b>Sulky</b> (-15% damage, and it
+ignores you for half a minute now and then). Its Home tab shows which. Food, a bed and petting put it right; petting ends a sulk at once.
+After two Minecraft weeks without care the bond drops by 2 points a day. All of this waits while you are offline.</p>
+<h3>Loot, carrying and riding</h3>
+<p>With <b>Paw Retriever</b> a cat picks up what you and your cats kill while you fight, one stack at a time; mastered, all of one mob's
+drops at once. What you already carry goes to you, the rest into its pack. Press <kbd>K</kbd> to carry a cat on your head, for example a
+downed one to its bed. <b>Feline Steed</b> rank 5 has a second seat.</p>
+<h3>Starter kit</h3>
+<p>New players get the <b>Cat Field Guide</b> and three Catnip Treats once. The game rule <code>kittyTalentsStarterKit</code> turns that off. The guide can
+also be crafted from a book and a Catnip Treat.</p>
+<h3>Phones</h3>
+<p>In Android launchers such as Mojo Launcher the inventory has a paw button. It opens a menu with a button for every key and a movement
+pad: drag to steer, or tap an arrow to keep walking and have your finger free. The Paw setting is Auto, On or Off.</p>
 <h3>Bond</h3>
 <p>Bond grows from <b>time spent near you</b>, <b>petting</b>, <b>feeding</b>, <b>playing</b> and <b>kills made while you're close</b>. It has 10 levels, shown as the bar on the Home tab. Perks unlock along the way:</p>
 {simple_rows(bond_rows, ["Level", "Perk", "Effect"])}
@@ -550,7 +565,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
 </ol>
 {jobs_table()}
 <h3>Production tiers and the Habitat</h3>
-<p>Every cat has a production tier. A tier treat raises it one step (Coal Cat Treat turns a Standard cat into a Coal cat, and so on). Higher tiers are tougher and hit harder, and two cats of the same tier breed a kitten of the next tier. A cat housed in a <b>Kitty Habitat</b> (use the clipboard on the Habitat) produces its tier's resource over time; <b>Productivity Upgrades</b> (up to 4 per Habitat) speed it up.</p>
+<p>Every cat has a production tier. A tier treat raises it one step (Coal Cat Treat turns a Standard cat into a Coal cat, and so on). Higher tiers are tougher and hit harder, and two cats of the same tier breed a kitten of the next tier. A cat housed in a <b>Kitty Habitat</b> (use the clipboard on the Habitat) produces its tier's resource over time and uses up food from its supplies: one food makes 10 products for a Standard cat, one less with every tier, and 1 for Netherite. <b>Productivity Upgrades</b> (up to 4 per Habitat) speed it up.</p>
 {simple_rows(tier_rows, ["Tier", "Habitat output"])}
 <h3>Personality and bond in the Habitat</h3>
 <p>A housed cat's trait changes how it works, and its neighbours matter, so plan the layout of your colony. The Habitat screen shows the total speed next to the cycle count; hover it for the list.</p>
@@ -604,7 +619,7 @@ A new cat starts with enough skill points to max out any one regular talent.</di
   <div class="card"><h4>Skin packs</h4><p>A skin is a JSON file in <code>data/&lt;pack&gt;/kittytalents/skins/</code> plus a texture in a resource pack.</p></div>
   <div class="card"><h4>Offline owners</h4><p>Cats don't get hungry while their owner is offline, including cats housed in Habitats, which keep producing.</p></div>
   <div class="card"><h4>Server config</h4><p><code>kittytalents-common.toml</code>: max level, friendly fire, immortal cats, worker block breaking, Rancher culling, cat guns (<code>armoryRankForGuns</code>), <code>kittenSeconds</code> and <code>incubatorSeconds</code>.</p></div>
-  <div class="card"><h4>Touchscreens</h4><p>The small paw button in your inventory opens tap buttons for everything that needs a key: Whistle, Emotes, Twine, Curios, and while Twined your cat's abilities, Dodge and Untwine. Lists scroll by dragging. Turn the paw off in the mod's settings.</p></div>
+  <div class="card"><h4>Touchscreens</h4><p>On phones (Android launchers such as Mojo Launcher), the small paw button in your inventory opens tap buttons for everything that needs a key: Whistle, Emotes, Twine, Curios, and while Twined your cat's abilities, Dodge and Untwine. Lists scroll by dragging. Turn the paw off in the mod's settings.</p></div>
   <div class="card"><h4>Compatibility</h4><p>TacZ (guns, Gunsmith job), Apotheosis, Curios, Jade, JEI (Habitat output and breeding pages), Farmer's Delight (rice, slices and meals for cats; a cooking-pot Chicken and Rice). The KittyTalentsCompat addon adds Lootr, PlayerRevive and Sophisticated Backpacks.</p></div>
 </div>
 </section>

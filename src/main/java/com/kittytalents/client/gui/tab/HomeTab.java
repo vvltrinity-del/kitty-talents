@@ -75,22 +75,34 @@ public class HomeTab implements CatTab {
                 ? KTText.t("home.job", "Job: %s", job.getDisplayName())
                 : KTText.t("home.job_unqualified", "Job: %s (Unqualified)", job.getDisplayName());
         int jobColor = qualified ? KTTheme.TEXT_GOLD : 0xFF9CA3AF;
-        s.add(new KTButton(x, y, w - clockW - 2, 16, jobLabel, b -> cycleJob(s))
+        int stockW = job == CatJob.GUNSMITH ? 62 : 0; // [-][limit][+]
+        if (stockW > 0) {
+            int sx = x + w - clockW - 2 - stockW + 2;
+            Component tip = KTText.t("home.stock.tip", "Stock limit: it stops when it has this many of what it makes, in the station, its pack and linked outputs.");
+            s.add(new KTButton(sx, y, 16, 16, Component.literal("-"), b -> stock(s, com.kittytalents.inventory.CatTalentMenu.BUTTON_LESS_STOCK)).tip(tip));
+            s.add(new KTButton(sx + 16, y, 28, 16, Component.literal(String.valueOf(cat.getStockLimit())), b -> { }).style(KTButton.Style.CHIP).tip(tip));
+            s.add(new KTButton(sx + 44, y, 16, 16, Component.literal("+"), b -> stock(s, com.kittytalents.inventory.CatTalentMenu.BUTTON_MORE_STOCK)).tip(tip));
+        }
+        s.add(new KTButton(x, y, w - clockW - 2 - stockW, 16, jobLabel, b -> cycleJob(s))
                 .icon(job.getIcon()).color(jobColor).tip(buildJobTooltip(cat, job)));
         boolean clockedIn = cat.isClockedIn();
         s.add(new KTButton(x + w - clockW, y, clockW, 16,
                 clockedIn ? KTText.t("home.clocked_in", "Clocked In") : KTText.t("home.clocked_out", "Clocked Out"),
                 b -> PacketHandler.sendToServer(new PacketSetCatJob(cat.getId(), cat.getCatJob(), !cat.isClockedIn()))).style(KTButton.Style.CHIP).selected(clockedIn).color(clockedIn ? 0xFF6EE7A0 : 0xFFF87171));
 
-        // Actions: Sit/Stand, the ammo pouch (with TaCZ), Whistle, TWINE. The Kitty Pack is in the Gear tab.
+        // Actions: Sit/Stand, the Kitty Pack, the ammo pouch (with TaCZ), Whistle, TWINE.
         y += 22;
         boolean guns = com.kittytalents.compat.tacz.TacZCompat.isLoaded();
-        int count = guns ? 4 : 3, bw = (w - 2 * (count - 1)) / count, next = x;
+        int count = guns ? 5 : 4, bw = (w - 2 * (count - 1)) / count, next = x;
         boolean sitting = cat.getCatMode() == CatMode.DOCILE; // the order to sit itself is not synced: this always said "Sit"
         s.add(new KTButton(next, y, bw, 18, sitting ? KTText.t("home.stand", "Stand") : KTText.t("home.sit", "Sit"), b -> {
             CatMode m = cat.getCatMode() == CatMode.DOCILE ? CatMode.FOLLOW : CatMode.DOCILE;
             PacketHandler.sendToServer(new PacketChangeCatMode(cat.getId(), m.ordinal()));
         }).icon(new ItemStack(Items.RED_BED)));
+        next += bw + 2;
+        s.add(new KTButton(next, y, bw, 18, KTText.t("home.pack", "Pack"),
+                b -> PacketHandler.sendToServer(new PacketOpenCatPack(cat.getId(), false)))
+                .icon(new ItemStack(Items.BUNDLE)).tip(KTText.t("home.pack.tip", "Open the Kitty Pack")));
         next += bw + 2;
         if (guns) {
             s.add(new KTButton(next, y, bw, 18, KTText.t("home.pouch", "Ammo"),
@@ -170,6 +182,11 @@ public class HomeTab implements CatTab {
     // so a rejected change never shows as applied.
     private static void setMode(CatTalentScreen s, CatMode mode) {
         PacketHandler.sendToServer(new PacketChangeCatMode(s.cat().getId(), mode.ordinal()));
+    }
+
+    private static void stock(CatTalentScreen s, int button) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.gameMode != null) mc.gameMode.handleInventoryButtonClick(s.getMenu().containerId, button);
     }
 
     private static void cycleJob(CatTalentScreen s) {
@@ -277,6 +294,7 @@ public class HomeTab implements CatTab {
         KTTheme.bar(g, barX, barY, barW, 5, frac, 0xFFEC4899);
         String bondText = KTText.s("home.bond", "Bond %s", bond);
         g.drawString(font, bondText, barX, barY + 7, KTTheme.TEXT_DIM, false);
+        g.drawString(font, " · " + cat.getMood().title().getString(), barX + font.width(bondText), barY + 7, cat.getMood().color, false);
         var trait = cat.getTrait();
         if (trait != com.kittytalents.core.living.CatTrait.NONE) {
             String t = trait.title().getString();

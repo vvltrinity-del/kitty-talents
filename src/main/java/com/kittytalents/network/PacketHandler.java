@@ -56,6 +56,7 @@ public class PacketHandler {
         toClient(PacketSyncTalents.class, PacketSyncTalents::new);
         toServer(PacketTeamCommand.class, PacketTeamCommand::new);
         toServer(PacketSetCatJob.class, PacketSetCatJob::new);
+        toServer(PacketHandsFree.class, PacketHandsFree::new);
         toServer(PacketRequestConductList.class, PacketRequestConductList::new);
         toClient(PacketSyncConductList.class, PacketSyncConductList::new);
         toServer(PacketConductCat.class, PacketConductCat::new);

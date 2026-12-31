@@ -363,13 +363,13 @@ public class FelineCombatEngine {
                 }
                 case 3 -> {
                     damage *= 1.20F;
-                    cat.playSound(SoundEvents.FOX_BITE, 0.9F, 1.2F);
+                    cat.playSound(com.kittytalents.registry.ModSounds.CAT_BITE.get(), 0.9F, 1.2F);
                     FelineStatusEffects.applyStatus(victim, FelineStatusType.BLEED, 1, 60, cat);
                 }
                 case 4 -> {
                     // Heavy Claw Finisher
                     damage *= 1.40F;
-                    cat.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
+                    cat.playSound(com.kittytalents.registry.ModSounds.CAT_CLAW_SWIPE.get(), 1.0F, 1.4F);
                     if (cat.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY() + 0.4, victim.getZ(), 1, 0, 0, 0, 0);
                     }

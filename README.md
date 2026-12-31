@@ -21,7 +21,7 @@ Seven tabs, in a wood-and-leather style. Switch tabs with the mouse, **Ctrl+Tab*
 
 | Tab | What it does |
 |---|---|
-| **Home** | Portrait with level, HP, XP, Energy and the bond bar. Personality, behaviour mode and job, Sit, ammo pouch (TaCZ), Whistle, TWINE. Rename and co-owners. |
+| **Home** | Portrait with level, HP, XP, Energy and the bond bar. Personality, behaviour mode and job, Sit, Kitty Pack, ammo pouch (TaCZ), Whistle, TWINE. Rename and co-owners. |
 | **Talents** | Every talent with rank pips, its description, its mastery perk and the TRAIN button. Respec. |
 | **Gear** | Weapon, accessory, tool, four armor pieces, three cosmetics, with your inventory underneath. Drag items in and out, or shift-click to move one. Opens the Kitty Pack and the ammo pouch. |
 | **Style** | Collar colour, skin (built-in and from packs), and the breeding codex. |
@@ -61,11 +61,12 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
   A job only runs while the cat is clocked in.
 - **Production tiers:** Standard, Coal, Copper, Iron, Gold, Lapis, Redstone, Emerald, Diamond and Netherite. Breeding two
   cats of the same tier gives the next tier. Higher tiers are tougher and hit harder.
-- **Kitty Habitat:** house a cat and it produces its tier's resource over time. Add catalysts, Productivity Upgrades,
+- **Kitty Habitat:** house a cat and it produces its tier's resource over time. That uses up food from
+  its supplies: one food makes 10 products for a Standard cat, one less with every tier, 1 for Netherite. Add catalysts, Productivity Upgrades,
   or the **Smelter Upgrade** (auto-smelts raw ores into ingots), and supply 40 FE/t (shown on the Habitat energy bar)
   for double speed. Personality and bond affect output.
 - **Kittens take time:** about five minutes, bred or from the Kitten Incubator (`kittenSeconds`, `incubatorSeconds` in the config).
-- **Touchscreens:** the paw button in the inventory opens tap buttons for everything that needs a key.
+- **Touchscreens:** on phones (Android launchers such as Mojo Launcher), the paw button in the inventory opens a small panel of tap buttons for everything that needs a key. You can keep moving while it is open.
 - **Nekomata:** feed Spirit Catnip to a parent before breeding for a guaranteed two-tailed Nekomata kitten with circling spirit fire.
 
 ## Living cats
@@ -76,6 +77,18 @@ from its Cat Directory snapshot if its dimension is missing or it cannot be foun
   Kittens usually inherit a parent's trait.
 - **Bond:** time together, petting, feeding, play and fighting side by side raise the bond (levels 1 to 10).
   Perks unlock at levels 2, 3, 5, 7 and 10, from Regeneration when you pet the cat to bonus damage near you.
+- **Mood:** hunger, sleep and bond make a cat Happy, Content or Sulky (shown on its Home tab). A happy cat hits 10% harder; a
+  sulky one 15% softer, and it turns its back on you for a while. After two weeks without care the bond slowly drops, never
+  while you are offline. After two weeks apart, your cat jumps up on you.
+- **Petting** (sneak + empty hand) heals 5% of its health, at least a heart, once a second.
+- **Loot:** a cat with Paw Retriever grabs what you and your cats kill while you fight; mastered, everything a mob dropped at
+  once. Things you already carry go to you, the rest into its pack.
+- **Carry a cat on your head** with K, and use the Tracker (J), Locator Orb (O), Treat Bag (Y) and Work Clipboard (I) from
+  a worn slot or your inventory.
+- **Two seats:** Feline Steed at rank 5 takes a second rider.
+- **Cat Field Guide:** new players get one with a few treats (game rule `kittyTalentsStarterKit`), or craft it from a book and a Catnip Treat.
+- **Phones:** the paw menu (paw button in the inventory, on by itself in Android launchers) has buttons for every key and its own
+  movement pad.
 - **Cat Tree:** a two-block perch. Guard and Wander cats rest on it and mark nearby monsters with Glowing.
 - **Captain:** at bond level 10, promote one cat to Captain (★ on its Home tab; glows in its tier's colour). In Guard or
   Wander it makes monsters glow, and from a Cat Tree or patrol it rallies nearby cats (+10% damage) and Habitats (+5% speed).
@@ -133,6 +146,6 @@ own gem-trimmed textures. The separate **[Kitty Talents Compat](https://github.c
 
 ## Installing
 
-Build with `./gradlew build` (JDK 21; the optional mods it compiles against download by themselves) and put `build/libs/kittytalents-neoforge-1.21.1-6.1.3.jar` in your `mods` folder with
+Build with `./gradlew build` (JDK 21; the optional mods it compiles against download by themselves) and put `build/libs/kittytalents-neoforge-1.21.1-6.1.4.jar` in your `mods` folder with
 NeoForge 21.1 for Minecraft 1.21.1. Server and clients must run the same build. Do not open a 1.20.1 world with it.
 To safely remove the mod from an existing world, run `/kittytalents uninstall` first (`/kittytalents reinstall` restores them).

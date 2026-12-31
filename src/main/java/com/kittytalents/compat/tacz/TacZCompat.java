@@ -235,6 +235,15 @@ public class TacZCompat {
         }
     }
 
+    /** Client: the sleeping body of a Twined player doesn't aim down its sights. */
+    public static void lowerOwnGun(Player player) {
+        if (!isLoaded()) return;
+        try {
+            TacZClient.lower(player);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean shootGunTwined(TalentedCat cat, Player player) {
         if (!isLoaded()) return false;
         try {
@@ -351,6 +360,26 @@ public class TacZCompat {
         } catch (Throwable t) {
             warnGunsmith(t);
             return false;
+        }
+    }
+
+    public static boolean isGunsmithStockFull(TalentedCat cat) {
+        if (!isLoaded()) return false;
+        try {
+            return TacZGunsmith.isStockFull(cat);
+        } catch (Throwable t) {
+            warnGunsmith(t);
+            return false;
+        }
+    }
+
+    public static java.util.function.Predicate<ItemStack> gunsmithMaterials(TalentedCat cat) {
+        if (!isLoaded()) return s -> false;
+        try {
+            return TacZGunsmith.materials(cat);
+        } catch (Throwable t) {
+            warnGunsmith(t);
+            return s -> false;
         }
     }
 

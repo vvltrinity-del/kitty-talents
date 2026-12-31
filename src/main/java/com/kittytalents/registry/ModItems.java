@@ -89,6 +89,9 @@ public class ModItems {
     /** 5.0: the top meal (Deep Fried Chicken + Steamed Rice Bowl). */
     public static final DeferredHolder<Item, Item> CHICKEN_AND_RICE = ITEMS.register("chicken_and_rice",
             () -> new DeepFriedChickenItem(new Item.Properties(), DeepFriedChickenItem.CHICKEN_AND_RICE));
+    /** Six servings of Deep Fried Chicken. */
+    public static final DeferredHolder<Item, Item> DEEP_FRIED_CHICKEN_BUCKET = ITEMS.register("deep_fried_chicken_bucket",
+            () -> new com.kittytalents.item.ChickenBucketItem(new Item.Properties()));
 
     // Milk Buckets
     public static final DeferredHolder<Item, Item> CATNIP_BUCKET = ITEMS.register("catnip_bucket",
@@ -181,6 +184,8 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> VARIANT_CHART = ITEMS.register("variant_chart",
             () -> new com.kittytalents.item.VariantChartItem(new Item.Properties()));
+    public static final DeferredHolder<Item, Item> CAT_FIELD_GUIDE = ITEMS.register("cat_field_guide",
+            () -> new com.kittytalents.item.CatFieldGuideItem(new Item.Properties()));
 
     // Culinary & Crafting Items
     public static final DeferredHolder<Item, Item> RICE_GRAIN = ITEMS.register("rice_grain",

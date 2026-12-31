@@ -248,6 +248,7 @@ public class ForgeEvents {
     @SubscribeEvent
     public static void onPlayerLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.kittytalents.core.StarterKit.give(sp);
             com.kittytalents.entity.TwineManager.restoreOnLogin(sp); // body flags left by a crash mid-Twine
             com.kittytalents.entity.TwineManager.broadcastBodies(sp.getServer()); // who is Twined right now
             com.kittytalents.network.PacketSyncBaseAreas.send(sp, false); // for the Base Pin's borders
@@ -334,6 +335,7 @@ public class ForgeEvents {
         // client as a fake mouse delta and turns the camera on its own. (The old "bodyguard AI" called lookAt every
         // tick, which is exactly what made the camera drift.) The body is invulnerable while twined, so it needs no AI.
         sp.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        if (sp.isPassenger()) sp.stopRiding();
 
         if (sp.tickCount % com.kittytalents.network.PacketTwinePosition.INTERVAL == 0) {
             com.kittytalents.network.PacketHandler.sendTo(sp, new com.kittytalents.network.PacketTwinePosition(cat.getId(), cat.position()));
@@ -423,9 +425,15 @@ public class ForgeEvents {
     public static List<net.minecraft.world.entity.Entity> bringFollowers(net.minecraft.server.level.ServerPlayer player, ServerLevel fromLevel, ServerLevel toLevel) {
         // Collect first: changing dimension removes the cat from the level being iterated.
         List<TalentedCat> followers = new java.util.ArrayList<>();
+        java.util.UUID onHead = null;
         for (net.minecraft.world.entity.Entity entity : fromLevel.getAllEntities()) {
+            if (entity instanceof TalentedCat carried && carried.isAlive() && carried.isCarriedBy(player)) { // whatever its mode, downed too
+                onHead = carried.getUUID();
+                followers.add(carried);
+                continue;
+            }
             if (entity instanceof TalentedCat cat && cat.isAlive() && !cat.isIncapacitated() && !cat.isOrderedToSit()
-                    && !cat.isTwined() && !cat.isPassenger() && cat.isPrimaryOwner(player)
+                    && !cat.isTwined() && !cat.isPassenger() && !cat.isChangingDimension() && cat.isPrimaryOwner(player)
                     // 5.1.1: the mode says whether it follows. The old list (Follow, Guard, Tactical, Aggressive) left
                     // Support cats and add-on follow modes behind, and pulled Guard and Aggressive cats off their posts.
                     && cat.getCatMode().followsOwner()) {
@@ -437,6 +445,7 @@ public class ForgeEvents {
         for (TalentedCat cat : followers) {
             net.minecraft.world.entity.Entity copy = com.kittytalents.util.CatTeleport.moveTo(cat, toLevel, arrival);
             if (copy != null) moved.add(copy);
+            if (copy instanceof TalentedCat c && c.getUUID().equals(onHead)) c.carry(player);
         }
         return moved;
     }

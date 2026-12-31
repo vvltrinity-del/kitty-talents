@@ -55,6 +55,17 @@ public class CatTalentMenu extends AbstractContainerMenu {
         return null;
     }
 
+    public static final int BUTTON_LESS_STOCK = 0, BUTTON_MORE_STOCK = 1;
+
+    /** The Gunsmith's stock limit on the Home tab. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id != BUTTON_LESS_STOCK && id != BUTTON_MORE_STOCK || !(player instanceof net.minecraft.server.level.ServerPlayer owner)) return false;
+        if (com.kittytalents.network.PacketBase.authorize(owner, cat.getId(), com.kittytalents.core.perm.CatAction.SET_JOB) != cat) return false;
+        cat.setStockLimit(com.kittytalents.work.JobData.stepStock(cat.getStockLimit(), id == BUTTON_MORE_STOCK));
+        return true;
+    }
+
     public TalentedCat getCat() {
         return cat;
     }

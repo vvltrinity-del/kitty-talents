@@ -224,6 +224,39 @@ public final class WorkInventoryHelper {
         return n;
     }
 
+    /**
+     * Moves material from the pack into the station's supply slots, except the number of each item that {@code keep} names.
+     * One slot for each kind, so that one material does not take the place of the others; the rest waits in the pack.
+     */
+    public static void restockSupplies(TalentedCat cat, com.kittytalents.block.KittyWorkStationBlockEntity station, Predicate<ItemStack> material, ToIntFunction<ItemStack> keep) {
+        SimpleContainer pack = cat.getCatPack();
+        var slots = station.getInventory();
+        for (int i = 0; i < pack.getContainerSize(); i++) {
+            ItemStack s = pack.getItem(i);
+            if (s.isEmpty() || !material.test(s)) continue;
+            int to = -1;
+            for (int slot = com.kittytalents.block.KittyWorkStationBlockEntity.SUPPLY_END - 1; slot >= com.kittytalents.block.KittyWorkStationBlockEntity.SUPPLY_START; slot--) {
+                ItemStack there = slots.getStackInSlot(slot);
+                if (there.isEmpty() && (to < 0 || slots.getStackInSlot(to).isEmpty()) || ItemStack.isSameItemSameComponents(there, s)) to = slot;
+            }
+            int spare = Math.min(s.getCount(), countInPack(cat, p -> p.is(s.getItem())) - keep.applyAsInt(s));
+            if (to < 0 || spare <= 0) continue;
+            int moved = spare - slots.insertItem(to, s.copyWithCount(spare), false).getCount();
+            if (moved > 0) pack.removeItem(i, moved);
+        }
+    }
+
+    /** Puts one stack into the station's output slots, then the linked outputs. Returns what did not fit. */
+    public static ItemStack insertIntoDepot(TalentedCat cat, ItemStack stack) {
+        JobData data = cat.getJobData();
+        ItemStack rem = insertIntoPos(cat.level(), data.getStationPos(), stack, false);
+        for (BlockPos out : data.getLinkedOutputs()) {
+            if (rem.isEmpty()) break;
+            rem = insertIntoPos(cat.level(), out, rem, false);
+        }
+        return rem;
+    }
+
     /** True if the pack holds more of anything than the cat keeps for its work. */
     public static boolean hasSurplus(TalentedCat cat, ToIntFunction<ItemStack> keep) {
         SimpleContainer pack = cat.getCatPack();
@@ -242,7 +275,6 @@ public final class WorkInventoryHelper {
      */
     public static boolean depositPackToStationOrOutputs(TalentedCat cat, @Nullable ToIntFunction<ItemStack> keep) {
         SimpleContainer pack = cat.getCatPack();
-        JobData data = cat.getJobData();
         Map<Item, Integer> kept = new HashMap<>();
         boolean hadItems = false;
         boolean movedAny = false;
@@ -256,14 +288,7 @@ public final class WorkInventoryHelper {
             if (surplus <= 0) continue;
 
             hadItems = true;
-            ItemStack rem = s.copyWithCount(surplus);
-            if (data.getStationPos() != null) {
-                rem = insertIntoPos(cat.level(), data.getStationPos(), rem, false);
-            }
-            for (BlockPos out : data.getLinkedOutputs()) {
-                if (rem.isEmpty()) break;
-                rem = insertIntoPos(cat.level(), out, rem, false);
-            }
+            ItemStack rem = insertIntoDepot(cat, s.copyWithCount(surplus));
             if (rem.getCount() != surplus) {
                 movedAny = true;
                 pack.setItem(i, stay + rem.getCount() == 0 ? ItemStack.EMPTY : s.copyWithCount(stay + rem.getCount()));

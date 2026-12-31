@@ -32,6 +32,23 @@ public class GunsmithJobGoal extends AbstractCatJobGoal {
         return false;
     }
 
+    /** Each craft goes to the station by itself, and the rest of the pack is not its haul: it never empties the pack. */
+    @Override
+    protected boolean shouldDeposit() {
+        return false;
+    }
+
+    /** "Stock full" stays short: the Home tab leaves out what is in brackets. */
+    @Override
+    protected String idleStatus() {
+        return TacZCompat.isGunsmithStockFull(cat) ? "Stock full (" + cat.getJobData().getStockTarget() + ")" : "Needs materials";
+    }
+
+    @Override
+    protected java.util.function.Predicate<net.minecraft.world.item.ItemStack> materials() {
+        return TacZCompat.gunsmithMaterials(cat);
+    }
+
     @Override
     protected double getInteractReachSqr() {
         return 9.0D;

@@ -167,7 +167,8 @@ public class KittyRegressionGameTests {
         c.setOrderedToSit(false);
         c.setHunger(30);
         h.succeedWhen(() -> {
-            h.assertTrue(c.getHunger() > 30, "Cat should eat from the bowl (hunger " + c.getHunger() + ")");
+            h.assertTrue(c.getHunger() > 30, "Cat should eat from the bowl (hunger " + c.getHunger() + ", at " + h.relativePos(c.blockPosition()) + ", " + c.getCatMode() + (c.isOrderedToSit() ? ", sitting" : "") + (c.isSleeping() ? ", asleep" : "")
+                    + ", target " + c.getTarget() + ", path " + c.getNavigation().getPath() + ", doing " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList() + ")");
             h.assertTrue(bowl.getTotalFoodCount() < 8, "Bowl should lose food");
             leave(h, fp);
         });

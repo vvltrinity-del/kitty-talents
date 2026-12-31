@@ -373,4 +373,314 @@ public class KittyPlaytestGameTests {
             owner.closeContainer();
         }
     }
+
+    // ---------------------------------------------------------------- the code audit of 2026-12-25
+
+    /** The last item of a stack empties the hand after the click: what came back must not be in that slot. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testLastOrbAndMilkGiveTheirItemBack(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            net.minecraft.world.item.Item[][] pairs = {{ModItems.EMPTY_LOCATOR_ORB.get(), ModItems.FELINE_LOCATOR_ORB.get()}, {ModItems.CATNIP_MILK_BUCKET.get(), ModItems.CATNIP_BUCKET.get()}};
+            for (var pair : pairs) {
+                owner.getInventory().clearContent();
+                owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(pair[0]));
+                owner.interactOn(c, InteractionHand.MAIN_HAND);
+                h.assertTrue(owner.getInventory().countItem(pair[0]) == 0, pair[0] + " was not used");
+                h.assertTrue(owner.getInventory().countItem(pair[1]) == 1, pair[1] + " is gone");
+            }
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** The kitten on the way was in the Producer Stick's list and could be rebuilt into a second one. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testUnbornKittenIsNotInTheCatList(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        int seconds = KittyTalentsConfig.COMMON.kittenSeconds.get();
+        try {
+            KittyTalentsConfig.COMMON.kittenSeconds.set(300);
+            TalentedCat mother = cat(h, owner, AT, true), father = cat(h, owner, new BlockPos(3, 2, 2), false);
+            var dir = com.kittytalents.core.CatDirectory.get(h.getLevel());
+            mother.spawnChildFromBreeding(h.getLevel(), father);
+            h.assertTrue(mother.isExpecting(), "a kitten is on the way");
+            CompoundTag kitten = mother.saveWithoutId(new CompoundTag()).getCompound("Kitten");
+            java.util.UUID id = kitten.hasUUID("UUID") ? kitten.getUUID("UUID") : null;
+            h.assertTrue(id != null && dir.getEntry(id) == null, "the unborn kitten is listed");
+        } finally {
+            KittyTalentsConfig.COMMON.kittenSeconds.set(seconds);
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** With PvP off (or on the same team) the cat's claw and pounce leave players alone, like the player's own hand. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testTwineClawFollowsThePvpRule(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        var stranger = joinFakeOwner(h, new BlockPos(2, 2, 3));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setYRot(0.0F);
+            c.setXRot(0.0F);
+            boolean hit = com.kittytalents.combat.CatDamage.twineStrikeTarget(c, owner, 2.2D, 0.35D) == stranger;
+            h.assertTrue(hit == owner.canHarmPlayer(stranger), "the claw " + (hit ? "hits" : "misses") + ", but the player may" + (owner.canHarmPlayer(stranger) ? "" : " not"));
+        } finally {
+            leave(h, stranger);
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** Vanilla moves the rider first, whose arrival brought the cat along a second time: the rider sat on a copy outside the world. */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void testRiddenCatChangesDimensionOnce(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        BlockPos at = h.absolutePos(AT);
+        // The arrival chunk has to be running, or no entity can be looked up in it.
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) nether.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z); // not in time on a busy computer
+        nether.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        h.runAfterDelay(5, () -> rideThroughThePortal(h, nether, at));
+    }
+
+    private static void rideThroughThePortal(GameTestHelper h, net.minecraft.server.level.ServerLevel nether, BlockPos at) {
+        if (!nether.isPositionEntityTicking(at)) {
+            h.runAfterDelay(5, () -> rideThroughThePortal(h, nether, at));
+            return;
+        }
+        var owner = joinFakeOwner(h, new BlockPos(2, 2, 2));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            h.assertTrue(owner.startRiding(c, true), "mounted");
+            var there = com.kittytalents.util.CatTeleport.moveTo(c, nether, net.minecraft.world.phys.Vec3.atBottomCenterOf(at));
+            h.assertTrue(owner.level() == nether, "the rider arrived");
+            h.assertTrue(there != null && nether.getEntity(there.getUUID()) == there, "the cat that arrived is not in the world");
+            h.assertTrue(owner.getVehicle() == there, "still mounted on it");
+            owner.stopRiding();
+            there.discard();
+        } finally {
+            nether.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+            ((net.minecraft.server.level.ServerLevel) owner.level()).removePlayerImmediately(owner, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+        h.succeed();
+    }
+
+    /** Six servings, for the player or by hand for a cat, then the empty bucket. Bowls and packs would use it up in one meal. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testChickenBucketHoldsSixServings(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            ItemStack bucket = new ItemStack(ModItems.DEEP_FRIED_CHICKEN_BUCKET.get());
+            h.assertTrue(bucket.getMaxStackSize() == 1 && !com.kittytalents.util.CatFoodHelper.isEdibleByCat(bucket, c), "one per slot, and not for bowls or packs");
+            for (int i = 1; i <= 6; i++) {
+                owner.getFoodData().setFoodLevel(2);
+                bucket = bucket.getItem().finishUsingItem(bucket, h.getLevel(), owner);
+                h.assertTrue(owner.getFoodData().getFoodLevel() == 10, "serving " + i + " fed the player to " + owner.getFoodData().getFoodLevel());
+                h.assertTrue(i < 6 ? bucket.is(ModItems.DEEP_FRIED_CHICKEN_BUCKET.get()) && bucket.getDamageValue() == i : bucket.is(Items.BUCKET), "after serving " + i + ": " + bucket);
+            }
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DEEP_FRIED_CHICKEN_BUCKET.get()));
+            for (int i = 1; i <= 6; i++) {
+                c.setHealth(1.0F);
+                owner.interactOn(c, InteractionHand.MAIN_HAND);
+                h.assertTrue(c.getHealth() > 1.0F, "serving " + i + " healed the cat");
+            }
+            h.assertTrue(owner.getMainHandItem().is(Items.BUCKET), "the bucket is left, not " + owner.getMainHandItem());
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    /** With TaCZ only: a Twined player's own gun sleeps with them, the cat's gun doesn't. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testOnlyTheCatShootsWhileTwined(GameTestHelper h) {
+        if (!TacZCompat.isLoaded()) { h.succeed(); return; }
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setNoAi(true);
+            ItemStack gun = TacZCompat.makeGun(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tacz", "ak47"));
+            h.assertTrue(WardenArenaTacz.mayShoot(owner, gun), "awake, the player can shoot");
+            TwineManager.start(owner, c);
+            h.assertTrue(!WardenArenaTacz.mayShoot(owner, gun), "asleep, they can't");
+            h.assertTrue(WardenArenaTacz.mayShoot(c, gun), "the cat can");
+            TwineManager.endForPlayer(owner, null);
+            h.assertTrue(WardenArenaTacz.mayShoot(owner, gun), "and awake again they can");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    // ---------------------------------------------------------------- 6.1.4: care, loot, seats, starter kit
+
+    /** Healing by petting: 5% of its health, at least a heart, once a second, and never a downed cat. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void testPettingHealsOnceASecond(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        TalentedCat c = cat(h, owner, AT, true);
+        c.setNoAi(true);
+        c.setHunger(100);
+        owner.setShiftKeyDown(true);
+        c.setHealth(5.0F);
+        for (int i = 0; i < 5; i++) com.kittytalents.entity.interact.CatInteractions.handle(c, owner, net.minecraft.world.InteractionHand.MAIN_HAND);
+        float once = c.getHealth();
+        h.assertTrue(once >= 7.0F && once < 9.0F, "five strokes heal once: " + once);
+        h.runAfterDelay(25, () -> {
+            try {
+                com.kittytalents.entity.interact.CatInteractions.handle(c, owner, net.minecraft.world.InteractionHand.MAIN_HAND);
+                h.assertTrue(c.getHealth() >= once + 2.0F, "a second later it heals again: " + c.getHealth());
+                c.setIncapacitated(true);
+                float down = c.getHealth();
+                c.care().healFromPetting();
+                h.assertTrue(c.getHealth() == down, "a downed cat is not healed");
+                h.succeed();
+            } finally {
+                leave(h, owner);
+            }
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testMoodFollowsCare(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setHunger(100);
+            c.setBondPoints(com.kittytalents.core.living.CatBond.pointsFor(3));
+            c.care().pretend(0, 0, 0);
+            c.care().tick(owner);
+            h.assertTrue(c.getMood() == com.kittytalents.core.living.CatCare.Mood.HAPPY, "fed, rested and loved: " + c.getMood());
+            float happy = c.bondDamageMultiplier();
+            c.setBondPoints(0);
+            c.setHunger(5);
+            c.care().pretend(8 * 24000, 5 * 24000, 0);
+            c.care().tick(owner);
+            h.assertTrue(c.getMood() == com.kittytalents.core.living.CatCare.Mood.SULKY && c.care().isIgnoringOwner(), "starved and forgotten: " + c.getMood());
+            h.assertTrue(c.bondDamageMultiplier() < 1.0F && happy > 1.0F, "mood changes its damage");
+            c.gainBond("pet", 1);
+            h.assertFalse(c.care().isIgnoringOwner(), "petting ends the sulk");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testBondFadesOnlyWithTheOwnerOnline(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        TalentedCat c = cat(h, owner, AT, true);
+        try {
+            int full = com.kittytalents.core.living.CatBond.pointsFor(5);
+            c.setBondPoints(full);
+            c.care().pretend(13 * 24000 - 20, 0, 0);
+            c.care().tick(owner);
+            h.assertTrue(c.getBondPoints() == full, "13 days are fine");
+            c.care().pretend(15 * 24000 - 20, 0, 0);
+            c.care().tick(owner);
+            boolean online = c.ownerOnline();
+            h.assertTrue(online == c.getBondPoints() < full, "online " + online + ", bond " + c.getBondPoints() + " of " + full);
+            h.assertTrue(full - c.getBondPoints() <= 2, "slowly: " + (full - c.getBondPoints()));
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testWelcomeHome(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(4, 2, 2));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setNoAi(true);
+            long now = h.getLevel().getGameTime();
+            c.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            c.care().pretend(0, 0, Math.max(1L, now - 100L));
+            c.care().tick(owner);
+            h.assertTrue(c.getDeltaMovement().y < 0.1D, "not after five seconds");
+            c.care().pretend(0, 0, now - 15L * 24000L);
+            c.care().tick(owner);
+            if (now > 15L * 24000L) h.assertTrue(c.getDeltaMovement().y > 0.3D, "it jumps up");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    private static net.minecraft.world.entity.item.ItemEntity drop(GameTestHelper h, net.minecraft.world.entity.LivingEntity from, ItemStack stack) {
+        var item = new net.minecraft.world.entity.item.ItemEntity(h.getLevel(), from.getX(), from.getY(), from.getZ(), stack);
+        item.setNoPickUpDelay();
+        return item;
+    }
+
+    /** One stack per grab, a mastered cat the whole mob, and what the owner carries already goes to the owner. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testRetrieverTakesLoot(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setNoAi(true);
+            c.setTalentLevel(com.kittytalents.talent.Talents.PAW_RETRIEVER, 1);
+            c.setTalentLevel(com.kittytalents.talent.Talents.KITTY_PACK, 5);
+            c.getCatPack().clearContent();
+            owner.getInventory().clearContent();
+            owner.getInventory().setItem(3, new ItemStack(Items.BONE, 10));
+            for (boolean mastered : new boolean[]{false, true}) {
+                var zombie = h.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+                zombie.setNoAi(true);
+                var drops = new java.util.ArrayList<>(java.util.List.of(drop(h, zombie, new ItemStack(Items.ROTTEN_FLESH, 2)), drop(h, zombie, new ItemStack(Items.IRON_INGOT)), drop(h, zombie, new ItemStack(Items.BONE, 3))));
+                com.kittytalents.core.LootPaws.mark(zombie, owner, drops);
+                drops.forEach(h.getLevel()::addFreshEntity);
+                zombie.discard();
+                int got = com.kittytalents.core.LootPaws.grab(c, 8.0D, mastered);
+                h.assertTrue(got == (mastered ? 3 : 1), (mastered ? "mastered" : "rank 1") + " took " + got);
+                for (int i = 0; i < 3; i++) com.kittytalents.core.LootPaws.grab(c, 8.0D, mastered);
+                h.assertTrue(drops.stream().noneMatch(net.minecraft.world.entity.Entity::isAlive), "nothing is left lying around");
+            }
+            h.assertTrue(owner.getInventory().getItem(3).getCount() == 16, "bones go to the owner's stack: " + owner.getInventory().getItem(3).getCount());
+            h.assertTrue(c.getCatPack().countItem(Items.ROTTEN_FLESH) == 4 && c.getCatPack().countItem(Items.BONE) == 0, "the rest goes into the pack");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testSecondSeat(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        var friend = joinFakeOwner(h, new BlockPos(1, 2, 3));
+        try {
+            TalentedCat c = cat(h, owner, AT, true);
+            c.setTalentLevel(com.kittytalents.talent.Talents.CAT_MOUNT, 4);
+            h.assertTrue(owner.startRiding(c) && !friend.startRiding(c), "one seat at rank 4");
+            c.setTalentLevel(com.kittytalents.talent.Talents.CAT_MOUNT, 5);
+            h.assertTrue(friend.startRiding(c) && c.getPassengers().size() == 2, "two at rank 5");
+            h.assertTrue(c.getControllingPassenger() == owner, "the owner steers");
+            owner.stopRiding();
+            h.assertTrue(c.getControllingPassenger() == null, "a guest doesn't");
+            friend.stopRiding();
+        } finally {
+            leave(h, owner);
+            leave(h, friend);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void testStarterKitOnce(GameTestHelper h) {
+        var owner = joinFakeOwner(h, new BlockPos(1, 2, 1));
+        try {
+            owner.getInventory().clearContent();
+            boolean first = com.kittytalents.core.StarterKit.give(owner);
+            h.assertFalse(com.kittytalents.core.StarterKit.give(owner), "only once");
+            if (first) h.assertTrue(owner.getInventory().countItem(com.kittytalents.registry.ModItems.CAT_FIELD_GUIDE.get()) == 1, "the guide is in it");
+        } finally {
+            leave(h, owner);
+        }
+        h.succeed();
+    }
 }

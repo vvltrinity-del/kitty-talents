@@ -29,7 +29,7 @@ public class CatnipMilkBucketItem extends Item {
             Level level = cat.level();
             if (!level.isClientSide) {
                 if (!cat.canConsumeFrenzyMilk()) {
-                    player.sendSystemMessage(Component.translatable("message.kittytalents.frenzy_cooldown"));
+                    player.sendSystemMessage(Component.translatable("message.kittytalents.frenzy_cooldown", cat.getName()));
                     return InteractionResult.FAIL;
                 }
 
@@ -67,11 +67,12 @@ public class CatnipMilkBucketItem extends Item {
                 player.sendSystemMessage(Component.translatable("message.kittytalents.cat_frenzy", cat.getName()));
 
                 if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
+                    // First the bucket, then the milk: an emptied hand slot takes the bucket, and the game clears it after the click.
                     ItemStack emptyBucket = new ItemStack(ModItems.CATNIP_BUCKET.get());
                     if (!player.getInventory().add(emptyBucket)) {
                         player.drop(emptyBucket, false);
                     }
+                    stack.shrink(1);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

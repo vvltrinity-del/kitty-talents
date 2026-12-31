@@ -78,6 +78,28 @@ public abstract class AbstractCatJobGoal extends Goal {
         return 0;
     }
 
+    /** What the work uses up. The owner can put it in the pack, and the cat fills the station's supply slots with it. */
+    protected java.util.function.Predicate<ItemStack> materials() {
+        return s -> keepInPack(s) > 0;
+    }
+
+    private long restockAt;
+
+    /** Near its station: material from the pack, beyond what the cat keeps for itself, goes into the supply slots. */
+    private void restock() {
+        long now = cat.level().getGameTime();
+        if (now < restockAt) return;
+        restockAt = now + 40;
+        KittyWorkStationBlockEntity station = station();
+        if (station == null || cat.getCatPack().isEmpty() || cat.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(station.getBlockPos())) > 64.0D) return;
+        WorkInventoryHelper.restockSupplies(cat, station, materials(), this::keepInPack);
+    }
+
+    /** What it says when there is nothing to do. */
+    protected String idleStatus() {
+        return "Idle - No task found";
+    }
+
     protected final boolean hasDepot() {
         JobData data = cat.getJobData();
         return data.getStationPos() != null || !data.getLinkedOutputs().isEmpty();
@@ -256,9 +278,9 @@ public abstract class AbstractCatJobGoal extends Goal {
         } else if (cat.getWorkStatus().contains("Too Hungry")) {
             cat.setWorkStatus("Idle");
         }
-        if (cat.level().getGameTime() < idleUntil) return false;
         checkStation();
-        return true;
+        restock();
+        return cat.level().getGameTime() >= idleUntil;
     }
 
     @Override
@@ -291,6 +313,7 @@ public abstract class AbstractCatJobGoal extends Goal {
         JobData data = cat.getJobData();
 
         if (cat.tickCount % 40 == 0) checkStation();
+        restock();
 
         switch (state) {
             case IDLE, REST -> {
@@ -316,7 +339,7 @@ public abstract class AbstractCatJobGoal extends Goal {
                         state = WorkState.DEPOSIT;
                         return;
                     }
-                    cat.setWorkStatus("Idle - No task found");
+                    cat.setWorkStatus(idleStatus());
                     idleUntil = now + (scansArea() ? 60 : 20);
                     state = WorkState.IDLE;
                 } else {
